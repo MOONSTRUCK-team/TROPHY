@@ -35,6 +35,10 @@ class FoundationMailTest extends TestCase
     {
         config(['mail.from.address' => 'sender@trophy.test', 'mail.from.name' => 'TROPHY']);
         $mail = new FoundationProbeMail;
+        $sent = Mail::mailer('array')->to('recipient@example.test')->sendNow($mail);
+        $sender = $sent->getOriginalMessage()->getFrom()[0];
+        $this->assertSame('sender@trophy.test', $sender->getAddress());
+        $this->assertSame('TROPHY', $sender->getName());
         $mail->assertHasSubject('TROPHY delivery check');
         $mail->assertSeeInText('This is an authorized TROPHY email delivery check.');
     }

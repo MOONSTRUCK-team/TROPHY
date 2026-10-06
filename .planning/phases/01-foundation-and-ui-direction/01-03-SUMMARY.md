@@ -56,10 +56,10 @@ checkpoint: {type: human-action, task: 01-03-03, reason: Live EU provider and TR
 ## Verification
 
 - Tests initially failed on missing commands/mailable/schedule; implementation passed.
-- FoundationMailTest: 8 tests, 40 assertions passed. Includes invalid/missing/unapproved recipients, reserved .test policy, persisted jobs, English mailable, absent public mail route, production capture guard, disabled/production scheduled probes and local/testing event restrictions.
+- FoundationMailTest: 8 tests, 42 assertions passed. Includes invalid/missing/unapproved recipients, reserved .test policy, persisted jobs, English mailable and configurable actual sender headers via in-memory transport, absent public mail route, production capture guard, disabled/production scheduled probes and local/testing event restrictions.
 - Direct probe: one persisted development PostgreSQL job; queue:work database --queue=foundation-probes --once delivered it; remaining jobs zero. Decoded MIME From TROPHY <probe@trophy.test>, To probe@example.test, subject TROPHY delivery check and expected English body.
 - Opt-in schedule:run executed scheduled command; real worker delivered second MIME to scheduled@example.test. Exactly two captured messages decoded and checked.
-- Full application suite: 19 tests, 88 assertions passed. Frontend build and git diff --check passed.
+- Full application suite: 19 tests, 90 assertions passed. Frontend build and git diff --check passed.
 - Private .env and captured MIME ignored; safe evidence recorded in docs/email-operations.md. Local capture is not live inbox evidence.
 
 ## Deviations and Issues

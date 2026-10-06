@@ -52,4 +52,4 @@ Run task-specific automated checks after each task and the full check after each
 
 ## Validation Sign-Off
 
-Local infrastructure and task checks passed: 19 tests/88 assertions, build, real PostgreSQL queue-worker-SMTP captures, browser widths/menu/keyboard and source-model inspection. Wave 0 is complete. Live sender task 01-03-03 remains pending. `nyquist_compliant` stays false until the phase-level validation audit after checkpoint completion; no certification is claimed. See per-plan summaries for evidence and the halted live-sender checkpoint.
+Local infrastructure and task checks passed: 19 tests/90 assertions, build, real PostgreSQL queue-worker-SMTP captures, browser widths/menu/keyboard and source-model inspection. Wave 0 is complete. Live sender task 01-03-03 remains pending. `nyquist_compliant` stays false until the phase-level validation audit after checkpoint completion; no certification is claimed. See per-plan summaries for evidence and the halted live-sender checkpoint.
