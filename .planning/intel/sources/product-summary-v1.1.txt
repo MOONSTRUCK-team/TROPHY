@@ -1,0 +1,591 @@
+
+--- PAGE 1 ---
+TROPHY Networking Platform
+Product Summary
+Version: v1.1
+Date: 21 September 2026
+Prepared by: Moonstruck
+
+--- PAGE 2 ---
+Changes in this version
+Version 1.1 includes the changes requested after review of v1.0:
+Request What changed Section
+Unregistered visitors can
+browse the platform
+Added a Visitor role. Visitors can browse mentors and
+opportunities without an account. Registration is needed only
+to send a mentorship request.
+2, 3.1
+New role for startup
+representatives
+Added the Startup representative role: one person representing
+a startup, with extra registration data about the startup.
+2, 3.4
+Initial data model Added key entities, attributes, relationships, and status values. 5
+Mentor validation stays an
+internal procedure; mentors
+accept or decline requests
+Vetting happens outside the platform. The platform only
+records the result. Mentors now accept or decline each
+mentorship request, and contact details are shared only after
+acceptance.
+3.6, 3.8, 4
+Admin adds mentors and
+invites experts by email
+Added two new onboarding paths: invitation by email and direct
+creation by an administrator. All three paths are described step
+by step.
+3.6, 4
+Proposed technology stack Added a proposed stack with the reason for each choice. 6
+As a result of these additions, email notifications moved from optional to required, and the delivery
+plan grew from 10 to 12 weeks (section 9).
+
+--- PAGE 3 ---
+1. What we are building
+The TROPHY Networking Platform is a web application that helps students and startups find validated
+mentors from industry, ask them for mentorship, and discover relevant opportunities such as funding
+calls, events, and programs.
+It is a curated directory, not a social network. Anyone can browse mentors and opportunities without
+an account. Administrators control who appears as a mentor and which opportunities are published.
+A mentor decides whether to accept each request. Once a request is accepted, the conversation
+continues by email, outside the platform.
+1.1 The problem it solves
+•
+Students and startups do not know which mentor or expert is most relevant to their goals.
+•
+Mentors and industry experts have no single curated place where suitable students and
+startups can find them.
+•
+Administrators need a low-effort way to bring in trusted mentors and keep opportunities up to
+date.
+1.2 How it works, in short
+1. Anyone can visit the platform and browse mentors and opportunities.
+2. Mentors join in one of three ways: they register themselves, they are invited by email, or an
+administrator adds them.
+3. The TROPHY team vets mentors using its internal procedure. Only approved mentors are
+shown publicly.
+4. Students and startup representatives register, complete a profile, and send a mentorship
+request to a mentor.
+5. The mentor accepts or declines the request.
+6. If accepted, both sides receive each other's contact details by email and continue the
+conversation outside the platform.
+7. Administrators publish and maintain opportunities.
+1.3 Business model
+The MVP is project-funded and free for all users during the TROPHY project. The TROPHY consortium
+funds design, build, launch, and initial support. Administrators curate all content. There are no
+payments or subscriptions.
+After the project, the platform could continue under consortium operation, university or
+support-organization sponsorship, or an innovation hub or ecosystem partner. Premium extensions
+such as advanced reporting or partner-branded sections could be added later if needed.
+1.4 Value for each group
+
+--- PAGE 4 ---
+Group Value
+Visitors Can see who the mentors are and what opportunities exist before creating an
+account.
+Students Easier access to relevant mentors, guidance, and development opportunities.
+Startups A direct route to mentoring, help, and advice for developing their startup.
+Mentors A curated channel where suitable students and startups can find them, with full
+control over which requests they accept.
+Administrators and
+TROPHY consortium
+A measurable digital asset that supports WP5 cooperation goals and stakeholder
+engagement.
+1.5 What we will measure
+The platform will support reporting on at least:
+•
+•
+•
+•
+•
+•
+•
+Registered students, startup representatives, and mentors
+Approved mentors, and how they joined (self-registered, invited, added by admin)
+Invitations sent and accepted
+Published opportunities
+Mentorship requests: total, accepted, declined, and by expertise area, support type, and
+requester type
+Average time for a mentor to respond to a request
+Active users over time
+2. Who uses the platform
+All accounts belong to individual people. A startup is represented by one person with a Startup
+representative account. There are no shared organization accounts in the MVP .
+Role Description and main goal
+Visitor (no account) Anyone who opens the platform without logging in. Goal: browse mentors and
+opportunities, and decide whether to register.
+Student An individual learner looking for guidance. Goal: find mentors and opportunities
+and request mentorship.
+Startup representative One person representing a startup, such as a founder or team member. Works like
+the Student role, but also provides basic data about the startup. Goal: get
+mentoring, help, and advice for developing the startup.
+Mentor / Industry Expert An individual expert offering support. Goal: be found by suitable students and
+startups, and accept or decline requests.
+Administrator Platform operator. Not a networking role. Goal: bring in and approve mentors,
+manage opportunities, moderate users, and view reports.
+
+--- PAGE 5 ---
+3. Features included in the MVP
+Priority meaning:
+•
+Must: required for the MVP to be accepted.
+•
+Should: highly desirable and planned, delivered if time allows within the same schedule.
+•
+Could: optional. Only built if the Must and Should items are done early.
+3.1 Public access (no account needed)
+Feature Priority
+Visitors can open the home page, mentor directory, mentor profiles, and opportunities
+without logging in
+Must
+Visitors can use mentor filters and search Must
+Mentor contact details (email, phone) are never shown publicly Must
+When a visitor clicks "Request mentorship"
+, they are asked to log in or register as a
+student or startup representative
+Must
+3.2 Registration and login
+Feature Priority
+Register with email and password Must
+Choose a role during registration: student, startup representative, or mentor Must
+Confirm email address through a link sent by email Must
+One account per email address Must
+Log in and log out Must
+Accept privacy and consent terms at registration Must
+Only administrators can access admin functions Must
+Reset password by email Must
+3.3 Student profiles
+Feature Priority
+Students must complete their profile before they can send mentorship requests Must
+Profile fields: full name, email, institution or organization, study area or field of interest,
+short biography, location, goals
+Must
+Students can edit their profile at any time Must
+The system shows whether a profile is complete Should
+
+--- PAGE 6 ---
+3.4 Startup representative profiles
+This role works like the Student role. The difference is the extra data collected about the startup
+when the account is created.
+Feature Priority
+Startup representatives must complete their profile before they can send mentorship
+Must
+requests
+About the person: full name, email, role in the startup (for example founder, co-founder,
+team member), location
+Must
+About the startup: name, short description, industry or domain, development stage
+(idea, prototype, early market, growth), year founded, team size, website (optional)
+Must
+What support the startup is looking for Must
+Startup representatives can edit their profile at any time Must
+The system shows whether a profile is complete Should
+3.5 Mentor profiles
+Feature Priority
+Profile fields: full name, organization, job title, biography, expertise areas, industry or
+domain, type of support offered, contact email, availability status
+Must
+Mentors can set availability: available, limited, or not accepting requests. When not
+accepting, the request button is hidden.
+Must
+Mentors must give consent before their profile is shown publicly Must
+Mentors can edit their profile at any time Must
+3.6 Mentor onboarding and validation
+Mentor vetting (checking background, references, and fit) is done by the TROPHY team according to
+its internal procedure, outside the platform. The platform only records the outcome. The full
+procedure is described in section 4.
+Feature Priority
+Path A: a mentor registers on their own. The profile stays hidden until an administrator
+approves it.
+Must
+Path B: an administrator invites an expert by email. The expert registers through a
+personal link.
+Must
+Path C: an administrator creates the mentor profile directly. The mentor receives an
+email to activate the account.
+Must
+Administrators can approve or reject self-registered mentors, with an optional internal
+note
+Must
+
+--- PAGE 7 ---
+Feature Administrators can hide any mentor profile at any time Only approved mentors who have given consent appear publicly The system records who approved or rejected a profile and when Administrators can resend or cancel an invitation, and see its status (sent, accepted,
+expired, cancelled)
+Administrators can request changes to a self-registered profile instead of rejecting it 3.7 Finding mentors
+Feature A directory of all approved mentors, open to visitors and registered users Each mentor card shows key summary information (name, organization, expertise,
+support type, availability)
+Filter mentors by expertise, industry or domain, and support type Open a full mentor profile page Search mentors by keyword Quickly clear and reapply filters 3.8 Mentorship requests
+Feature Students and startup representatives can send a mentorship request from a mentor's
+profile page
+The request includes the type of support needed and a short message (one message, not
+a chat)
+Mentors see incoming requests together with the requester's profile, and can accept or
+decline each one
+Mentors can add a short note when declining If accepted, both sides receive each other's contact details by email. Further
+communication happens by email, outside the platform.
+If declined, the requester is informed and pointed back to the mentor directory Requesters can see the status of their requests and cancel a pending one Pending requests get a reminder to the mentor after 7 days and expire after 14 days A requester cannot send a second pending request to the same mentor Priority
+Must
+Must
+Must
+Must
+Should
+Priority
+Must
+Must
+Must
+Must
+Should
+Should
+Priority
+Must
+Must
+Must
+Should
+Must
+Must
+Must
+Should
+Must
+
+--- PAGE 8 ---
+Feature Priority
+Matching is based on mentor categories and the filters the user chooses. No complex
+algorithm.
+Must
+3.9 Email notifications
+These were optional in v1.0. They are now required, because invitations and mentor responses do
+not work without them.
+Feature Priority
+Email confirmation and password reset Must
+Mentor invitation and account activation emails Must
+Mentor is notified of a new request Must
+Requester is notified when a request is accepted, declined, or expired Must
+Self-registered mentor is notified when approved or rejected Must
+Administrators are notified of new mentors waiting for approval Should
+3.10 Opportunities
+Feature Priority
+An opportunities section open to visitors and registered users Must
+Categories: at least funding, event, and program Must
+Each opportunity has a title, category, description, source, date or deadline, external link,
+status, and publish date
+Must
+Users can browse published opportunities and open a detail view Must
+Administrators can create, edit, publish, archive, and delete opportunities Must
+Users can filter opportunities by category and date Should
+3.11 Administration
+Feature Priority
+A restricted admin panel Must
+View and manage users of all roles: status and profile completeness Must
+Manage mentor approvals, invitations, and admin-created mentor profiles Must
+Manage opportunities Must
+Manage the lists used for filters: expertise areas, industries or domains, support types Must
+
+--- PAGE 9 ---
+Feature Priority
+View all mentorship requests and their status Must
+Deactivate users and archive content Must
+Key admin actions (approvals, invitations, deactivations, opportunity publishing) are
+recorded in an audit log
+Should
+3.12 Reports
+Reports are meant for operational visibility, not enterprise business intelligence. All reports can be
+filtered by date range and exported to CSV.
+Feature Priority
+Users and profiles: users by role, active users, complete and incomplete profiles Should
+Mentor onboarding: mentors by joining path, pending, approved, and rejected;
+invitations sent, accepted, and expired
+Should
+Mentorship requests: total, by requester type (student or startup), accepted, declined,
+and expired; average response time; by expertise area and support type
+Should
+Opportunities: by category, published vs archived, upcoming deadlines Should
+Administrative activity: approvals, invitations, deactivations, opportunity updates Should
+3.13 Optional extras
+These will only be built if the core scope is finished early. They are not part of the MVP commitment.
+Feature Priority
+Bookmark mentors and opportunities Could
+Simple analytics dashboard with charts Could
+Suggested mentors based on overlap between the user's profile and mentor profiles Could
+4. Mentor onboarding and request procedures
+This section defines how mentors join the platform and how mentorship requests are handled. In all
+three onboarding paths, the decision about whether an expert is suitable is made by the TROPHY
+team according to its internal procedure. The platform does not evaluate mentors. It records who
+approved them and when.
+4.1 Path A: Mentor registers on their own
+1. The expert registers, chooses the Mentor role, and confirms their email address.
+2. The expert completes the mentor profile, gives consent for public display, and submits it.
+
+--- PAGE 10 ---
+3. The profile gets the status Pending. The mentor sees a message that the profile is not yet
+public.
+4. Administrators receive a notification that a new mentor is waiting.
+5. The TROPHY team vets the expert using its internal procedure.
+6. An administrator approves or rejects the profile in the admin panel, with an optional internal
+note.
+7. The mentor receives an email with the decision. If approved, the profile becomes public right
+away.
+4.2 Path B: Mentor by invitation
+1. The TROPHY team selects an expert through its internal procedure.
+2. An administrator enters the expert's name, email, and an optional personal note, and sends
+the invitation.
+3. The expert receives an email with an invitation to join and a personal registration link, valid for
+14 days.
+4. The expert opens the link. The email address is already filled in and cannot be changed.
+5. The expert sets a password, completes the mentor profile, and gives consent for public display.
+6. Because the expert was already selected, the profile is approved automatically and becomes
+public. The system records the inviting administrator as the approver.
+7. Administrators can see the invitation status at any time, and resend or cancel it. Expired
+invitations can be sent again.
+4.3 Path C: Mentor added by an administrator
+1. The TROPHY team agrees with the expert that they will join the platform.
+2. An administrator creates the mentor account and fills in the profile.
+3. The expert receives an email to activate the account, with a link valid for 14 days.
+4. The expert sets a password, checks and corrects the profile data, and gives consent for public
+display.
+5. Only after the expert gives consent does the profile become public. Until then it stays hidden,
+because the platform cannot publish personal data without the person's consent.
+6. If the expert does not activate the account in time, the administrator can resend the activation
+email.
+4.4 Mentorship request
+1. A visitor finds a mentor and clicks "Request mentorship"
+. If not logged in, they are asked to
+register or log in as a student or startup representative.
+2. The requester completes their profile if it is not complete yet.
+3. The requester chooses the type of support needed and writes a short message.
+4. The mentor receives an email and sees the request in their dashboard, together with the
+requester's profile.
+
+--- PAGE 11 ---
+5. The mentor accepts or declines. If there is no response after 7 days, the mentor gets a
+reminder. After 14 days the request expires.
+6. If accepted, both sides receive an email with each other's contact details and continue by
+email.
+7. If declined or expired, the requester is informed and can contact another mentor.
+8. The platform keeps the request and its status for reporting.
+5. Initial data model
+This is the initial model of what the platform stores. It defines key entities, their main attributes, and
+how they relate. Technical details such as field types and indexes will be defined during development,
+and the model may be refined in Sprint 0.
+5.1 Entities and key attributes
+Entity What it stores Key attributes
+User A login account for any
+person using the platform
+id, email, password (hashed), role, status, email
+confirmed at, consent accepted at, last login at,
+created at
+StudentProfile Profile of a student user, full name, institution, field of interest, biography,
+location, goals, completed at
+StartupProfile Profile of a startup
+representative and their
+startup
+user, full name, role in startup, location, startup name,
+description, industry or domain, development stage,
+year founded, team size, website, support needed,
+completed at
+MentorProfile Profile of a mentor user, full name, organization, job title, biography,
+contact email, availability, joining path, approval
+status, approved by, approved at, public consent at
+MentorInvitation An invitation sent to an
+expert (path B)
+email, full name, personal note, invited by, status, sent
+at, expires at, accepted at, resulting mentor profile
+MentorshipRequest A request from a student or
+startup to a mentor
+requester (user), mentor profile, support type,
+message, status, mentor note, created at, responded
+at
+Opportunity A funding call, event, or
+program
+title, category, description, source, external link,
+deadline, publish status, publish date, created by
+ExpertiseArea,
+IndustryDomain,
+SupportType
+Lists used for profiles, filters,
+and reports, managed by
+administrators
+name, active
+AdminActionLog Record of important admin
+actions
+administrator, action, target type, target id, note,
+created at
+5.2 Relationships
+
+--- PAGE 12 ---
+Entity Relationship Entity
+User has one profile matching its role
+(administrators have none)
+StudentProfile, StartupProfile, or
+MentorProfile
+MentorProfile has many, and each can belong to many
+mentors
+ExpertiseArea, IndustryDomain,
+SupportType
+StartupProfile belongs to one IndustryDomain
+User (student or startup) sends many MentorshipRequest
+MentorProfile receives many MentorshipRequest
+MentorshipRequest concerns one SupportType
+User (administrator) sends many MentorInvitation
+MentorInvitation when accepted, leads to one MentorProfile
+User (administrator) creates many Opportunity, AdminActionLog
+5.3 Status values
+Field Values
+User role student, startup, mentor, administrator
+User status invited, active, inactive, suspended
+Mentor joining path self-registered, invited, added by admin
+Mentor approval status draft, pending, approved, rejected, hidden
+Mentor availability available, limited, not accepting requests
+Invitation status sent, accepted, expired, cancelled
+Mentorship request status pending, accepted, declined, expired, cancelled
+Startup development stage idea, prototype, early market, growth
+Opportunity category funding, event, program
+Opportunity publish status draft, published, archived
+5.4 Personal data notes
+•
+•
+•
+Mentor contact details are stored but shown only to a requester whose request the mentor
+accepted.
+Unlike v1.0, the platform now stores the short request message, because the mentor needs it
+to decide. It is visible only to the mentor, the requester, and administrators. The retention
+period will be set in the data governance notes.
+Visitors are not tracked individually. Only anonymous, aggregate usage can be measured.
+
+--- PAGE 13 ---
+6. Proposed technology stack
+The goal is a stack that one small team can build, run, and hand over without specialist support. We
+propose a single web framework with a ready-made admin panel, instead of a separate frontend and
+backend, because it means fewer moving parts to maintain after the project ends.
+Layer Proposal Why
+Application
+framework
+Laravel (PHP), current stable
+version
+Mature, well documented, and widely used, so
+the consortium can find developers for
+maintenance later. Built-in login, email
+confirmation, password reset, queues, and
+scheduling.
+Admin panel Filament (Laravel admin
+framework)
+Tables, filters, forms, and CSV export out of the
+box. Most admin features become configuration
+instead of custom code.
+Public site and user
+pages
+Server-rendered pages (Laravel
+Blade with Livewire) and Tailwind
+CSS
+Fast page loads, works well on mobile, and public
+mentor and opportunity pages can be found
+through search engines.
+Database PostgreSQL Reliable open-source relational database that fits
+the data model in section 5.
+Email Transactional email service with EU
+data processing (for example Brevo
+or Mailgun EU)
+Invitations and request notifications must reach
+inboxes reliably. Sent from a TROPHY domain
+with proper sender authentication.
+Background jobs Laravel queues and scheduler Sends emails without slowing down pages, and
+runs the 7-day reminders and 14-day expiries.
+Hosting Virtual server in an EU data center,
+HTTPS on all pages
+Keeps personal data in the EU for GDPR and
+keeps running costs low.
+Backups and
+monitoring
+Daily automatic database backups
+stored off the server; error
+monitoring
+Data can be restored after a failure, and errors
+are noticed before users report them.
+Code and handover Private Git repository, transferred
+to the consortium at handover
+The consortium owns the code and can change
+the team that maintains it.
+7. Not included in the MVP
+The following are deliberately excluded to keep the platform simple to launch and maintain:
+•
+•
+•
+•
+•
+Shared organization accounts (several people using one company or startup account)
+Researcher role
+Internal chat or messaging beyond the single request message
+AI-driven recommendations
+Calendar booking
+
+--- PAGE 14 ---
+•
+•
+•
+CRM-style relationship management
+Payments or subscriptions
+Community feed or forum
+8. General requirements
+•
+•
+•
+•
+•
+•
+•
+•
+•
+Simple, intuitive interface suitable for first-time users.
+Works on desktop, tablet, and mobile browsers.
+Follows WCAG 2.1 AA accessibility principles where feasible for an MVP .
+Mentor search, profile pages, and opportunity lists load in under 2 seconds in normal
+conditions.
+Personal data is handled according to GDPR principles: collect only what is needed, use it only
+for the stated purpose, and restrict access.
+Mentor profiles become public only with the mentor's consent. Contact details are shared only
+after a request is accepted.
+Passwords are stored securely using standard hashing.
+Built so a small team can maintain it after launch with modest effort, and so later features such
+as advanced matching can be added without major rework.
+Delivered with documentation: deployment notes, admin procedures (including the
+onboarding paths in section 4), and data governance notes.
+9. How we will deliver
+We will work in two-week sprints. At the end of each sprint you will review a working version of the
+platform and can give feedback before the next sprint starts. Total planned duration is about 12
+weeks. This is two weeks more than in v1.0, because of the new startup role, public access, three
+mentor onboarding paths, the accept or decline flow, and required email notifications.
+Sprint What you will see
+Sprint 0 (weeks 1-2) Confirmed requirements, final data model, backlog, wireframes, technical setup
+Sprint 1 (weeks 3-4) Registration, login, email confirmation, roles, student and startup profiles
+Sprint 2 (weeks 5-6) Mentor profiles, all three onboarding paths, approval, invitations
+Sprint 3 (weeks 7-8) Public mentor directory, filters and search, mentorship requests with accept or
+decline, email notifications
+Sprint 4 (weeks 9-10) Opportunities, admin panel, category lists, audit log
+Sprint 5 (weeks 11-12) Reports, quality assurance, user acceptance testing, fixes, launch, handover
+10. When the MVP is done
+
+--- PAGE 15 ---
+The MVP is functionally complete when all of the following can be demonstrated:
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+Visitors can browse mentors and opportunities without an account.
+Users can register, confirm their email, log in, and complete student, startup representative, or
+mentor profiles.
+Mentors can join through all three paths: self-registration with approval, invitation, and
+creation by an administrator.
+Approved mentors can be found through filtering and search.
+Students and startup representatives can send mentorship requests, and mentors can accept
+or decline them.
+After acceptance, contact details are exchanged by email.
+All required email notifications are sent.
+Administrators can publish and manage opportunities and manage users and mentors.
+Administrators can view the reports listed in section 3.12.
+The platform works on desktop and mobile web.
+
