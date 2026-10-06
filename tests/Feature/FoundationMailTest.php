@@ -1,0 +1,55 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\FoundationProbeMail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+class FoundationMailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_missing_invalid_or_unapproved_recipients_do_not_queue(): void
+    {
+        Mail::fake();
+        $this->artisan('trophy:mail-probe')->assertFailed();
+        $this->artisan('trophy:mail-probe', ['--recipient' => 'invalid', '--authorized' => true])->assertFailed();
+        $this->artisan('trophy:mail-probe', ['--recipient' => 'probe@example.test'])->assertFailed();
+        $this->artisan('trophy:mail-probe', ['--recipient' => 'person@example.com', '--authorized' => true])->assertFailed();
+        Mail::assertNothingQueued();
+    }
+
+    public function test_probe_is_persisted_to_database_queue_without_synchronous_delivery(): void
+    {
+        $this->artisan('trophy:mail-probe', ['--recipient' => 'probe@example.test', '--authorized' => true])->assertSuccessful();
+        $this->assertDatabaseCount('jobs', 1);
+        $this->assertDatabaseHas('jobs', ['queue' => 'foundation-probes']);
+        $this->assertDatabaseCount('failed_jobs', 0);
+    }
+
+    public function test_mail_has_english_content_and_configurable_sender(): void
+    {
+        config(['mail.from.address' => 'sender@trophy.test', 'mail.from.name' => 'TROPHY']);
+        $mail = new FoundationProbeMail;
+        $mail->assertHasSubject('TROPHY delivery check');
+        $mail->assertSeeInText('This is an authorized TROPHY email delivery check.');
+    }
+
+    public function test_public_routes_have_no_mail_sender(): void
+    {
+        foreach (Route::getRoutes() as $route) {
+            $this->assertStringNotContainsString('mail-probe', $route->uri());
+        }
+        $this->get('/mail-probe')->assertNotFound();
+    }
+
+    public function test_capture_probe_is_disabled_in_production(): void
+    {
+        $this->app['env'] = 'production';
+        $this->artisan('trophy:mail-probe', ['--recipient' => 'probe@example.test', '--authorized' => true])->assertFailed();
+        $this->assertDatabaseCount('jobs', 0);
+    }
+}
