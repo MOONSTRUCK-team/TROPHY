@@ -31,6 +31,13 @@ Build a curated public mentor/opportunity directory with secure individual accou
 3. The development application runs using recorded stack/version choices, and a queued email can be delivered through the configured integration with scheduling available.
 
 **Plans**: TBD
+**Wave 1**
+- [ ] 01-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01-02-PLAN.md
+- [ ] 01-03-PLAN.md
+
 **UI hint**: yes
 
 ### Phase 2: Accounts and requester profiles
@@ -126,7 +133,7 @@ Execution order: Phase 1 → 2 → 3 → 4 → 5 → 6.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation and UI direction | 0/TBD | Not started | - |
+| 1. Foundation and UI direction | 0/3 | Planned     | - |
 | 2. Accounts and requester profiles | 0/TBD | Not started | - |
 | 3. Mentor onboarding and consent | 0/TBD | Not started | - |
 | 4. Mentor discovery and mentorship requests | 0/TBD | Not started | - |
