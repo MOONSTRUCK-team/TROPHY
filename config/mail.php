@@ -36,6 +36,10 @@ return [
     */
 
     'mailers' => [
+        'capture' => [
+            'transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 2525,
+            'scheme' => 'smtp', 'auto_tls' => false, 'require_tls' => false, 'timeout' => 5,
+        ],
 
         'smtp' => [
             'transport' => 'smtp',
@@ -45,7 +49,8 @@ return [
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            'timeout' => 10,
+            'require_tls' => (bool) env('MAIL_REQUIRE_TLS', true),
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
@@ -82,6 +87,10 @@ return [
         'failover' => [
             'transport' => 'failover',
             'mailers' => [
+        'capture' => [
+            'transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 2525,
+            'scheme' => 'smtp', 'auto_tls' => false, 'require_tls' => false, 'timeout' => 5,
+        ],
                 'smtp',
                 'log',
             ],
@@ -91,6 +100,10 @@ return [
         'roundrobin' => [
             'transport' => 'roundrobin',
             'mailers' => [
+        'capture' => [
+            'transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 2525,
+            'scheme' => 'smtp', 'auto_tls' => false, 'require_tls' => false, 'timeout' => 5,
+        ],
                 'ses',
                 'postmark',
             ],

@@ -1,0 +1,35 @@
+# Email operations
+
+## Local queue and SMTP capture
+
+`smtp-server` 3.19.17 is pinned as a development dependency. `npm ci` installs it; Docker is not needed. Run `npm run mail:capture` in a separate terminal. The sink binds only 127.0.0.1:2525, accepts reserved `.test` recipients and never relays mail. Captures are private ignored `.eml` files in `storage/app/private/mail-capture`.
+
+With development PostgreSQL migrated:
+
+```sh
+php artisan trophy:mail-probe --recipient=probe@example.test --authorized
+# Inspect jobs in PostgreSQL: one job on foundation-probes.
+php artisan queue:work database --queue=foundation-probes --once --tries=1
+# Inspect jobs: zero remaining; inspect the new captured MIME file.
+php artisan test --compact --filter=FoundationMail
+```
+
+The explicit recipient and `--authorized` flag are required; there is no default real inbox or public send endpoint. Without `--live`, probes require local/testing and `.test` recipients and use the dedicated capture mailer, regardless of MAIL_MAILER. Captured From is `TROPHY <probe@trophy.test>`. Live uses the configured TROPHY sender. All probe mail is persisted on the database queue `foundation-probes`, never sent by the command synchronously.
+
+Verified on 2026-10-06: development PostgreSQL contained one persisted probe job before a real `queue:work --once`; after delivery jobs count was zero and the sink stored MIME with From `probe@trophy.test`, To `probe@example.test`, subject `TROPHY delivery check` and the English authorized-delivery body. Mail fakes and local capture do **not** establish live sender authentication or inbox delivery.
+
+## Live sender checkpoint — pending
+
+Choose an EU-processing transactional email provider and obtain TROPHY-domain owner access. Mailgun EU's recommended SMTP endpoint is `smtp.eu.mailgun.org`; provider remains environment-configurable. [Mailgun regional documentation](https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview) describes its EU region. Confirm regional processing, contract/subprocessors and account configuration with the provider; an endpoint name alone is not compliance evidence.
+
+Configure private `.env` with MAIL_HOST, MAIL_PORT (typically 587 STARTTLS or 465 implicit TLS), MAIL_SCHEME=smtp or smtps as appropriate, MAIL_USERNAME, MAIL_PASSWORD, MAIL_REQUIRE_TLS=true, MAIL_FROM_ADDRESS (verified TROPHY domain) and MAIL_FROM_NAME=TROPHY. Avoid conflicting MAIL_URL overrides. SMTP requires TLS by default; certificate verification remains enabled. Never paste secrets into planning docs, CLI arguments, Git or chat. The domain owner configures provider-specific SPF/DKIM records and appropriate DMARC; never guess DNS values.
+
+After selecting a designated, authorized test recipient and explicitly authorizing the external send:
+
+```sh
+php artisan config:clear
+php artisan trophy:mail-probe --live --recipient=AUTHORIZED_INBOX --authorized
+php artisan queue:work database --queue=foundation-probes --once --tries=1
+```
+
+Use an isolated probe queue worker for this test. Record safe provider-region evidence, sending domain DNS verification, delivery result/message ID and recipient confirmation of sender authentication (e.g. DKIM/SPF headers). Local MIME receipt is insufficient. FOUND-04 and plan 01-03 remain pending until this checkpoint succeeds. No external send has been performed.
