@@ -2,6 +2,11 @@
 
 return [
 
+    'foundation_probe' => [
+        'enabled' => (bool) env('FOUNDATION_PROBE_SCHEDULE', false),
+        'recipient' => env('FOUNDATION_PROBE_RECIPIENT'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Default Mailer

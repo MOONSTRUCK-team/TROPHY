@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Mail\FoundationProbeMail;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Console\Scheduling\Schedule;
 use Tests\TestCase;
 
 class FoundationMailTest extends TestCase

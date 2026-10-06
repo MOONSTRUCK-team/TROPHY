@@ -20,6 +20,16 @@ Verified on 2026-10-06: development PostgreSQL contained one persisted probe job
 
 ## Live sender checkpoint — pending
 
+## Scheduler and worker operation
+
+Local scheduler demonstration is explicit opt-in: set FOUNDATION_PROBE_SCHEDULE=true and FOUNDATION_PROBE_RECIPIENT=scheduled@example.test temporarily in private local `.env`, or supply them only for the command. Run `php artisan schedule:run`, drain `foundation-probes`, and inspect the second captured MIME. Reset FOUNDATION_PROBE_SCHEDULE=false afterward. The schedule is restricted to local/testing, and its command independently refuses to enqueue in production even if accidentally enabled. Recipient validation and the localhost capture mailer prevent scheduled external sends. `php artisan schedule:list` shows the configured schedule; disabled probes are inert.
+
+In production, configure a process supervisor/systemd worker for `php artisan queue:work database --queue=default --sleep=3 --tries=3 --timeout=60`, with automatic restart and restricted application user. The timeout must stay below queue retry_after (90s initially). Future notification jobs use the default queue; the diagnostic foundation-probes queue is drained only deliberately. On deployment run `php artisan queue:restart` to reload code/config gracefully; supervise worker restart after exit. Inspect `php artisan queue:failed`, diagnose failures, then explicitly `queue:retry JOB_ID`. Do not retry everything blindly or discard failures without investigating.
+
+Cron entry: `* * * * * cd /path/to/app && php artisan schedule:run >> /var/log/trophy-scheduler.log 2>&1`. Review permissions/log rotation and monitor failures. These production instructions do not imply cron/worker deployment is complete. Business reminders at 7 days and expiry at 14 days are implemented and tested in Phase 4; this phase schedules only the opted-in local capture probe.
+
+### Provider configuration
+
 Choose an EU-processing transactional email provider and obtain TROPHY-domain owner access. Mailgun EU's recommended SMTP endpoint is `smtp.eu.mailgun.org`; provider remains environment-configurable. [Mailgun regional documentation](https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview) describes its EU region. Confirm regional processing, contract/subprocessors and account configuration with the provider; an endpoint name alone is not compliance evidence.
 
 Configure private `.env` with MAIL_HOST, MAIL_PORT (typically 587 STARTTLS or 465 implicit TLS), MAIL_SCHEME=smtp or smtps as appropriate, MAIL_USERNAME, MAIL_PASSWORD, MAIL_REQUIRE_TLS=true, MAIL_FROM_ADDRESS (verified TROPHY domain) and MAIL_FROM_NAME=TROPHY. Avoid conflicting MAIL_URL overrides. SMTP requires TLS by default; certificate verification remains enabled. Never paste secrets into planning docs, CLI arguments, Git or chat. The domain owner configures provider-specific SPF/DKIM records and appropriate DMARC; never guess DNS values.
