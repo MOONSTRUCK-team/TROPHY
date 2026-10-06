@@ -3,12 +3,13 @@
         <p class="eyebrow">A connection can change your next step</p>
         <h1 id="home-title">Good ideas go further.<br><span>Go together.</span></h1>
         <p>Find experienced mentors and discover opportunities to turn your ambition into action.</p>
+        <div class="hero-actions"><a class="button" href="{{ route('mentors') }}">Find a mentor <span aria-hidden="true">↗</span></a><a href="{{ route('opportunities') }}">Explore opportunities →</a></div>
     </section>
     @if ($samples)
         <p class="sample-note"><strong>Sample content</strong> · Meet the kind of mentors and opportunities you’ll find here. These examples are fictional.</p>
     @endif
     <section class="discovery-section" aria-labelledby="mentors-heading">
-        <div class="section-heading"><div><p class="eyebrow">Learn from experience</p><h2 id="mentors-heading">Popular mentors</h2></div></div>
+        <div class="section-heading"><div><p class="eyebrow">Learn from experience</p><h2 id="mentors-heading">Popular mentors</h2></div><a class="text-link" href="{{ route('mentors') }}">All mentors ↗</a></div>
         <div class="mentor-grid">
             @forelse ($mentors as $mentor)
                 <x-mentor-card :mentor="$mentor" />
@@ -18,7 +19,7 @@
         </div>
     </section>
     <section class="discovery-section" aria-labelledby="opportunities-heading">
-        <div class="section-heading"><div><p class="eyebrow">Make your next move</p><h2 id="opportunities-heading">Popular opportunities</h2></div></div>
+        <div class="section-heading"><div><p class="eyebrow">Make your next move</p><h2 id="opportunities-heading">Popular opportunities</h2></div><a class="text-link" href="{{ route('opportunities') }}">All opportunities ↗</a></div>
         <div class="opportunity-grid">
             @forelse ($opportunities as $opportunity)
                 <x-opportunity-card :opportunity="$opportunity" />
