@@ -13,9 +13,9 @@ User clarification on 2026-10-06 makes all operational reports, 7-day reminders/
 
 ### Foundation
 
-- [ ] **FOUND-01** (Must): Provide a public home page and shared navigation styled from the TROPHY reference, with clear routes to mentors, opportunities and account access. Source: User instruction; PDF §§8–9.
-- [ ] **FOUND-02** (Must): Document the role-specific entities, relationships and state values for development, including invitation/activation, approval, requests and consent; resolve field types and indexes in technical setup. Source: PDF §§5, 9.
-- [ ] **FOUND-03** (Must): Provide a runnable technical foundation and document stack/version decisions, using the proposed Laravel/Filament/Blade/Livewire/Tailwind/PostgreSQL architecture as the starting point. Source: PDF §§6, 9.
+- [x] **FOUND-01** (Must): Provide a public home page and shared navigation styled from the TROPHY reference, with clear routes to mentors, opportunities and account access. Source: User instruction; PDF §§8–9.
+- [x] **FOUND-02** (Must): Document the role-specific entities, relationships and state values for development, including invitation/activation, approval, requests and consent; resolve field types and indexes in technical setup. Source: PDF §§5, 9.
+- [x] **FOUND-03** (Must): Provide a runnable technical foundation and document stack/version decisions, using the proposed Laravel/Filament/Blade/Livewire/Tailwind/PostgreSQL architecture as the starting point. Source: PDF §§6, 9.
 - [ ] **FOUND-04** (Must): Configure a queue, scheduler and transactional email integration with a TROPHY sender domain and sender authentication; production service must process data in the EU. Source: PDF §6.
 
 ### Accounts
@@ -127,9 +127,9 @@ Each planned v1 requirement has exactly one owning phase. Cross-cutting protecti
 
 | Requirement | Phase | Priority | Status |
 |-------------|-------|----------|--------|
-| FOUND-01 | Phase 1 | Must | Pending |
-| FOUND-02 | Phase 1 | Must | Pending |
-| FOUND-03 | Phase 1 | Must | Pending |
+| FOUND-01 | Phase 1 | Must | Complete |
+| FOUND-02 | Phase 1 | Must | Complete |
+| FOUND-03 | Phase 1 | Must | Complete |
 | FOUND-04 | Phase 1 | Must | Pending |
 | AUTH-01 | Phase 2 | Must | Pending |
 | AUTH-02 | Phase 2 | Must | Pending |
