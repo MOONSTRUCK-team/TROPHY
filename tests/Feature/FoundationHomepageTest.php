@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use Tests\TestCase;
+use Livewire\Livewire;
+use App\Livewire\PublicNavigation;
 
 class FoundationHomepageTest extends TestCase
 {
@@ -49,5 +51,20 @@ class FoundationHomepageTest extends TestCase
     {
         config(['homepage.mentors' => [], 'homepage.opportunities' => []]);
         $this->get('/')->assertOk()->assertSee('Mentors are coming soon')->assertSee('Opportunities are coming soon');
+    }
+
+    public function test_navigation_destinations_are_reachable_and_honest(): void
+    {
+        foreach (['mentors', 'opportunities', 'login', 'register'] as $name) {
+            $this->get(route($name))->assertOk()->assertSee('Coming soon')->assertSee('Back to home');
+        }
+        $this->get('/')->assertSee('Skip to content')->assertSee('aria-controls="mobile-navigation"', false);
+    }
+
+    public function test_mobile_navigation_toggles_and_closes(): void
+    {
+        Livewire::test(PublicNavigation::class)->assertSet('open', false)
+            ->call('toggle')->assertSet('open', true)->assertSee('aria-expanded="true"', false)
+            ->call('close')->assertSet('open', false);
     }
 }
