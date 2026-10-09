@@ -19,11 +19,16 @@ Students and startups can find a trusted mentor and reach them through an accept
 
 ### Validated
 
-Foundation requirements FOUND-01 through FOUND-04 delivered; Phase 1 verification remains pending. FOUND-04 is complete against revised local queue/scheduler/capture acceptance, without live sender verification.
+- ✓ TROPHY public homepage/shared navigation with English sample mentor/opportunity sections and honest production empty states — Phase 1.
+- ✓ Initial role/entity/state/relationship and public/account journey contracts — Phase 1; later domain implementation remains active.
+- ✓ Runnable locked Laravel/Filament/Livewire/Tailwind/PostgreSQL foundation — Phase 1.
+- ✓ Persisted queue, scheduler and local SMTP capture under revised FOUND-04 — Phase 1; live sender/provider/DNS/inbox verification deferred.
+
+Phase 1 goal verification passed on 2026-10-09: 20 tests/94 assertions, build/platform/browser checks, two real local SMTP deliveries, security/review/UI artifacts. Model-document content was reviewed procedurally; automated document coverage debt is retained in VALIDATION.md.
 
 ### Active
 
-- [ ] Public mentor and opportunity discovery with TROPHY-reference UI.
+- [ ] Actual published mentor/opportunity directory workflows using the validated TROPHY homepage/shared shell.
 - [ ] Secure email/password accounts and role-specific student/startup/mentor profiles.
 - [ ] Self-registration, invitation and administrator-created mentor onboarding; external vetting recorded by admins and public consent enforced.
 - [ ] Mentorship requests with mentor accept/decline, cancellation and accepted-only private contact cards. No 7-day reminder or 14-day request expiry; pending requests remain until acted upon.
@@ -66,6 +71,8 @@ Accounts belong to individuals; startup details are attached to the representati
 | Keyword search is required | Explicit Must public-access requirement and completion criterion | Source-reconciled |
 | Create project/requirements/roadmap/state scaffold | User selected Create planning setup | Approved |
 | Laravel/Filament/Livewire/Tailwind/PostgreSQL architecture | PDF's maintainability proposal | Confirmed during Phase 1 |
+| Allowlist public fields and disable sample fixtures in production | Avoid exposing private contact/message data or invented activity | Verified in Phase 1 |
+| Separate reserved-recipient loopback probes from application notifications | Preserve useful queue/scheduler evidence without external sends | Verified in Phase 1 |
 
 No accepted ADRs were supplied; none of the proposed technical choices are ADR-locked. User-confirmed scope decisions take precedence over conflicting source priorities.
 
@@ -73,4 +80,4 @@ No accepted ADRs were supplied; none of the proposed technical choices are ADR-l
 
 Resolve during appropriate phase planning: exact framework versions/providers, refined fields/indexes, request-message retention, active-user/report date definitions, performance baseline, languages/localization and rendered reference design details. Do not infer an extra role, feature or numerical target from missing information.
 
-*Last updated: 2026-10-09 after confirmed email/timer/contact scope change.*
+*Last updated: 2026-10-09 after Phase 1 verification and transition to Phase 2.*

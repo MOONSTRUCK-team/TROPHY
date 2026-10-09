@@ -189,7 +189,10 @@ Each planned v1 requirement has exactly one owning phase. Cross-cutting protecti
 | QUAL-04 | Phase 6 | Must | Pending |
 | OPS-01 | Phase 6 | Must; proposed operations | Pending |
 | OPS-02 | Phase 6 | Must | Pending |
+| OPT-01 | Unscheduled — outside MVP | Could | Outside committed scope |
+| OPT-02 | Unscheduled — outside MVP | Could | Outside committed scope |
+| OPT-03 | Unscheduled — outside MVP | Could | Outside committed scope |
 
-**Coverage:** 62/62 tracked IDs mapped; 61 active requirements (55 Must and 6 conditional Should), 1 deferred (REQ-07); 0 unmapped. Revised requirements retain their IDs and original source references; latest user scope overrides delivery mechanisms.
+**Coverage:** 62/62 tracked IDs mapped; 61 active requirements (55 Must and 6 conditional Should), 1 deferred (REQ-07); 0 unmapped. OPT-01–03 are also registered for traceability as unscheduled extras outside the committed MVP; they have no phase assignment. Revised requirements retain their IDs and original source references; latest user scope overrides delivery mechanisms.
 
 *Last updated: 2026-10-09 after confirmed email/timer/contact scope change.*

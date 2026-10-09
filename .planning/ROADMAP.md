@@ -6,11 +6,11 @@ Build a curated public mentor/opportunity directory with secure individual accou
 
 ## Milestones
 
-- v1.0 MVP — Phases 1–6; Phase 1 implementation complete under revised scope, phase verification pending. Product document v1.1 is the source revision, not the application's release number.
+- v1.0 MVP — Phases 1–6; Phase 1 verified and complete under revised scope; Phase 2 is next. Product document v1.1 is the source revision, not the application's release number.
 
 ## Phases
 
-- [ ] **Phase 1: Foundation and UI direction** — Users can enter a TROPHY-branded public application, and the approved account/content workflows have a maintainable technical foundation.
+- [x] **Phase 1: Foundation and UI direction** — Users can enter a TROPHY-branded public application, and the approved account/content workflows have a maintainable technical foundation. (completed 2026-10-09)
 - [ ] **Phase 2: Accounts and requester profiles** — Students and startup representatives can securely access individual accounts and complete the profiles needed for mentorship.
 - [ ] **Phase 3: Mentor onboarding and consent** — Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent.
 - [ ] **Phase 4: Mentor discovery and mentorship requests** — Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and private contact-card workflow.
@@ -133,11 +133,11 @@ Execution order: Phase 1 → 2 → 3 → 4 → 5 → 6.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation and UI direction | 3/3 | Implementation complete; verification pending | - |
+| 1. Foundation and UI direction | 3/3 | Complete    | 2026-10-09 |
 | 2. Accounts and requester profiles | 0/TBD | Not started | - |
 | 3. Mentor onboarding and consent | 0/TBD | Not started | - |
 | 4. Mentor discovery and mentorship requests | 0/TBD | Not started | - |
 | 5. Opportunities and administration | 0/TBD | Not started | - |
 | 6. Operational reporting and launch | 0/TBD | Not started | - |
 
-**Coverage:** All 62 tracked IDs map to exactly one phase; 61 active (55 Must, 6 Should), 1 deferred (REQ-07); 0 unmapped, 0 duplicated. FOUND-01–04 are implemented; Phase 1 verification remains. Quick tasks are tracked in STATE.md, not as roadmap phases.
+**Coverage:** All 62 tracked IDs map to exactly one phase; 61 active (55 Must, 6 Should), 1 deferred (REQ-07); 0 unmapped, 0 duplicated. FOUND-01–04 are verified under revised scope; Phase 1 is complete. Quick tasks are tracked in STATE.md, not as roadmap phases.

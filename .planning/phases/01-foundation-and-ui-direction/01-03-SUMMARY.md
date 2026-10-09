@@ -80,3 +80,7 @@ Do not rerun tasks 1–2 or seek live credentials. Resume `$gsd-execute-phase 1`
 ## Self-Check: PASSED
 
 Local infrastructure key files, commits, test/build and real SMTP evidence verified. Plan and revised FOUND-04 are complete under the 2026-10-09 scope change. Live sender verification remains deferred; full phase verification is not claimed.
+
+## Phase Verification Refresh — 2026-10-09
+
+Dependencies restored from locks. Code review fixed composite mailer lists in f9a27f9, with an offline regression reproducing the original TypeError and then passing. Full suite: 20 tests/94 assertions; build/platform/Pint checks passed. Fresh console and opt-in schedule probes each persisted one PostgreSQL job and delivered through a real worker to loopback capture; exactly two new reserved-recipient MIME files validated; final foundation-probes queue count zero. No external send or live sender/provider/DNS evidence. Phase-level verdict is recorded separately in 01-VERIFICATION.md.
