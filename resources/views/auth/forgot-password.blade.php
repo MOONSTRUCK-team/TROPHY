@@ -1,0 +1,3 @@
+<x-layout title="Account assistance — TROPHY"><section class="account-panel"><h1>Account assistance</h1><p>Contact the administrator to recover your password or correct your login email. After checking your identity, they can share a private password recovery link. You choose your own password.</p>
+@if($supportEmail)<p>Email <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a> to ask for help.</p>@else<p>Administrator contact details are being prepared. Contact the organization directly for account assistance.</p>@endif
+<p>The platform does not send password recovery emails. Recovery links expire after 48 hours and work once.</p><a href="{{ route('login') }}">Back to login</a></section></x-layout>

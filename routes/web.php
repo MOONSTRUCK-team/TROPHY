@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RecoveryController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RequesterProfileController;
@@ -24,4 +25,10 @@ Route::middleware(['auth', 'account.active', 'credentials.current', 'account.pri
     Route::get('/account/profile', [RequesterProfileController::class, 'show'])->name('account.profile');
     Route::put('/account/profile', [RequesterProfileController::class, 'save'])->name('account.profile.save');
     Route::get('/account/mentor-welcome', [AccountController::class, 'mentor'])->name('account.mentor');
+});
+
+Route::middleware('account.private')->group(function () {
+    Route::get('/forgot-password', [RecoveryController::class, 'help'])->name('password.request');
+    Route::get('/reset-password/{token}', [RecoveryController::class, 'show'])->middleware('throttle:30,1')->name('password.reset');
+    Route::post('/reset-password', [RecoveryController::class, 'store'])->middleware('throttle:10,1')->name('password.update');
 });
