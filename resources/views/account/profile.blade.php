@@ -1,1 +1,24 @@
-<x-layout title="Your profile — TROPHY"><section class="account-panel"><h1>Set up your profile</h1><p>Your account is ready. Your profile is incomplete.</p><p>Contact email: {{ auth()->user()->studentProfile?->contact_email ?? auth()->user()->startupProfile?->contact_email }}</p></section></x-layout>
+<x-layout title="Your profile — TROPHY"><section class="account-panel"><p class="eyebrow">YOUR ACCOUNT</p><h1>{{ $startup ? 'Startup representative profile' : 'Student profile' }}</h1><x-form-feedback />
+<div class="completion-notice" role="status"><strong>Your profile is {{ $missing ? 'incomplete' : 'complete' }}.</strong>
+@if($missing)
+<p>Add the following before requesting mentorship:</p><ul>@foreach($missing as $key)<li><a href="#{{ $key }}">{{ $fields[$key][0] }}</a></li>@endforeach</ul>
+@else
+<p>Your profile has the information needed for mentorship requests.</p>
+@endif
+</div><p>Your contact email and phone stay private. After a request is accepted, they are shared with that mentor while both accounts are active.</p>
+<form method="POST" action="{{ route('account.profile.save') }}" class="account-form">@csrf @method('PUT')
+@foreach($fields as $key=>[$label,$max])
+<label for="{{ $key }}">{{ $label }} @if(in_array($key,$missing))<span>— Missing</span>@endif</label>
+@if($key==='industry_domain_id')
+<select id="{{ $key }}" name="{{ $key }}"><option value="">Choose a domain</option>@foreach($domains as $domain)<option value="{{ $domain->id }}" @selected(old($key,$profile->$key)==$domain->id)>{{ $domain->name }}</option>@endforeach</select>
+@if($domains->isEmpty())<p class="field-error">Industry categories are being prepared. You can save your progress now.</p>@endif
+@elseif($key==='development_stage')
+<select id="{{ $key }}" name="{{ $key }}"><option value="">Choose a stage</option>@foreach(['idea'=>'Idea','prototype'=>'Prototype','early_market'=>'Early market','growth'=>'Growth'] as $value=>$text)<option value="{{ $value }}" @selected(old($key,$profile->$key)==$value)>{{ $text }}</option>@endforeach</select>
+@elseif(in_array($key,['biography','description','goals','support_needed']))
+<textarea id="{{ $key }}" name="{{ $key }}" maxlength="{{ $max }}" @if($errors->has($key)) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>{{ old($key,$profile->$key) }}</textarea>
+@else
+<input id="{{ $key }}" name="{{ $key }}" type="{{ match($key) {'contact_email'=>'email','contact_phone'=>'tel','website'=>'url','year_founded','team_size'=>'number',default=>'text'} }}" value="{{ old($key,$profile->$key) }}" @if($max) maxlength="{{ $max }}" @endif @if($key==='contact_email') required @endif @if($key==='team_size') min="1" @endif @if($key==='year_founded') min="1900" max="{{ now()->year }}" @endif @if($errors->has($key)) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>
+@endif
+@error($key)<p id="{{ $key }}-error" class="field-error">{{ $message }}</p>@enderror
+@endforeach
+<button class="button" type="submit">Save profile</button></form></section></x-layout>
