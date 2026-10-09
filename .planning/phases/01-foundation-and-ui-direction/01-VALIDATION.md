@@ -32,7 +32,7 @@ Run task-specific automated checks after each task and the full check after each
 | 01-02-02 | 2 | FOUND-01 | T-01-03 | Accessible navigation and honest preview | php artisan test --compact --filter=FoundationHomepage && npm run build | Yes | Passed |
 | 01-03-01 | 2 | FOUND-04 | T-01-04 | Console-only mail, no real recipient default | php artisan test --compact --filter=FoundationMail | Yes | Passed |
 | 01-03-02 | 2 | FOUND-04 | T-01-04 | Local scheduled probe restricted to local/testing | php artisan test --compact --filter=FoundationMail && php artisan schedule:list | Yes | Passed |
-| 01-03-03 | 2 | FOUND-04 | T-01-04 | Designated test inbox; verified sender | Manual human verification checkpoint | External prerequisites | Pending |
+| 01-03-03 | - | Deferred live scope | T-01-04 | No live sender claim or external send | Not a current checkpoint | Deferred by user 2026-10-09 | Deferred |
 
 ## Wave 0 Requirements
 
@@ -48,8 +48,8 @@ Run task-specific automated checks after each task and the full check after each
 - Wireframes show required public/account journeys without implementing later workflows.
 - Documented schema covers every source entity/relationship/state.
 - Persist a queue job, drain with a real worker, inspect SMTP capture; fake dispatch alone is insufficient.
-- For live delivery: designated inbox, TROPHY sender, verified DNS records, EU provider configuration; record receipt and safe diagnostic evidence, no secrets.
+- Live delivery evidence is deferred by the 2026-10-09 user decision; local queue/worker/capture is revised FOUND-04 acceptance. Future restoration would require designated inbox, TROPHY DNS and EU-provider evidence; no live evidence is claimed.
 
 ## Validation Sign-Off
 
-Local infrastructure and task checks passed: 19 tests/90 assertions, build, real PostgreSQL queue-worker-SMTP captures, browser widths/menu/keyboard and source-model inspection. Wave 0 is complete. Live sender task 01-03-03 remains pending. `nyquist_compliant` stays false until the phase-level validation audit after checkpoint completion; no certification is claimed. See per-plan summaries for evidence and the halted live-sender checkpoint.
+Local infrastructure and task checks passed: 19 tests/90 assertions, build, real PostgreSQL queue-worker-SMTP captures, browser widths/menu/keyboard and source-model inspection. Wave 0 is complete. Live sender task 01-03-03 is deferred by user 2026-10-09; plan 01-03 and revised FOUND-04 are complete against local scope. `nyquist_compliant` stays false until the remaining phase-level validation audit; no certification is claimed. See per-plan summaries for local evidence and the explicit acceptance revision.

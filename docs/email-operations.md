@@ -1,5 +1,9 @@
 # Email operations
 
+## Current scope — live email deferred
+
+User decision 2026-10-09 defers all live email and both mentorship request timers. Phase 1 FOUND-04 and plan 01-03 are complete against the revised local queue/scheduler/capture acceptance; no live sender verification has occurred. Phase-level verification still remains. Account/onboarding/request replacements are specified in `communication-scope.md`. The future live setup section below is reference material, not a current execution instruction or launch gate.
+
 ## Local queue and SMTP capture
 
 `smtp-server` 3.19.17 is pinned as a development dependency. `npm ci` installs it; Docker is not needed. Run `npm run mail:capture` in a separate terminal. The sink binds only 127.0.0.1:2525, accepts reserved `.test` recipients and never relays mail. Captures are private ignored `.eml` files in `storage/app/private/mail-capture`.
@@ -24,9 +28,9 @@ Local scheduler demonstration is explicit opt-in: set FOUNDATION_PROBE_SCHEDULE=
 
 In production, configure a process supervisor/systemd worker for `php artisan queue:work database --queue=default --sleep=3 --tries=3 --timeout=60`, with automatic restart and restricted application user. The timeout must stay below queue retry_after (90s initially). Future notification jobs use the default queue; the diagnostic foundation-probes queue is drained only deliberately. On deployment run `php artisan queue:restart` to reload code/config gracefully; supervise worker restart after exit. Inspect `php artisan queue:failed`, diagnose failures, then explicitly `queue:retry JOB_ID`. Do not retry everything blindly or discard failures without investigating.
 
-Cron entry: `* * * * * cd /path/to/app && php artisan schedule:run >> /var/log/trophy-scheduler.log 2>&1`. Review permissions/log rotation and monitor failures. These production instructions do not imply cron/worker deployment is complete. Business reminders at 7 days and expiry at 14 days are implemented and tested in Phase 4; this phase schedules only the opted-in local capture probe.
+Cron entry: `* * * * * cd /path/to/app && php artisan schedule:run >> /var/log/trophy-scheduler.log 2>&1`. Review permissions/log rotation and monitor failures. These production instructions do not imply cron/worker deployment is complete. Business reminders at 7 days and request expiry at 14 days are deferred; this phase schedules only the opted-in local capture probe.
 
-## Live sender checkpoint — pending
+## Future live sender setup — deferred by user
 
 Choose an EU-processing transactional email provider and obtain TROPHY-domain owner access. Mailgun EU's recommended SMTP endpoint is `smtp.eu.mailgun.org`; provider remains environment-configurable. [Mailgun regional documentation](https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview) describes its EU region. Confirm regional processing, contract/subprocessors and account configuration with the provider; an endpoint name alone is not compliance evidence.
 
@@ -40,4 +44,4 @@ php artisan trophy:mail-probe --live --recipient=AUTHORIZED_INBOX --authorized
 php artisan queue:work database --queue=foundation-probes --once --tries=1
 ```
 
-Use an isolated probe queue worker for this test. Record safe provider-region evidence, sending domain DNS verification, delivery result/message ID and recipient confirmation of sender authentication (e.g. DKIM/SPF headers). Local MIME receipt is insufficient. FOUND-04 and plan 01-03 remain pending until this checkpoint succeeds. No external send has been performed.
+Use an isolated probe queue worker for this test. Record safe provider-region evidence, sending domain DNS verification, delivery result/message ID and recipient confirmation of sender authentication (e.g. DKIM/SPF headers). Local MIME receipt is insufficient. This would provide evidence only for a newly approved future live-email scope. It does not block revised FOUND-04, plan 01-03 or current launch. No external send has been performed.

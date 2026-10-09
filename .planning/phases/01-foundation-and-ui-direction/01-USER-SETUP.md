@@ -1,11 +1,15 @@
-# Phase 1 live email setup
+# Future live email setup — deferred
 
-Pending checkpoint 01-03-03. Local implementation, tests, PostgreSQL queue, real worker and SMTP capture already pass.
+User decision 2026-10-09 retired checkpoint 01-03-03. No live email is required for the current MVP or launch. Local queue/scheduler/SMTP capture satisfies revised FOUND-04; plan 01-03 is complete under that scope. Live delivery and sender authentication were not verified.
 
-1. Select EU-processing SMTP provider and confirm regional configuration/processing terms.
-2. Identify TROPHY sending domain and authorized domain owner. Configure provider-required SPF/DKIM and appropriate DMARC; record safe verification evidence.
-3. Put MAIL_HOST, MAIL_PORT, MAIL_SCHEME, MAIL_USERNAME, MAIL_PASSWORD, MAIL_REQUIRE_TLS=true, MAIL_FROM_ADDRESS and MAIL_FROM_NAME in private environment only. Never paste secrets into chat or commit them.
-4. Designate an authorized test inbox and explicitly authorize one live delivery check.
-5. Follow docs/email-operations.md live command and isolated worker; recipient confirms receipt and sender authentication. Record safe evidence, no secrets or raw personal headers.
+Resume `$gsd-execute-phase 1` for remaining phase-level verification, without rebuilding local mail infrastructure or requesting credentials. Accounts, manually shared mentor links, platform notifications and private accepted contact cards are specified in docs/communication-scope.md and assigned to later phases.
 
-FOUND-04, plan 01-03 and Phase 1 remain pending until live verification. Re-run $gsd-execute-phase 1 after setup; resume the checkpoint rather than rebuilding tasks 1–2.
+Only if live email is explicitly restored later:
+
+1. Select an EU-processing SMTP provider and confirm regional processing terms/configuration.
+2. Obtain TROPHY domain-owner access and provider-specific SPF/DKIM/DMARC evidence.
+3. Configure private SMTP credentials/TLS/sender identity; never put secrets in planning files or chat.
+4. Obtain a designated recipient and explicit external-send authorization.
+5. Follow docs/email-operations.md to deliver one console probe through the isolated queue/worker and obtain safe authentication/receipt evidence.
+
+This is conditional future setup, not a passing result or current execution gate. Restoring email does not automatically restore request timers.
