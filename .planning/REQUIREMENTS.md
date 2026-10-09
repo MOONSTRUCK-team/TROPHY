@@ -20,19 +20,19 @@ User clarification on 2026-10-06 made operational reports, request timers and pe
 
 ### Accounts
 
-- [ ] **AUTH-01** (Must): Register an individual account with email and password, choosing student, startup representative or mentor; enforce one account per email. Source: PDF §3.2.
-- [ ] **AUTH-02** (Must, revised): Self-registration and login work without emailed confirmation; do not mark an unverified address as verified. Preserve unique account email and existing role, consent and profile gates. Source: PDF §§3.2, 3.9; user override 2026-10-09.
-- [ ] **AUTH-03** (Must): Allow account login and logout. Source: PDF §3.2.
-- [ ] **AUTH-04** (Must, revised): Users contact an administrator for password recovery; provide admin-only identity-checked secure password setup with actor/time and session/recovery-credential invalidation. No automated reset email. Source: PDF §§3.2, 3.9; user override 2026-10-09.
-- [ ] **AUTH-05** (Must): Record privacy and consent acceptance at registration and store passwords with standard secure hashing. Source: PDF §§3.2, 5.1, 8.
-- [ ] **AUTH-06** (Must): Restrict administrator functions to administrators; registration never grants administrator access. Source: PDF §§2, 3.2.
+- [x] **AUTH-01** (Must): Register an individual account with email and password, choosing student, startup representative or mentor; enforce one account per email. Source: PDF §3.2.
+- [x] **AUTH-02** (Must, revised): Self-registration and login work without emailed confirmation; do not mark an unverified address as verified. Preserve unique account email and existing role, consent and profile gates. Source: PDF §§3.2, 3.9; user override 2026-10-09.
+- [x] **AUTH-03** (Must): Allow account login and logout. Source: PDF §3.2.
+- [x] **AUTH-04** (Must, revised): Users contact an administrator for password recovery; provide admin-only identity-checked secure password setup with actor/time and session/recovery-credential invalidation. No automated reset email. Source: PDF §§3.2, 3.9; user override 2026-10-09.
+- [x] **AUTH-05** (Must): Record privacy and consent acceptance at registration and store passwords with standard secure hashing. Source: PDF §§3.2, 5.1, 8.
+- [x] **AUTH-06** (Must): Restrict administrator functions to administrators; registration never grants administrator access. Source: PDF §§2, 3.2.
 
 ### Requester profiles
 
-- [ ] **PROF-01** (Must): Students can complete and edit full name, required private contact email (initially account email), optional private phone, institution/organization, study area/interest, biography, location and goals. Source: PDF §3.3. User override: 2026-10-09.
-- [ ] **PROF-02** (Must): Startup representatives can complete and edit person name, required private contact email (initially account email), optional private phone, startup role and location; startup name, description, domain, stage, founded year, team size, optional website and support needed. Source: PDF §3.4. User override: 2026-10-09.
-- [ ] **PROF-03** (Must): Determine requester profile completeness for student and startup roles and prevent mentorship submission until required fields are complete. Source: PDF §§3.3–3.4, 4.4.
-- [ ] **PROF-04** (Should): Show students and startup representatives whether their profile is complete. Source: PDF §§3.3–3.4.
+- [x] **PROF-01** (Must): Students can complete and edit full name, required private contact email (initially account email), optional private phone, institution/organization, study area/interest, biography, location and goals. Source: PDF §3.3. User override: 2026-10-09.
+- [x] **PROF-02** (Must): Startup representatives can complete and edit person name, required private contact email (initially account email), optional private phone, startup role and location; startup name, description, domain, stage, founded year, team size, optional website and support needed. Source: PDF §3.4. User override: 2026-10-09.
+- [x] **PROF-03** (Must): Determine requester profile completeness for student and startup roles and prevent mentorship submission until required fields are complete. Source: PDF §§3.3–3.4, 4.4.
+- [x] **PROF-04** (Should): Show students and startup representatives whether their profile is complete. Source: PDF §§3.3–3.4.
 
 ### Mentor profiles and onboarding
 
@@ -131,16 +131,16 @@ Each planned v1 requirement has exactly one owning phase. Cross-cutting protecti
 | FOUND-02 | Phase 1 | Must | Complete |
 | FOUND-03 | Phase 1 | Must | Complete |
 | FOUND-04 | Phase 1 | Must, revised | Complete (local scope; live deferred) |
-| AUTH-01 | Phase 2 | Must | Pending |
-| AUTH-02 | Phase 2 | Must | Pending |
-| AUTH-03 | Phase 2 | Must | Pending |
-| AUTH-04 | Phase 2 | Must | Pending |
-| AUTH-05 | Phase 2 | Must | Pending |
-| AUTH-06 | Phase 2 | Must | Pending |
-| PROF-01 | Phase 2 | Must | Pending |
-| PROF-02 | Phase 2 | Must | Pending |
-| PROF-03 | Phase 2 | Must | Pending |
-| PROF-04 | Phase 2 | Should | Pending |
+| AUTH-01 | Phase 2 | Must | Complete |
+| AUTH-02 | Phase 2 | Must | Complete |
+| AUTH-03 | Phase 2 | Must | Complete |
+| AUTH-04 | Phase 2 | Must | Complete |
+| AUTH-05 | Phase 2 | Must | Complete |
+| AUTH-06 | Phase 2 | Must | Complete |
+| PROF-01 | Phase 2 | Must | Complete |
+| PROF-02 | Phase 2 | Must | Complete |
+| PROF-03 | Phase 2 | Must | Complete |
+| PROF-04 | Phase 2 | Should | Complete |
 | MENT-01 | Phase 3 | Must | Pending |
 | MENT-02 | Phase 3 | Must | Pending |
 | MENT-03 | Phase 3 | Must | Pending |
