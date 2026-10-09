@@ -20,6 +20,7 @@ class AccountAccessTest extends TestCase
     public function test_login_logout_and_version(): void
     {
         $u = User::factory()->create();
+        $u->studentProfile()->create(['contact_email' => $u->email]);
         $this->post('/login', ['email' => strtoupper($u->email), 'password' => 'password'])->assertRedirect('/account')->assertSessionHas('credential_version', 1);
         $this->get('/account/profile')->assertOk()->assertHeaderContains('Cache-Control', 'no-store');
         $this->post('/logout')->assertRedirect('/');

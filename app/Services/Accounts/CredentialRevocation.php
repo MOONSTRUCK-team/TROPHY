@@ -18,7 +18,8 @@ class CredentialRevocation
         $sessions = DB::table('sessions')->where('user_id', $user->id);
         if ($preserveSession !== null) {
             $sessions->where('id', '!=', $preserveSession);
-        }$sessions->delete();
+        }
+        $sessions->delete();
         Password::broker()->deleteToken($user);
     }
 }

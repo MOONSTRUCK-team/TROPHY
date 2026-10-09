@@ -92,3 +92,17 @@ h3 { font-size:21px; letter-spacing:-.025em; }
 .field-error { color: #A52667; font-size: .9rem; }
 .account-panel a { color:#A52667; }
 .account-panel a.button { color:white; }
+
+/* Phase 2 account contract: existing brand, shared spacing and type scale. */
+.account-panel { margin:48px auto 64px; padding:32px; overflow-wrap:anywhere; }
+.account-panel h1 {font-size:32px;font-weight:600;line-height:1.2;margin-bottom:24px;}
+.account-panel h2 {font-size:24px;font-weight:600;line-height:1.2;}
+.account-panel p {margin:16px 0;}
+.account-form {gap:8px;margin:24px 0;}
+.account-form label {margin-top:8px;font-size:14px;font-weight:600;}
+.account-form label span,.field-error {font-size:14px;font-weight:400;}
+.account-form input:not([type=checkbox]),.account-form select,.account-form textarea {padding:8px 16px;}
+.account-form input:focus-visible,.account-form select:focus-visible,.account-form textarea:focus-visible {outline:3px solid var(--brand-dark);outline-offset:4px;}
+.role-choices {gap:16px;margin:24px 0;}
+.form-errors,.form-status,.completion-notice {padding:16px;margin:16px 0;}
+@media(max-width:620px) {.account-panel {padding:24px;}}

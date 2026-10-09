@@ -10,10 +10,10 @@
 @foreach($fields as $key=>[$label,$max])
 <label for="{{ $key }}">{{ $label }} @if(in_array($key,$missing))<span>— Missing</span>@endif</label>
 @if($key==='industry_domain_id')
-<select id="{{ $key }}" name="{{ $key }}"><option value="">Choose a domain</option>@foreach($domains as $domain)<option value="{{ $domain->id }}" @selected(old($key,$profile->$key)==$domain->id)>{{ $domain->name }}</option>@endforeach</select>
+<select id="{{ $key }}" name="{{ $key }}" @if($errors->has($key)) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif><option value="">Choose a domain</option>@foreach($domains as $domain)<option value="{{ $domain->id }}" @selected(old($key,$profile->$key)==$domain->id)>{{ $domain->name }}</option>@endforeach</select>
 @if($domains->isEmpty())<p class="field-error">Industry categories are being prepared. You can save your progress now.</p>@endif
 @elseif($key==='development_stage')
-<select id="{{ $key }}" name="{{ $key }}"><option value="">Choose a stage</option>@foreach(['idea'=>'Idea','prototype'=>'Prototype','early_market'=>'Early market','growth'=>'Growth'] as $value=>$text)<option value="{{ $value }}" @selected(old($key,$profile->$key)==$value)>{{ $text }}</option>@endforeach</select>
+<select id="{{ $key }}" name="{{ $key }}" @if($errors->has($key)) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif><option value="">Choose a stage</option>@foreach(['idea'=>'Idea','prototype'=>'Prototype','early_market'=>'Early market','growth'=>'Growth'] as $value=>$text)<option value="{{ $value }}" @selected(old($key,$profile->$key)==$value)>{{ $text }}</option>@endforeach</select>
 @elseif(in_array($key,['biography','description','goals','support_needed']))
 <textarea id="{{ $key }}" name="{{ $key }}" maxlength="{{ $max }}" @if($errors->has($key)) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>{{ old($key,$profile->$key) }}</textarea>
 @else

@@ -18,7 +18,8 @@ class ChangeAccountPassword
             abort_unless($u->isActive() && $request->session()->get('credential_version') === $u->credential_version, 403);
             if (! Hash::check($currentPassword, $u->password)) {
                 throw ValidationException::withMessages(['current_password' => 'Your current password is incorrect.']);
-            }$u->password = Hash::make($password);
+            }
+            $u->password = Hash::make($password);
             app(CredentialRevocation::class)->revoke($u, $request->session()->getId());
 
             return $u;

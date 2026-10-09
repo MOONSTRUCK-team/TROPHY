@@ -29,7 +29,7 @@ class RequesterProfileController extends Controller
     {
         $complete = DB::transaction(function () use ($r, $c) {
             $user = User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
-            abort_unless($user->isActive() && $user->isRequester(), 403);
+            abort_unless($user->isActive() && $user->isRequester() && $r->session()->get('credential_version') === $user->credential_version, 403);
             $profile = $user->role === UserRole::Startup ? $user->startupProfile()->firstOrFail() : $user->studentProfile()->firstOrFail();
             $profile->fill($r->validated());
             $complete = $c->isComplete($profile);

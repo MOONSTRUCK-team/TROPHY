@@ -50,10 +50,12 @@ class ManualPasswordRecovery
             $user = User::where('email', strtolower(trim($email)))->lockForUpdate()->first();
             if (! $user?->isActive() || ! Password::broker()->tokenExists($user, $token)) {
                 throw ValidationException::withMessages(['token' => 'This recovery link is invalid or expired. Contact the administrator for a new link.']);
-            }$issuance = AdminActionLog::where('target_user_id', $user->id)->where('action', 'password_recovery_issued')->latest('id')->first();
+            }
+            $issuance = AdminActionLog::where('target_user_id', $user->id)->where('action', 'password_recovery_issued')->latest('id')->first();
             if (! $issuance) {
                 throw ValidationException::withMessages(['token' => 'This recovery link is invalid or expired. Contact the administrator for a new link.']);
-            }$user->password = Hash::make($password);
+            }
+            $user->password = Hash::make($password);
             app(CredentialRevocation::class)->revoke($user);
             AdminActionLog::create(['actor_id' => $issuance->actor_id, 'target_user_id' => $user->id, 'action' => 'password_recovery_completed', 'issuance_id' => $issuance->id]);
         });

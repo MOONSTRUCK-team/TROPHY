@@ -33,3 +33,6 @@ Preserve request response/cancellation times and state history. Do not synthesiz
 ## Deferred email
 
 Keep the tested queue/scheduler/local SMTP capture and SMTP configuration as reusable infrastructure. `MAIL_MAILER=log` remains the example default; no future business workflow may require or attempt live email in the current scope. Local diagnostics do not establish production delivery. Reintroducing email requires a new approved scope change covering confirmation/recovery, onboarding, notifications, contact disclosure, timer policy and EU sender/provider evidence. Do not automatically restore timers when enabling email, or deliver accumulated historical notifications without an explicit policy.
+
+### Implemented Phase 2 account assistance
+Public self-registration and login use passwords and recorded privacy consent; no email verification is fabricated. Password recovery and login email correction require an active administrator's identity check. Recovery links are manually shared, single-use and expire after 48 hours. Platform email dispatch remains absent. Password settings retain the current session and revoke others; administrator recovery/correction revoke all sessions. The 48-hour credential recovery lifetime does not re-enable the deferred 7-day/14-day mentorship rules.
