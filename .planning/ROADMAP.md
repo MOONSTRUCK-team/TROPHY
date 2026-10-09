@@ -63,7 +63,7 @@ Build a curated public mentor/opportunity directory with secure individual accou
 - [x] 02-03-PLAN.md
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 02-04-PLAN.md
+- [x] 02-04-PLAN.md
 
 **UI hint**: yes
 
@@ -146,7 +146,7 @@ Execution order: Phase 1 → 2 → 3 → 4 → 5 → 6.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation and UI direction | 3/3 | Complete    | 2026-10-09 |
-| 2. Accounts and requester profiles | 3/4 | In Progress | - |
+| 2. Accounts and requester profiles | 4/4 | In Progress | - |
 | 3. Mentor onboarding and consent | 0/TBD | Not started | - |
 | 4. Mentor discovery and mentorship requests | 0/TBD | Not started | - |
 | 5. Opportunities and administration | 0/TBD | Not started | - |

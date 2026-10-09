@@ -15,7 +15,7 @@ Completed inline under the Codex skill adapter. No independent executor-agent cl
 Role-first registration, consented individual accounts, private draft profiles, mentor welcome, login/logout, normalized unique emails, active/credential session guards and safe internal mentor continuation.
 
 ## Verification
-32 tests / 176 assertions passed; build passed. Registration tracer 5 tests/31 assertions. Migrations applied to local database.
+32 tests / 172 assertions passed; build passed. Registration tracer 5 tests/31 assertions. Migrations applied to local database.
 
 ## Deviations
 Added shared form feedback/private-response middleware and form styles as required supporting assets. Updated Foundation navigation expectations because login/register are now working pages, while mentor/opportunity previews remain honest. No schema or consent gates bypassed.
