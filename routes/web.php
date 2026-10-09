@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RecoveryController;
 use App\Http\Controllers\Auth\RegistrationController;
@@ -21,6 +22,8 @@ Route::middleware(['guest', 'account.private'])->group(function () {
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', 'account.active', 'credentials.current', 'account.private'])->group(function () {
+    Route::get('/account/settings', [AccountSettingsController::class, 'show'])->name('account.settings');
+    Route::put('/account/password', [AccountSettingsController::class, 'update'])->middleware('throttle:10,1')->name('account.password');
     Route::get('/account', [AccountController::class, 'index'])->name('account');
     Route::get('/account/profile', [RequesterProfileController::class, 'show'])->name('account.profile');
     Route::put('/account/profile', [RequesterProfileController::class, 'save'])->name('account.profile.save');
