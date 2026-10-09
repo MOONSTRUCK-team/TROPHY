@@ -1,0 +1,1 @@
+<x-layout title="Your profile — TROPHY"><section class="account-panel"><h1>Set up your profile</h1><p>Your account is ready. Your profile is incomplete.</p><p>Contact email: {{ auth()->user()->studentProfile?->contact_email ?? auth()->user()->startupProfile?->contact_email }}</p></section></x-layout>

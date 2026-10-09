@@ -1,32 +1,20 @@
 <?php
-
 namespace App\Models;
-
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
+use App\Enums\UserRole;
+use App\Enums\AccountStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
-{
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
-
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
-    }
+#[Fillable(['name','email','password'])]
+#[Hidden(['password','remember_token'])]
+class User extends Authenticatable {
+ use HasFactory, Notifiable;
+ protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed','role'=>UserRole::class,'status'=>AccountStatus::class,'privacy_accepted_at'=>'datetime','credential_version'=>'integer']; }
+ public function studentProfile() { return $this->hasOne(StudentProfile::class); }
+ public function startupProfile() { return $this->hasOne(StartupProfile::class); }
+ public function isActive(): bool { return $this->status === AccountStatus::Active; }
+ public function isAdministrator(): bool { return $this->isActive() && $this->role === UserRole::Administrator; }
+ public function isRequester(): bool { return in_array($this->role,[UserRole::Student,UserRole::Startup],true); }
 }
