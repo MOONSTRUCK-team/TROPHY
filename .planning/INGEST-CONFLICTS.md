@@ -1,5 +1,7 @@
 ## Conflict Detection Report
 
+**2026-10-09 scope override:** The resolved source conflicts below record the 2026-10-06 ingestion. Current REQUIREMENTS.md and docs/communication-scope.md supersede live email and request timers: all live email and both request timers deferred; notifications use private platform views. Reports and approval/consent rules remain required.
+
 ### BLOCKERS (0)
 
 ### WARNINGS (0)

@@ -12,6 +12,10 @@ Phase 1 previews mentors and opportunities with mock content. Working authentica
 </domain>
 
 <decisions>
+## Scope amendment — 2026-10-09
+
+User-confirmed quick task 261009-e3w supersedes the original live sender checkpoint. FOUND-04 now requires the verified local queue/scheduler/SMTP capture only; provider/DNS/inbox proof is deferred, not passed. Phase 1 verification remains. Future account/onboarding/request changes are assigned to Phases 2/3/4 in REQUIREMENTS.md and docs/communication-scope.md; no future domain workflow is claimed implemented here.
+
 ## Implementation Decisions
 
 ### Reference-based application interface
@@ -39,6 +43,8 @@ No additional design choices were explicitly delegated by the user. Exact card l
 Downstream agents must read these before planning or implementation.
 
 ### Scope and confirmed priorities
+- `docs/communication-scope.md` — 2026-10-09 confirmed email/timer/account/contact override.
+- `.planning/quick/261009-e3w-defer-all-live-email-and-request-timers-/261009-e3w-CONTEXT.md` — user answers and phase ownership.
 - `.planning/ROADMAP.md` — Phase 1 boundary, requirements, success criteria and later phase ownership.
 - `.planning/REQUIREMENTS.md` — FOUND-01 through FOUND-04; source priorities and confirmed Must overrides.
 - `.planning/PROJECT.md` — product intent, individual-account rules, exclusions and proposed architecture.
@@ -84,7 +90,7 @@ Downstream agents must read these before planning or implementation.
 - Serbian localization — consider only if needed later; no committed implementation phase.
 - Production ranking measurements — mentor request aggregation belongs with the real request flow in Phase 4; opportunity click aggregation belongs with real opportunity browsing in Phase 5. These are follow-up design inputs, not implemented by this Phase 1 preview.
 - Define request-count eligibility/statuses, ranking time window, tie-breaking and click-count semantics when replacing mock data. Preserve anonymous aggregate visitor measurement from the PDF; do not add individual visitor tracking.
-- No changes to later phase requirements or schedule were made by this discussion.
+- The original discussion made no changes to later phases; the 2026-10-09 scope amendment now updates their email/timer/contact requirements as recorded above.
 </deferred>
 
 ---

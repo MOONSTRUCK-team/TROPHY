@@ -2,18 +2,18 @@
 
 ## Overview
 
-Build a curated public mentor/opportunity directory with secure individual accounts, three mentor onboarding routes and mentorship decisions followed by email contact exchange. The six delivery boundaries follow the PDF's Sprint 0–5 progression; phases are work scopes, not guaranteed two-week commitments. Source estimate: approximately 12 weeks, with no start date supplied.
+Build a curated public mentor/opportunity directory with secure individual accounts, three mentor onboarding routes and mentorship decisions followed by accepted-only private contact cards (required email, optional phone). All live email and mentorship reminder/expiry timers are deferred by user decision on 2026-10-09; see docs/communication-scope.md. The six delivery boundaries follow the PDF's Sprint 0–5 progression; phases are work scopes, not guaranteed two-week commitments. Source estimate: approximately 12 weeks, with no start date supplied.
 
 ## Milestones
 
-- v1.0 MVP — Phases 1–6, not started. Product document v1.1 is the source revision, not the application's release number.
+- v1.0 MVP — Phases 1–6; Phase 1 implementation complete under revised scope, phase verification pending. Product document v1.1 is the source revision, not the application's release number.
 
 ## Phases
 
 - [ ] **Phase 1: Foundation and UI direction** — Users can enter a TROPHY-branded public application, and the approved account/content workflows have a maintainable technical foundation.
 - [ ] **Phase 2: Accounts and requester profiles** — Students and startup representatives can securely access individual accounts and complete the profiles needed for mentorship.
 - [ ] **Phase 3: Mentor onboarding and consent** — Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent.
-- [ ] **Phase 4: Mentor discovery and mentorship requests** — Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and contact-exchange workflow.
+- [ ] **Phase 4: Mentor discovery and mentorship requests** — Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and private contact-card workflow.
 - [ ] **Phase 5: Opportunities and administration** — Visitors discover published opportunities while administrators maintain content, users and filter categories.
 - [ ] **Phase 6: Operational reporting and launch** — Administrators can measure platform activity, and the consortium receives a usable, documented production platform.
 
@@ -28,7 +28,7 @@ Build a curated public mentor/opportunity directory with secure individual accou
 
 1. Visitors can open the home page and follow clear navigation to mentor discovery, opportunities and account entry points in a runnable application.
 2. Reference-based wireframes cover public and account journeys, with recorded design tokens and a documented initial model for roles, profiles, consent and lifecycle states.
-3. The development application runs using recorded stack/version choices, and a queued email can be delivered through the configured integration with scheduling available.
+3. The development application runs using recorded stack/version choices, and a persisted queue and scheduler can deliver to local SMTP capture. Live SMTP provider/TROPHY sender-DNS/inbox verification is deferred and is not required for Phase 1 or launch unless scope changes again.
 
 **Plans**: TBD
 **Wave 1**
@@ -47,9 +47,9 @@ Build a curated public mentor/opportunity directory with secure individual accou
 **Requirements**: AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, PROF-01, PROF-02, PROF-03, PROF-04
 **Success Criteria**:
 
-1. A person can register as student, startup representative or mentor with a unique email, accept privacy terms and confirm their email.
-2. An account holder can log in, log out and reset a forgotten password by email; passwords are securely hashed and administrator functions reject nonadmins.
-3. Students and startup representatives can complete and edit their respective profile fields, including startup details and stages; incomplete profiles fail the request-eligibility check.
+1. A person can self-register as student, startup representative or mentor with a unique email/password and accepted privacy terms; no emailed confirmation or fabricated verified-email status. Existing mentor approval remains; no new student/startup approval step.
+2. An account holder can log in, log out and recover a forgotten password through identity-checked administrator assistance after direct contact, with actor/time and existing session/credential invalidation; passwords are securely hashed and administrator functions reject nonadmins.
+3. Students and startup representatives can complete and edit their respective profile fields, including startup details/stages, required private contact email and optional phone; incomplete profiles fail the request-eligibility check.
 4. If the conditional completeness indicator is delivered, requesters see whether their profiles are complete.
 
 **Plans**: TBD
@@ -62,10 +62,10 @@ Build a curated public mentor/opportunity directory with secure individual accou
 **Requirements**: MENT-01, MENT-02, MENT-03, MENT-04, MENT-05, MENT-06, MENT-07, MENT-08, MENT-09, MENT-10, MENT-11, MAIL-01, MAIL-02
 **Success Criteria**:
 
-1. A self-registering mentor sees a pending, hidden profile until external vetting is recorded as approval/rejection; admins receive the mandatory pending-approval email and the mentor receives the decision email.
-2. An invited expert follows a 14-day personal link with fixed email, sets a password, completes their profile and consents; the profile is auto-approved with the inviting administrator recorded.
-3. An admin-created mentor can activate within 14 days, review/correct data and consent; the profile stays hidden until consent, and expired activation emails can be resent.
-4. Admins can track/resend/cancel invitations, hide mentors, and record approval decisions with actor/time; mentors edit profile data and choose availability.
+1. A self-registering mentor sees a pending, hidden profile until external vetting is recorded as approval/rejection; private administrator views show pending approvals and the mentor sees the decision through private platform notification/status; no email.
+2. An invited expert follows an admin-generated, manually shared, single-use 14-day personal link with fixed email, sets a password, completes their profile and consents; the profile is auto-approved with the inviting administrator recorded.
+3. An admin-created mentor can activate within 14 days, review/correct data and consent; the profile stays hidden until consent, and admins can regenerate expired activation links (invalidating old tokens) and share them manually.
+4. Admins can track/resend/cancel invitations, hide mentors, and record approval decisions with actor/time; mentors edit profile data including required private contact email/optional phone and choose availability.
 5. Only approved consenting mentors are public; if the conditional change-request feature is delivered, admins can return a profile for changes.
 
 **Plans**: TBD
@@ -73,7 +73,7 @@ Build a curated public mentor/opportunity directory with secure individual accou
 
 ### Phase 4: Mentor discovery and mentorship requests
 
-**Goal**: Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and contact-exchange workflow.
+**Goal**: Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and private contact-card workflow.
 **Depends on**: Phase 3
 **Requirements**: DISC-01, DISC-02, DISC-03, DISC-04, DISC-05, REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06, REQ-07, REQ-08, MAIL-03, MAIL-04
 **Success Criteria**:
@@ -81,8 +81,8 @@ Build a curated public mentor/opportunity directory with secure individual accou
 1. Visitors browse directory/cards/full profiles, filter expertise/domain/support and search by keyword without logging in; public responses never expose mentor contacts, and the request CTA prompts login/registration.
 2. An eligible student or startup representative sends a support type and short message; incomplete profiles and duplicate pending requests to the same mentor are rejected, while not-accepting mentors show no request button.
 3. Mentors see requests/requester profiles and accept or decline; requesters view status and cancel pending requests. Messages are restricted to the requester, receiving mentor and administrators.
-4. New requests notify mentors; accepted requests notify both parties with contact details, while declines/expiries notify requesters and return them to discovery. Contacts are shared only after acceptance.
-5. Pending requests remind mentors after 7 days and expire after 14 days; optional decline notes and clear/reapply filter controls are verified if delivered.
+4. Private platform views notify mentors of new requests and requesters of acceptance/decline. Accepted requests show each participant the counterpart's current required email and optional phone in a private card; access requires both accounts active and is denied after either account is deactivated/suspended. Other users and other request states cannot access the contacts; declined requesters can return to discovery.
+5. Pending requests remain until accepted, declined or cancelled; 7-day reminders and 14-day automatic request expiry (REQ-07) are deferred. Optional decline notes and clear/reapply filter controls are verified if delivered. The 14-day invitation/activation security expiry remains.
 
 **Plans**: TBD
 **UI hint**: yes
@@ -121,7 +121,7 @@ Build a curated public mentor/opportunity directory with secure individual accou
 
 ## Delivery rules
 
-- Operational reports, 7-day reminders/14-day request expiry and pending-mentor admin notification are Must per user clarification. Remaining source Should items are planned only if time allows; Could extras are outside the committed roadmap.
+- Operational reports and private pending-mentor admin notifications are Must. The 2026-10-09 user override defers all live email and REQ-07; email restoration is conditional future scope, not an automatic launch requirement. Remaining source Should items are planned only if time allows; Could extras are outside the committed roadmap.
 - Each requirement has one owning phase. Enforce privacy, role restrictions and consent from the first relevant feature; Phase 6 owns integrated verification, not initial enforcement.
 - Phase 1 prepares infrastructure and initial model; later phases add persistence with each complete workflow rather than building all technical layers first.
 - Proposed stack and operations are starting assumptions, not locked ADRs. Confirm exact versions/providers during Phase 1 using official documentation at implementation time.
@@ -133,11 +133,11 @@ Execution order: Phase 1 → 2 → 3 → 4 → 5 → 6.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation and UI direction | 3/3 | In Progress | - |
+| 1. Foundation and UI direction | 3/3 | Implementation complete; verification pending | - |
 | 2. Accounts and requester profiles | 0/TBD | Not started | - |
 | 3. Mentor onboarding and consent | 0/TBD | Not started | - |
 | 4. Mentor discovery and mentorship requests | 0/TBD | Not started | - |
 | 5. Opportunities and administration | 0/TBD | Not started | - |
 | 6. Operational reporting and launch | 0/TBD | Not started | - |
 
-**Coverage:** All 62 planned v1 requirements map to exactly one phase; 0 unmapped, 0 duplicated. None implemented or verified yet.
+**Coverage:** All 62 tracked IDs map to exactly one phase; 61 active (55 Must, 6 Should), 1 deferred (REQ-07); 0 unmapped, 0 duplicated. FOUND-01–04 are implemented; Phase 1 verification remains. Quick tasks are tracked in STATE.md, not as roadmap phases.

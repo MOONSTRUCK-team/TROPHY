@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A web application helping students and startup representatives find validated industry mentors, request mentorship and discover funding calls, events and programs. Visitors browse without an account; administrators curate mentors and opportunities, mentors accept or decline requests, and accepted conversations continue by email outside the platform.
+A web application helping students and startup representatives find validated industry mentors, request mentorship and discover funding calls, events and programs. Visitors browse without an account; administrators curate mentors and opportunities, mentors accept or decline requests, and accepted participants see private cards with required contact email and optional phone, then communicate outside the platform.
 
 ## Core Value
 
@@ -19,19 +19,19 @@ Students and startups can find a trusted mentor and reach them through an accept
 
 ### Validated
 
-None yet — application implementation has not started.
+Foundation requirements FOUND-01 through FOUND-04 delivered; Phase 1 verification remains pending. FOUND-04 is complete against revised local queue/scheduler/capture acceptance, without live sender verification.
 
 ### Active
 
 - [ ] Public mentor and opportunity discovery with TROPHY-reference UI.
 - [ ] Secure email/password accounts and role-specific student/startup/mentor profiles.
 - [ ] Self-registration, invitation and administrator-created mentor onboarding; external vetting recorded by admins and public consent enforced.
-- [ ] Mentorship requests with mentor accept/decline, cancellation, 7-day reminders, 14-day expiry and accepted-only email contact exchange.
-- [ ] Required transactional emails, including admin approval notifications.
+- [ ] Mentorship requests with mentor accept/decline, cancellation and accepted-only private contact cards. No 7-day reminder or 14-day request expiry; pending requests remain until acted upon.
+- [ ] Private platform approval/request notifications; self-registration without emailed verification, admin-assisted password recovery and manually shared mentor invitation/activation links. All live email is deferred.
 - [ ] Opportunities, user moderation, filter taxonomies and required operational reports with date filters/CSV.
 - [ ] Responsive and accessible user journeys, performance/privacy verification and documented production handover.
 
-Atomic requirements and priorities: REQUIREMENTS.md (56 Must, 6 planned conditional Should). The user's priority clarification applies to the three reported conflicts; other source Should features retain their conditional status.
+Atomic requirements and priorities: REQUIREMENTS.md (55 active Must, 6 planned conditional Should, 1 deferred ID). The 2026-10-09 user override supersedes email delivery and request timer commitments; operational reports and platform approval notifications remain required. See docs/communication-scope.md.
 
 ### Out of Scope
 
@@ -43,13 +43,13 @@ Primary source: TROPHY_Networking_Platform_Product_Summary_v1.1.pdf, v1.1, 21 Se
 
 User-designated UI reference: https://trophy.fon.bg.ac.rs/. Page content and HTML/CSS establish magenta/slate brand declarations and public listing/detail patterns; rendered appearance still needs verification during UI design. Website project KPIs and WordPress plugins do not extend application scope. See intel/sources/ui-reference.md for exact evidence and unavailable routes.
 
-Accounts belong to individuals; startup details are attached to the representative's account. Vetting takes place outside the platform. No shared startup account or in-platform mentor evaluation is required. The repository currently contains the PDF and planning documents, with no application code.
+Accounts belong to individuals; startup details are attached to the representative's account. Vetting takes place outside the platform. No shared startup account or in-platform mentor evaluation is required. Phase 1 now includes the runnable Laravel application, homepage, model/wireframes and tested local queue/scheduler/SMTP capture. Accounts, onboarding and request/contact workflows remain future phase work.
 
 ## Constraints
 
-- **Architecture proposal:** One Laravel application, Filament admin, Blade/Livewire user/public pages, Tailwind CSS and PostgreSQL; confirm exact versions and final decisions during Phase 1. Maintainable by a small team.
-- **Operations proposal:** EU hosting and EU-processing transactional email, HTTPS, TROPHY sender authentication, queues/scheduler, daily off-server backups and error monitoring; vendors not selected.
-- **Privacy:** Public mentor consent, contact disclosure only after acceptance, request-message access limited to participants/admins, secure password hashing and anonymous aggregate visitor measurement. Define retention in governance notes before launch.
+- **Architecture proposal:** One Laravel application, Filament admin, Blade/Livewire user/public pages, Tailwind CSS and PostgreSQL; Phase 1 confirmed Laravel 13, Filament 5, Livewire 4, Tailwind 4 and PostgreSQL, with PHP 8.4 and Node 22. Maintainable by a small team.
+- **Operations proposal:** EU hosting, HTTPS, queues/scheduler, daily off-server backups and error monitoring. Live transactional email and TROPHY sender/DNS verification are deferred unless restored by a new scope decision; vendors not selected.
+- **Privacy:** Public mentor consent, mutual private contact disclosure only after acceptance while both accounts are active, request-message access limited to participants/admins, secure password hashing and anonymous aggregate visitor measurement. Define retention in governance notes before launch.
 - **Compatibility/accessibility:** Desktop/tablet/mobile browsers; WCAG 2.1 AA principles where feasible for MVP.
 - **Performance:** Mentor search, profiles and opportunity lists under 2 seconds in normal conditions; specify measurement conditions during development.
 - **Delivery source:** Six two-week sprints, approximately 12 weeks, with working-version reviews. No kickoff date or numerical budget supplied; roadmap phase durations are not fixed commitments.
@@ -60,10 +60,12 @@ Accounts belong to individuals; startup details are attached to the representati
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | PDF is primary scope; existing TROPHY site is UI reference | Explicit user instruction | Confirmed by user |
-| Reports, 7-day reminders/14-day expiry and admin approval notifications are Must | User resolved source-priority discrepancies | Confirmed by user |
+| Operational reports and private platform admin approval notifications remain Must; request timers and all live email deferred | User revised delivery scope on 2026-10-09 | Confirmed; supersedes 2026-10-06 email/timer priority |
+| Accepted requests show current required email and optional phone to the counterpart; deactivation removes access | Preserve accepted relationship privacy without email delivery | Confirmed by user 2026-10-09 |
+| Self-registration without emailed confirmation; admin-assisted password recovery; manual mentor links with 14-day validity | Keep account and onboarding journeys working without live email | Confirmed by user 2026-10-09 |
 | Keyword search is required | Explicit Must public-access requirement and completion criterion | Source-reconciled |
 | Create project/requirements/roadmap/state scaffold | User selected Create planning setup | Approved |
-| Laravel/Filament/Livewire/Tailwind/PostgreSQL architecture | PDF's maintainability proposal | Proposed; confirm during Phase 1 |
+| Laravel/Filament/Livewire/Tailwind/PostgreSQL architecture | PDF's maintainability proposal | Confirmed during Phase 1 |
 
 No accepted ADRs were supplied; none of the proposed technical choices are ADR-locked. User-confirmed scope decisions take precedence over conflicting source priorities.
 
@@ -71,4 +73,4 @@ No accepted ADRs were supplied; none of the proposed technical choices are ADR-l
 
 Resolve during appropriate phase planning: exact framework versions/providers, refined fields/indexes, request-message retention, active-user/report date definitions, performance baseline, languages/localization and rendered reference design details. Do not infer an extra role, feature or numerical target from missing information.
 
-*Last updated: 2026-10-06 after approved document ingestion.*
+*Last updated: 2026-10-09 after confirmed email/timer/contact scope change.*

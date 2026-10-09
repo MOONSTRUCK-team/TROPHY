@@ -1,5 +1,7 @@
 # Extracted constraints
 
+**Active scope override — 2026-10-09:** The source-derived entries below preserve the original PDF/2026-10-06 decisions. For current implementation, `.planning/REQUIREMENTS.md` and `docs/communication-scope.md` take precedence: all live email and 7-day mentorship reminders/14-day mentorship expiry are deferred; users self-register without emailed verification; admins handle recovery and manually share 14-day mentor links; platform views show notifications and accepted-only current email/optional phone cards while both accounts are active. Do not implement conflicting source delivery/timer requirements or label local capture as live verification.
+
 All constraints originate in the primary PRD; the technical stack and data model remain proposed/initial. No API contract or protocol specification was supplied.
 
 ## Proposed application architecture

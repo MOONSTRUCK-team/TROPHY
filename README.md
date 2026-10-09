@@ -31,6 +31,6 @@ php artisan test --compact
 npm run build
 ```
 
-Tests require the real PostgreSQL `trophy_testing` database. PHPUnit selects that database and the pgsql driver; connection host/port/user/password are inherited from your private `.env` or supplied environment. Never point tests at your development or production database. `FoundationBootTest` checks the real driver, server response and database name. Mail integration details are documented in `docs/email-operations.md` once delivered.
+Tests require the real PostgreSQL `trophy_testing` database. PHPUnit selects that database and the pgsql driver; connection host/port/user/password are inherited from your private `.env` or supplied environment. Never point tests at your development or production database. `FoundationBootTest` checks the real driver, server response and database name. Local queue/SMTP capture is documented in `docs/email-operations.md`. All live email and mentorship request timers are deferred by the 2026-10-09 scope change; future account/onboarding/contact-card contracts are in `docs/communication-scope.md`.
 
 Filament dependencies are installed but no admin panel or admin access is registered. Accounts and authorization must exist before a panel is exposed. English is the initial language; Serbian is deferred. Architecture and operational boundaries are in [docs/architecture.md](docs/architecture.md).

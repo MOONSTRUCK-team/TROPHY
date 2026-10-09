@@ -1,5 +1,7 @@
 # Phase 1 — Plan Check
 
+**Scope revision 2026-10-09:** This document records the original planning evidence. Its live-sender checkpoint and planned request timers are superseded by REQUIREMENTS.md, revised 01-03-PLAN.md and docs/communication-scope.md. Local capture is now sufficient for revised FOUND-04; live email/request timers are deferred, not verified.
+
 **Checked:** 2026-10-06
 **Mode:** Inline planning review plus deterministic GSD checks. No independent gsd-plan-checker subagent was run under the invoked skill's Codex spawn restriction.
 **Verdict:** Plan structure and coverage pass. Application behavior remains untested until execution.
