@@ -6,7 +6,7 @@ Build a curated public mentor/opportunity directory with secure individual accou
 
 ## Milestones
 
-- v1.0 MVP — Phases 1–6; Phase 1 verified and complete under revised scope; Phase 2 is next. Product document v1.1 is the source revision, not the application's release number.
+- v1.0 MVP — Phases 1–6; Phases 1 and 2 complete under revised scope; Phase 3 is next. Product document v1.1 is the source revision, not the application's release number.
 
 ## Phases
 
