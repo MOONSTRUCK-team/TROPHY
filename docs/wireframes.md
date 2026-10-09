@@ -40,3 +40,6 @@ flowchart TD
 ```
 
 On narrow screens, controls stack in reading order; filters remain labelled and operable by keyboard; important status/action text stays visible. Each destructive or terminal transition gives feedback and prevents duplicate submission. Accept/cancel races must be resolved atomically by backend policies, not by button visibility.
+
+## Phase 2 profile interaction
+One Save profile action preserves valid drafts. A completion notice lists missing required fields with links to their inputs. Empty taxonomy allows saving progress and explains that categories are being prepared. Private contact email is required; biography/phone/website follow the model optionality rules.
