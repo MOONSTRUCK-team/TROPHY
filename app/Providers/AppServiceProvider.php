@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Auth\Events\Login;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            DevCommands::artisan('queue:listen database --queue=account-mail,default --tries=3 --timeout=60', 'queue');
+        }
         Event::listen(Login::class, function ($event) {
             if (request()->hasSession()) {
                 request()->session()->put('credential_version', (int) $event->user->credential_version);

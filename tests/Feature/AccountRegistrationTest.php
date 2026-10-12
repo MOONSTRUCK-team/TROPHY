@@ -79,6 +79,6 @@ class AccountRegistrationTest extends TestCase
     public function test_role_choice_precedes_account_form(): void
     {
         $this->get('/register')->assertSee('Choose how')->assertDontSee('name="password"', false);
-        $this->get('/register?role=student')->assertSee('name="password"',false);
+        $this->get('/register?role=student')->assertSee('name="password"', false);
     }
 }

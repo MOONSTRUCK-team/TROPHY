@@ -17,6 +17,6 @@ class EnsureCredentialVersion
             return redirect()->route('login')->with('status', 'Please log in again.');
         }
 
-return $next($request);
+        return $next($request);
     }
 }

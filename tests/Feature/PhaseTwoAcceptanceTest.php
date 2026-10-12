@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class PhaseTwoAcceptanceTest extends TestCase
@@ -24,7 +25,7 @@ class PhaseTwoAcceptanceTest extends TestCase
         $this->assertNull($u->email_verified_at);
         $this->put('/account/profile', ['full_name' => 'Student', 'contact_email' => 'private@example.test', 'institution' => 'School', 'field_of_interest' => 'Science', 'location' => 'City', 'goals' => 'Learn'])->assertRedirect();
         $this->assertFalse(app(RequestEligibility::class)->allows($u));
-        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $u->id, 'hash' => sha1($u->email)]);
+        $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $u->id, 'hash' => sha1($u->email)]);
         $this->get($url)->assertRedirect();
         $this->assertTrue(app(RequestEligibility::class)->allows($u->fresh()));
         $this->get('/account/settings')->assertOk();

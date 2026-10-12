@@ -16,6 +16,6 @@ class EnsureActiveAccount
             abort(403, 'Your account is not available. Contact the administrator.');
         }
 
-return $next($request);
+        return $next($request);
     }
 }
