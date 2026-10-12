@@ -3,12 +3,12 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: "2.1"
 current_phase_name: Email infrastructure and account email workflows
-status: Investigating missing Mailgun inbox delivery
-stopped_at: Mailgun US accepted authorized verification; waiting for recipient inbox/redemption before recovery proof
-last_updated: "2026-10-12T11:58:45.628Z"
+status: Awaiting recovery inbox and reset confirmation
+stopped_at: Verification live proof passed; authorized recovery submitted, waiting for recipient receipt/reset
+last_updated: "2026-10-12T12:09:21.425Z"
 last_activity: 2026-10-09
 last_activity_desc: Phase 2 complete, transitioned to Phase 3
-state_head: 24f8c45e4acf5f34e35789eaef74bcc5f35f81c8
+state_head: 7f53b574d0472a5b17ef86a4887625ebf6ae92c4
 progress:
   total_phases: 7
   completed_phases: 2
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-09)
 
 Phase: 2.1 (Email infrastructure and account email workflows) — READY TO EXECUTE
 Plan: 4 of 4
-Status: Investigating missing Mailgun inbox delivery
+Status: Awaiting recovery inbox and reset confirmation
 Last activity: 2026-10-09 — Phase 2 complete, transitioned to Phase 3
 
 Progress: [███░░░░░░░] 33%
@@ -76,7 +76,7 @@ No unresolved source conflicts. Development questions: versions/providers, refin
 - Phase 1 verified and complete: 20 tests/94 assertions, platform/build/browser checks, two fresh local SMTP captures; all four planned foundation threats closed. Live EU provider/DNS/inbox proof remains explicitly deferred and never verified.
 - Validation note: FOUND-02 model-document content was reviewed procedurally; nyquist_compliant remains false for the lack of automated content coverage. No implementation test gap or blocking threat remains.
 - Registration/login without emailed confirmation and admin-assisted recovery: Phase 2. Manual 14-day mentor links/approval notifications: Phase 3. Accepted-only current email/optional phone cards and private request notifications: Phase 4. Details: docs/communication-scope.md.
-- Mailgun US verification submitted to the authorized inbox; recipient receipt/link confirmation and subsequent recovery receipt/redemption remain pending.
+- Verification inbox and redemption passed. Recovery submitted to the authorized inbox; recipient receipt and completed reset remain pending.
 
 ### Quick Tasks Completed
 
@@ -96,7 +96,7 @@ PDF Could extras: bookmarks, chart dashboard and simple overlap-based mentor sug
 
 ## Session Continuity
 
-Last session: 2026-10-12T11:53:52.349Z
-Stopped at: Mailgun US accepted authorized verification; waiting for recipient inbox/redemption before recovery proof
+Last session: 2026-10-12T12:09:21.373Z
+Stopped at: Verification live proof passed; authorized recovery submitted, waiting for recipient receipt/reset
 Resume file: .planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-04-CHECKPOINT.md
 Next command: $gsd-execute-phase 2.1
