@@ -32,15 +32,15 @@ class ManualPasswordRecoveryTest extends TestCase
         $url = app(ManualPasswordRecovery::class)->issue($u, true);
         parse_str(parse_url($url, PHP_URL_QUERY), $q);
         $token = basename(parse_url($url, PHP_URL_PATH));
-        $this->assertNotSame($token, DB::table('password_reset_tokens')->where('email', $u->email)->value('token'));
+        $this->assertNotSame($token, DB::table('manual_password_reset_tokens')->where('email', $u->email)->value('token'));
         $this->get($url)->assertOk()->assertSee('Set new password')->assertHeaderContains('Cache-Control', 'no-store')->assertHeader('Referrer-Policy', 'no-referrer');
-        $this->post('/reset-password', ['email' => $q['email'], 'token' => $token, 'password' => 'A-new-password-123', 'password_confirmation' => 'A-new-password-123'])->assertRedirect('/login');
+        $this->post('/account-assistance/reset-password', ['email' => $q['email'], 'token' => $token, 'password' => 'A-new-password-123', 'password_confirmation' => 'A-new-password-123'])->assertRedirect('/login');
         $u->refresh();
         $this->assertTrue(Hash::check('A-new-password-123', $u->password));
         $this->assertSame(2, $u->credential_version);
         $this->assertNotSame('old-remember-token', $u->remember_token);
         $this->assertDatabaseMissing('sessions', ['user_id' => $u->id]);
-        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $u->email]);
+        $this->assertDatabaseMissing('manual_password_reset_tokens', ['email' => $u->email]);
         $this->assertDatabaseHas('admin_action_logs', ['actor_id' => $admin->id, 'target_user_id' => $u->id, 'action' => 'password_recovery_completed']);
         $this->assertStringNotContainsString($token, AdminActionLog::all()->toJson());
         Mail::assertNothingSent();

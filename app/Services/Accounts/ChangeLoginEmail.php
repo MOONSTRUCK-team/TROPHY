@@ -6,7 +6,6 @@ use App\Models\AdminActionLog;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -23,7 +22,7 @@ class ChangeLoginEmail
                 abort_unless($u->isActive(), 403);
                 if ($u->email === $email) {
                     throw ValidationException::withMessages(['new_email' => 'Choose a different login email.']);
-                }Password::broker()->deleteToken($u);
+                }app(CredentialRevocation::class)->clearRecovery($u);
                 $u->email = $email;
                 $u->email_verified_at = null;
                 app(CredentialRevocation::class)->revoke($u);

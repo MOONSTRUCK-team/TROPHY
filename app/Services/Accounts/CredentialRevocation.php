@@ -2,6 +2,7 @@
 
 namespace App\Services\Accounts;
 
+use App\Models\AccountMailAttempt;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -20,6 +21,13 @@ class CredentialRevocation
             $sessions->where('id', '!=', $preserveSession);
         }
         $sessions->delete();
-        Password::broker()->deleteToken($user);
+        $this->clearRecovery($user);
+    }
+
+    public function clearRecovery(User $user): void
+    {
+        Password::broker('users')->deleteToken($user);
+        Password::broker('manual')->deleteToken($user);
+        AccountMailAttempt::where('user_id', $user->id)->where('kind', 'recovery')->where('status', 'queued')->update(['status' => 'cancelled', 'cancelled_at' => now()]);
     }
 }

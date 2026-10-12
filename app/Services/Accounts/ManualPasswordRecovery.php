@@ -29,10 +29,12 @@ class ManualPasswordRecovery
         return DB::transaction(function () use ($target, $actor, $note) {
             $user = User::whereKey($target->id)->lockForUpdate()->firstOrFail();
             abort_unless($user->isActive(), 403);
-            $token = Password::broker()->createToken($user);
-            AdminActionLog::create(['actor_id' => $actor->id, 'target_user_id' => $user->id, 'action' => 'password_recovery_issued', 'note' => $note]);
+            app(CredentialRevocation::class)->clearRecovery($user);
+            $token = Password::broker('manual')->createToken($user);
+            $issuance = AdminActionLog::create(['actor_id' => $actor->id, 'target_user_id' => $user->id, 'action' => 'password_recovery_issued', 'note' => $note]);
+            DB::table('manual_password_reset_tokens')->where('email', $user->email)->update(['issuance_id' => $issuance->id]);
 
-            return route('password.reset', ['token' => $token, 'email' => $user->email]);
+            return route('password.manual.reset', ['token' => $token, 'email' => $user->email]);
         });
     }
 
@@ -40,7 +42,7 @@ class ManualPasswordRecovery
     {
         $u = User::where('email', strtolower(trim($email)))->first();
 
-        return $u?->isActive() && Password::broker()->tokenExists($u, $token);
+        return $u?->isActive() && Password::broker('manual')->tokenExists($u, $token);
     }
 
     public function consume(string $email, string $token, string $password): void
@@ -48,10 +50,10 @@ class ManualPasswordRecovery
         Validator::make(['password' => $password], ['password' => 'required|string|min:12|max:1024'])->validate();
         DB::transaction(function () use ($email, $token, $password) {
             $user = User::where('email', strtolower(trim($email)))->lockForUpdate()->first();
-            if (! $user?->isActive() || ! Password::broker()->tokenExists($user, $token)) {
+            if (! $user?->isActive() || ! Password::broker('manual')->tokenExists($user, $token)) {
                 throw ValidationException::withMessages(['token' => 'This recovery link is invalid or expired. Contact the administrator for a new link.']);
             }
-            $issuance = AdminActionLog::where('target_user_id', $user->id)->where('action', 'password_recovery_issued')->latest('id')->first();
+            $issuance = AdminActionLog::whereKey(DB::table('manual_password_reset_tokens')->where('email', $user->email)->value('issuance_id'))->where('target_user_id', $user->id)->where('action', 'password_recovery_issued')->first();
             if (! $issuance) {
                 throw ValidationException::withMessages(['token' => 'This recovery link is invalid or expired. Contact the administrator for a new link.']);
             }

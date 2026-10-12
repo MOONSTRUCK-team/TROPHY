@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Mail\AccountPasswordResetMail;
 use App\Mail\AccountVerificationMail;
 use App\Models\AccountMailAttempt;
 use App\Models\User;
@@ -10,6 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 
 class SendAccountMail implements ShouldBeEncrypted, ShouldQueue
 {
@@ -40,7 +42,7 @@ class SendAccountMail implements ShouldBeEncrypted, ShouldQueue
                 if (! $attempt || $attempt->status !== 'queued') {
                     return;
                 }
-                if (! $user || ! $user->isActive() || $user->email !== $attempt->recipient || $user->credential_version !== (int) $attempt->credential_version || ($attempt->kind === 'verification' && ($user->hasVerifiedEmail() || ! $this->validVerificationUrl()))) {
+                if (! $user || ! $user->isActive() || $user->email !== $attempt->recipient || $user->credential_version !== (int) $attempt->credential_version || ($attempt->kind === 'verification' && ($user->hasVerifiedEmail() || ! $this->validVerificationUrl())) || ($attempt->kind === 'recovery' && ! Password::broker('users')->tokenExists($user, (string) $this->token))) {
                     $attempt->update(['status' => 'cancelled', 'cancelled_at' => now()]);
 
                     return;
@@ -49,7 +51,7 @@ class SendAccountMail implements ShouldBeEncrypted, ShouldQueue
                 if (! in_array(config("mail.mailers.$mailer.transport"), ['smtp', 'ses', 'ses-v2', 'postmark', 'resend', 'mailgun'], true)) {
                     throw new \RuntimeException('Credential mail requires a delivery transport.');
                 }
-                Mail::mailer($mailer)->to($attempt->recipient)->send(new AccountVerificationMail($this->url));
+                Mail::mailer($mailer)->to($attempt->recipient)->send($attempt->kind === 'recovery' ? new AccountPasswordResetMail($this->url) : new AccountVerificationMail($this->url));
                 $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
             });
         } catch (\Throwable) {

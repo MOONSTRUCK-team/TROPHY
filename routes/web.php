@@ -34,6 +34,9 @@ Route::middleware(['auth', 'account.active', 'credentials.current', 'account.pri
 });
 
 Route::middleware('account.private')->group(function () {
+    Route::post('/forgot-password', [RecoveryController::class, 'requestLink'])->name('password.email');
+    Route::get('/account-assistance/reset-password/{token}', [RecoveryController::class, 'manualShow'])->middleware('throttle:30,1')->name('password.manual.reset');
+    Route::post('/account-assistance/reset-password', [RecoveryController::class, 'manualStore'])->middleware('throttle:10,1')->name('password.manual.update');
     Route::get('/forgot-password', [RecoveryController::class, 'help'])->name('password.request');
     Route::get('/reset-password/{token}', [RecoveryController::class, 'show'])->middleware('throttle:30,1')->name('password.reset');
     Route::post('/reset-password', [RecoveryController::class, 'store'])->middleware('throttle:10,1')->name('password.update');
