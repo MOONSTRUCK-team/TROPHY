@@ -31,7 +31,11 @@ class VerificationController extends Controller
 
     public function resend(Request $request, AccountMailDelivery $delivery)
     {
-        $delivery->verification($request->user());
+        try {
+            $delivery->verification($request->user());
+        } catch (\Throwable) {
+            return redirect()->route('verification.notice')->with('status', 'Confirmation could not be queued. Please try again.');
+        }
 
         return redirect()->route('verification.notice')->with('status', 'Confirmation requested. Check the status below.');
     }

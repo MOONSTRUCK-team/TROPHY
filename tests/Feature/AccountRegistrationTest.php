@@ -29,7 +29,7 @@ class AccountRegistrationTest extends TestCase
         return array_replace(['role' => 'student', 'email' => 'Student@Example.test', 'password' => 'a-long-password-123', 'password_confirmation' => 'a-long-password-123', 'privacy' => '1'], $overrides);
     }
 
-    public function test_student_registers_without_email_and_has_private_draft(): void
+    public function test_student_registers_with_pending_verification_and_private_draft(): void
     {
         $this->post('/register', $this->data())->assertRedirect('/account/profile');
         $user = User::first();
@@ -44,7 +44,7 @@ class AccountRegistrationTest extends TestCase
         Mail::assertNothingSent();
         Mail::assertNothingQueued();
         Notification::assertNothingSent();
-        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('account_mail_attempts', 1);
     }
 
     public function test_missing_consent_or_admin_role_is_rejected(): void
