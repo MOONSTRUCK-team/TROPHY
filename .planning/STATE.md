@@ -5,10 +5,10 @@ current_phase: "2.1"
 current_phase_name: Email infrastructure and account email workflows
 status: Awaiting verification inbox and link confirmation
 stopped_at: Mailgun US accepted authorized verification; waiting for recipient inbox/redemption before recovery proof
-last_updated: "2026-10-12T11:53:52.398Z"
+last_updated: "2026-10-12T11:56:27.518Z"
 last_activity: 2026-10-09
 last_activity_desc: Phase 2 complete, transitioned to Phase 3
-state_head: 5f656bc3882373d01ef13853e2f3872800c100d8
+state_head: 8f659e28ede2d9471d0e2ca9b8983dc6b2400d0f
 progress:
   total_phases: 7
   completed_phases: 2
@@ -76,7 +76,7 @@ No unresolved source conflicts. Development questions: versions/providers, refin
 - Phase 1 verified and complete: 20 tests/94 assertions, platform/build/browser checks, two fresh local SMTP captures; all four planned foundation threats closed. Live EU provider/DNS/inbox proof remains explicitly deferred and never verified.
 - Validation note: FOUND-02 model-document content was reviewed procedurally; nyquist_compliant remains false for the lack of automated content coverage. No implementation test gap or blocking threat remains.
 - Registration/login without emailed confirmation and admin-assisted recovery: Phase 2. Manual 14-day mentor links/approval notifications: Phase 3. Accepted-only current email/optional phone cards and private request notifications: Phase 4. Details: docs/communication-scope.md.
-- Phase 2.1 Mailgun sandbox SMTP configuration, accepted authorized inbox invitation and explicit scoped test-send authorization are pending. Local checks passed; EMAIL-05 and phase completion remain pending.
+- Mailgun US verification submitted to the authorized inbox; recipient receipt/link confirmation and subsequent recovery receipt/redemption remain pending.
 
 ### Quick Tasks Completed
 
