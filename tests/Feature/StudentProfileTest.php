@@ -20,7 +20,7 @@ class StudentProfileTest extends TestCase
 
     private function student(): User
     {
-        $u = User::factory()->create();
+        $u = User::factory()->create(['email_verified_at' => now()]);
         $u->studentProfile()->create(['contact_email' => $u->email]);
 
         return $u;

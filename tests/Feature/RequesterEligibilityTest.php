@@ -14,7 +14,7 @@ class RequesterEligibilityTest extends TestCase
     public function test_owner_status_and_current_fields_control_eligibility(): void
     {
         $this->withoutVite();
-        $u = User::factory()->create();
+        $u = User::factory()->create(['email_verified_at' => now()]);
         $u->studentProfile()->create(['full_name' => 'Name', 'contact_email' => 'private@example.test', 'institution' => 'School', 'field_of_interest' => 'Science', 'location' => 'City', 'goals' => 'Learn']);
         $this->assertTrue(app(RequestEligibility::class)->allows($u));
         $other = User::factory()->create(['role' => 'mentor']);

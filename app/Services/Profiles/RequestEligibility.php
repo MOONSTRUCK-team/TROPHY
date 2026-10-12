@@ -11,7 +11,7 @@ class RequestEligibility
 
     public function allows(User $user): bool
     {
-        if (! $user->isActive() || ! $user->isRequester()) {
+        if (! app(\App\Services\Accounts\EmailVerificationPolicy::class)->allowsRequests($user)) {
             return false;
         } $p = $user->role === UserRole::Student ? $user->studentProfile()->first() : $user->startupProfile()->first();
 

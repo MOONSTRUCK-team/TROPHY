@@ -21,4 +21,4 @@
 @endif
 @error($key)<p id="{{ $key }}-error" class="field-error">{{ $message }}</p>@enderror
 @endforeach
-<button class="button" type="submit">Save profile</button></form></section></x-layout>
+<button class="button" type="submit">Save profile</button></form>@if(!auth()->user()->hasVerifiedEmail())<p role="status"><a href="{{ route('verification.notice') }}">Confirm your email</a> before sending mentorship requests or submitting a mentor profile for review. You can save your progress now.</p>@else<p role="status">Your email is confirmed.</p>@endif</section></x-layout>

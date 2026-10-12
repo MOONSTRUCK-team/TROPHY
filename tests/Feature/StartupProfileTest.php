@@ -16,7 +16,7 @@ class StartupProfileTest extends TestCase
     public function test_all_stages_and_required_fields_control_completion(): void
     {
         $this->withoutVite();
-        $u = User::factory()->create(['role' => 'startup']);
+        $u = User::factory()->create(['role' => 'startup', 'email_verified_at' => now()]);
         $p = $u->startupProfile()->create(['contact_email' => $u->email]);
         $d = IndustryDomain::create(['name' => 'Technology']);
         $data = ['contact_email' => $u->email, 'full_name' => 'Željko 学生', 'location' => 'City', 'role_in_startup' => 'Founder', 'startup_name' => 'Company', 'description' => 'Our idea', 'industry_domain_id' => $d->id, 'development_stage' => 'idea', 'year_founded' => now()->year, 'team_size' => 1, 'support_needed' => 'Advice'];
@@ -42,7 +42,7 @@ class StartupProfileTest extends TestCase
     public function test_empty_domain_guidance_and_invalid_values_preserve_saved_data(): void
     {
         $this->withoutVite();
-        $u = User::factory()->create(['role' => 'startup']);
+        $u = User::factory()->create(['role' => 'startup', 'email_verified_at' => now()]);
         $u->startupProfile()->create(['contact_email' => $u->email]);
         $this->actingAs($u)->withSession(['credential_version' => 1])->get('/account/profile')->assertSee('Industry categories are being prepared.');
         $this->put('/account/profile', ['contact_email' => $u->email, 'startup_name' => 'Saved'])->assertRedirect();
