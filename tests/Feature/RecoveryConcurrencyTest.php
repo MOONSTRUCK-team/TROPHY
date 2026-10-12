@@ -15,7 +15,7 @@ class RecoveryConcurrencyTest extends TestCase
 {
     use DatabaseMigrations;
 
-    private function race(array $data): array
+    protected function race(array $data): array
     {
         $this->assertSame('trophy_testing', DB::connection()->getDatabaseName());
         $file = tempnam(sys_get_temp_dir(), 'trophy-race-');

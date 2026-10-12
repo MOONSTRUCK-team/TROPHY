@@ -55,14 +55,14 @@ class RecoverySecurityTest extends TestCase
         }
     }
 
-    public function test_support_is_honest_and_no_public_token_issuance_route_exists(): void
+    public function test_support_is_honest_and_public_requests_do_not_enumerate(): void
     {
         $this->withoutVite();
         config(['trophy.support_email' => null]);
         $this->get('/forgot-password')->assertSee('contact details are being prepared');
         config(['trophy.support_email' => 'support@example.test']);
         $this->get('/forgot-password')->assertSee('mailto:support@example.test');
-        $this->post('/forgot-password', ['email' => 'someone@example.test'])->assertStatus(405);
+        $this->post('/forgot-password', ['email' => 'someone@example.test'])->assertRedirect('/forgot-password')->assertSessionHas('status', 'If an active account exists, a recovery email will be queued.');
         $this->post('/reset-password', ['email' => 'missing@example.test', 'token' => 'bad', 'password' => 'long-password-123', 'password_confirmation' => 'long-password-123'])->assertSessionHasErrors('token')->assertHeaderContains('Cache-Control', 'no-store');
         $this->assertArrayNotHasKey('token', session()->getOldInput());
     }
