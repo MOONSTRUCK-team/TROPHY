@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: "2.1"
 current_phase_name: Email infrastructure and account email workflows
-status: executing
-stopped_at: "Phase 2.1 planned: 4 plans in 4 waves; inline review and deterministic coverage checks complete"
-last_updated: "2026-10-12T10:06:21.104Z"
+status: Awaiting Mailgun human-action checkpoint
+stopped_at: Phase 2.1 local execution passed; Plan 04 task 02 Mailgun operator setup required
+last_updated: "2026-10-12T11:26:39.626Z"
 last_activity: 2026-10-09
 last_activity_desc: Phase 2 complete, transitioned to Phase 3
-state_head: f971ca8055be92f12c4f3017adadef3a278415f2
+state_head: db875149628ff67d4adf8454580e5d312f069ec2
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 11
-  completed_plans: 7
+  completed_plans: 10
 ---
 
 # Project State
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (updated 2026-10-09)
 ## Current Position
 
 Phase: 2.1 (Email infrastructure and account email workflows) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
+Plan: 4 of 4
+Status: Awaiting Mailgun human-action checkpoint
 Last activity: 2026-10-09 — Phase 2 complete, transitioned to Phase 3
 
 Progress: [███░░░░░░░] 33%
@@ -76,6 +76,7 @@ No unresolved source conflicts. Development questions: versions/providers, refin
 - Phase 1 verified and complete: 20 tests/94 assertions, platform/build/browser checks, two fresh local SMTP captures; all four planned foundation threats closed. Live EU provider/DNS/inbox proof remains explicitly deferred and never verified.
 - Validation note: FOUND-02 model-document content was reviewed procedurally; nyquist_compliant remains false for the lack of automated content coverage. No implementation test gap or blocking threat remains.
 - Registration/login without emailed confirmation and admin-assisted recovery: Phase 2. Manual 14-day mentor links/approval notifications: Phase 3. Accepted-only current email/optional phone cards and private request notifications: Phase 4. Details: docs/communication-scope.md.
+- Phase 2.1 Mailgun sandbox SMTP configuration, accepted authorized inbox invitation and explicit scoped test-send authorization are pending. Local checks passed; EMAIL-05 and phase completion remain pending.
 
 ### Quick Tasks Completed
 
@@ -95,7 +96,7 @@ PDF Could extras: bookmarks, chart dashboard and simple overlap-based mentor sug
 
 ## Session Continuity
 
-Last session: 2026-10-12T10:06:20.835Z
-Stopped at: Phase 2.1 planned: 4 plans in 4 waves; inline review and deterministic coverage checks complete
-Resume file: .planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-01-PLAN.md
+Last session: 2026-10-12T11:26:39.408Z
+Stopped at: Phase 2.1 local execution passed; Plan 04 task 02 Mailgun operator setup required
+Resume file: .planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-04-CHECKPOINT.md
 Next command: $gsd-execute-phase 2.1

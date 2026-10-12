@@ -81,20 +81,20 @@ Build a curated public mentor/opportunity directory with secure individual accou
 4. A real worker delivers verification and recovery mail through the user's Mailgun sandbox to authorized recipients, with inbox receipt and successful link consumption recorded. Sandbox is not production sender/EU-processing evidence.
 5. Future mentor/request emails and 7-day reminders/14-day expiry are restored in Phase 3/4 contracts; production verified domain, sender authentication and EU-processing evidence remain launch requirements.
 
-**Plans:** 0/4 plans executed
+**Plans:** 3/4 plans executed
 
 **Canonical refs:** .planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md; .planning/intel/sources/product-summary-v1.1.txt; docs/communication-scope.md
 
 Plans:
 **Wave 1**
-- [ ] 02.1-01-PLAN.md
+- [x] 02.1-01-PLAN.md
 - [ ] TBD
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 02.1-02-PLAN.md
+- [x] 02.1-02-PLAN.md
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 02.1-03-PLAN.md
+- [x] 02.1-03-PLAN.md
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 02.1-04-PLAN.md
