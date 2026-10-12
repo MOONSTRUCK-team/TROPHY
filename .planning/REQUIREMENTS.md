@@ -1,5 +1,9 @@
 # Requirements: TROPHY Networking Platform
 
+## Scope restoration — 2026-10-12
+
+The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Newly restored behavior is pending implementation, not verified or complete. During Phase 2.1 planning, reconcile detailed requirement descriptions/ownership, roadmap goals/dependencies and operational instructions with this restoration; do not implement older no-email criteria.
+
 **Defined:** 2026-10-06
 **Core Value:** Students and startups can find a trusted mentor and reach them through an accepted mentorship request.
 

@@ -1,16 +1,16 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 3
-current_phase_name: Mentor onboarding and consent
+current_phase: "2.1"
+current_phase_name: Email infrastructure and account email workflows
 status: planning
-stopped_at: Phase 2 verified and complete; next discuss Phase 3 mentor onboarding and consent
-last_updated: "2026-10-09T12:58:38.284Z"
+stopped_at: Phase 2.1 context gathered; original email and request timers restored
+last_updated: "2026-10-12T09:48:51.456Z"
 last_activity: 2026-10-09
 last_activity_desc: Phase 2 complete, transitioned to Phase 3
-state_head: 979a149179c64d3687cc559633255b0f4acbda30
+state_head: 17bb2d4eb8612935b44b311abd6ded9427e3db64
 progress:
-  total_phases: 6
+  total_phases: 7
   completed_phases: 2
   total_plans: 7
   completed_plans: 7
@@ -23,11 +23,11 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-09)
 
 **Core value:** Students and startups can find a trusted mentor and reach them through an accepted mentorship request.
-**Current focus:** Phase 3 — Mentor onboarding and consent
+**Current focus:** Phase 2.1 — Email infrastructure and account email workflows
 
 ## Current Position
 
-Phase: 3 — Mentor onboarding and consent
+Phase: 2.1 — Email infrastructure and account email workflows
 Plan: Not started
 Status: Ready to plan
 Last activity: 2026-10-09 — Phase 2 complete, transitioned to Phase 3
@@ -62,6 +62,7 @@ Full decisions in PROJECT.md.
 - Six-phase roadmap tracks 62 IDs: 61 active requirements (55 Must, 6 Should), REQ-07 deferred. Foundation and accounts/requester profiles implemented; mentor onboarding and mentorship requests remain later phase work.
 - Confirmed Laravel stack is not ADR-locked; later workflow choices follow current scope contracts.
 - [Phase 01]: Laravel 13, Filament 5, Livewire 4, Tailwind 4 and PostgreSQL confirmed; PHP 8.4 and Node 22 used for verified setup.
+- [Phase 2.1]: 2026-10-12 restores original email scope and 7-day reminder/14-day request expiry; Phase 2.1 context supersedes older deferrals. Mailgun sandbox first; fresh launch; profile editing before verification; emailed recovery 60 minutes with admin fallback.
 
 ### Pending Todos
 
@@ -82,6 +83,10 @@ No unresolved source conflicts. Development questions: versions/providers, refin
 |---|-------------|------|--------|-----------|
 | 261009-e3w | Defer live email and request timers; retain self-registration, admin recovery/manual mentor links and accepted-only private contact cards | 2026-10-09 | fc7505d | [261009-e3w-defer-all-live-email-and-request-timers-](./quick/261009-e3w-defer-all-live-email-and-request-timers-/) |
 
+### Roadmap Evolution
+
+- Phase 2.1 inserted after Phase 2: Email infrastructure and account email workflows (URGENT)
+
 ## Deferred Items
 
 All live transactional email and 7-day mentorship reminders/14-day request expiry are deferred by user 2026-10-09. Pending requests remain until acted upon. Invitation/activation link validity remains 14 days. Neither email nor request timers is an automatic launch gate; restoration requires a new scope decision.
@@ -90,7 +95,7 @@ PDF Could extras: bookmarks, chart dashboard and simple overlap-based mentor sug
 
 ## Session Continuity
 
-Last session: 2026-10-09T12:58:38.228Z
-Stopped at: Phase 2 verified and complete; next discuss Phase 3 mentor onboarding and consent
-Resume file: .planning/phases/02-accounts-and-requester-profiles/02-VERIFICATION.md
-Next command: $gsd-discuss-phase 3
+Last session: 2026-10-12T09:48:51.412Z
+Stopped at: Phase 2.1 context gathered; original email and request timers restored
+Resume file: .planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md
+Next command: $gsd-plan-phase 2.1

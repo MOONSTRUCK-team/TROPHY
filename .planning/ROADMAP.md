@@ -67,6 +67,16 @@ Build a curated public mentor/opportunity directory with secure individual accou
 
 **UI hint**: yes
 
+### Phase 02.1: Email infrastructure and account email workflows (INSERTED)
+
+**Goal:** [Urgent work - to be planned]
+**Requirements**: TBD
+**Depends on:** Phase 2
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 02.1 to break down)
+
 ### Phase 3: Mentor onboarding and consent
 
 **Goal**: Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent.
