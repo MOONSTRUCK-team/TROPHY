@@ -24,6 +24,7 @@ class RegistrationController extends Controller
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate(['role' => ['required', Rule::in(['student', 'startup', 'mentor'])], 'email' => ['required', 'email', 'max:255', 'unique:users,email'], 'password' => ['required', 'confirmed', Password::min(12)], 'privacy' => ['required', 'accepted']]);
         $user = $register->execute($data);
+        app(\App\Services\Accounts\AccountMailDelivery::class)->verification($user);
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put('credential_version', $user->credential_version);
