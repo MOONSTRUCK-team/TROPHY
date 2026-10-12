@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveAccount;
+use App\Http\Middleware\EnsureAdministrator;
+use App\Http\Middleware\EnsureCredentialVersion;
+use App\Http\Middleware\PrivateAccountResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,9 +16,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias(['account.active' => EnsureActiveAccount::class, 'credentials.current' => EnsureCredentialVersion::class, 'administrator' => EnsureAdministrator::class, 'account.private' => PrivateAccountResponse::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'token']);
+        $exceptions->respond(function ($response) {
+            if (request()->is('reset-password*', 'account*', 'admin*', 'login', 'register', 'forgot-password')) {
+                $response->headers->set('Cache-Control', 'no-store, private');
+                $response->headers->set('Referrer-Policy', 'no-referrer');
+            }
+
+            return $response;
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

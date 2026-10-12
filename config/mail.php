@@ -92,10 +92,6 @@ return [
         'failover' => [
             'transport' => 'failover',
             'mailers' => [
-        'capture' => [
-            'transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 2525,
-            'scheme' => 'smtp', 'auto_tls' => false, 'require_tls' => false, 'timeout' => 5,
-        ],
                 'smtp',
                 'log',
             ],
@@ -105,10 +101,6 @@ return [
         'roundrobin' => [
             'transport' => 'roundrobin',
             'mailers' => [
-        'capture' => [
-            'transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 2525,
-            'scheme' => 'smtp', 'auto_tls' => false, 'require_tls' => false, 'timeout' => 5,
-        ],
                 'ses',
                 'postmark',
             ],

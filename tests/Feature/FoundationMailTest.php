@@ -51,6 +51,23 @@ class FoundationMailTest extends TestCase
         $this->get('/mail-probe')->assertNotFound();
     }
 
+    public function test_composite_mailers_can_deliver_through_named_offline_transports(): void
+    {
+        config([
+            'mail.mailers.smtp' => ['transport' => 'array'],
+            'mail.mailers.ses' => ['transport' => 'array'],
+            'mail.mailers.postmark' => ['transport' => 'array'],
+        ]);
+
+        foreach (['failover', 'roundrobin'] as $mailer) {
+            $sent = Mail::mailer($mailer)->to('recipient@example.test')
+                ->sendNow(new FoundationProbeMail);
+
+            $this->assertSame('TROPHY delivery check', $sent->getOriginalMessage()->getSubject());
+            $this->assertSame('recipient@example.test', $sent->getOriginalMessage()->getTo()[0]->getAddress());
+        }
+    }
+
     public function test_capture_probe_is_disabled_in_production(): void
     {
         $this->app['env'] = 'production';

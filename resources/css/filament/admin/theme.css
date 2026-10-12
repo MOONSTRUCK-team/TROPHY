@@ -1,0 +1,8 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@source '../../../views/filament/**/*.blade.php';
+.assistance-form { max-width: 700px; }
+.assistance-form input[type=email], .assistance-form textarea { min-height:44px; background:white; color:#2F3742; }
+.assistance-form input:focus-visible, .assistance-form textarea:focus-visible {outline:3px solid #A52667;outline-offset:4px;}
+.assistance-form label {font-weight:600;}
+.assistance-output {max-width:700px;overflow-wrap:anywhere;}
+.assistance-output textarea {width:100%;min-height:96px;border:1px solid #8b929b;border-radius:8px;padding:16px;}

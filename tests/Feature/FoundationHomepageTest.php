@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use Livewire\Livewire;
 use App\Livewire\PublicNavigation;
+use Livewire\Livewire;
+use Tests\TestCase;
 
 class FoundationHomepageTest extends TestCase
 {
@@ -55,9 +55,11 @@ class FoundationHomepageTest extends TestCase
 
     public function test_navigation_destinations_are_reachable_and_honest(): void
     {
-        foreach (['mentors', 'opportunities', 'login', 'register'] as $name) {
+        foreach (['mentors', 'opportunities'] as $name) {
             $this->get(route($name))->assertOk()->assertSee('Coming soon')->assertSee('Back to home');
         }
+        $this->get(route('login'))->assertOk()->assertSee('name="password"', false);
+        $this->get(route('register'))->assertOk()->assertSee('Choose how');
         $this->get('/')->assertSee('Skip to content')->assertSee('aria-controls="mobile-navigation"', false);
     }
 

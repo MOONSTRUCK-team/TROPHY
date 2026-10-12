@@ -8,4 +8,4 @@ The initial avatar initials deliberately depict fictional fixtures without imply
 
 Header has Home/Mentors/Opportunities and Log in/Join entries. Livewire toggle exposes expanded state and controlled navigation; Escape closes the mobile menu and returns focus to the toggle. Preview destinations honestly explain upcoming availability. Cards represent samples without pretending detail pages exist. No phase jargon or backend implementation details appear in the product flow.
 
-No UI-SPEC certification is claimed. Browser evidence and remaining human aesthetic review are recorded in the plan summary. Future directories/profile/account screens follow `wireframes.md`.
+No UI-SPEC certification is claimed. Fresh browser checks and mobile/desktop visual inspection are recorded in the phase UI review. No client aesthetic sign-off or complete accessibility certification is claimed. Future directories/profile/account screens follow `wireframes.md`.

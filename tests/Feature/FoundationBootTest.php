@@ -20,9 +20,9 @@ class FoundationBootTest extends TestCase
         $this->assertSame('trophy_testing', DB::selectOne('select current_database() as name')->name);
     }
 
-    public function test_admin_panel_is_unavailable(): void
+    public function test_admin_panel_requires_authentication(): void
     {
-        $this->get('/admin')->assertNotFound();
-        $this->get('/admin/login')->assertNotFound();
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('/admin/login')->assertOk();
     }
 }

@@ -12,7 +12,7 @@ key-files:
   modified: [config/mail.php, routes/console.php, .env.example]
 key-decisions: [Local capture uses reserved .test recipients and loopback SMTP only, TLS required for live SMTP]
 patterns-established: [Database queue foundation-probes isolated from application notification jobs]
-requirements-completed: []
+requirements-completed: [FOUND-04]
 coverage:
   - id: D1
     description: Persisted console probe delivered by real worker to local capture
@@ -26,18 +26,21 @@ coverage:
     description: Live EU provider and authenticated TROPHY sender delivery
     requirement: FOUND-04
     verification: []
+    status: deferred
     human_judgment: true
-    rationale: Provider credentials/domain DNS and authorized recipient have not been supplied; no external send performed.
-metrics: {tasks_completed: 2, tasks_total: 3, task_commits: 4}
+    rationale: User deferred all live email on 2026-10-09; no provider/DNS/inbox verification or external send performed. Not required by revised FOUND-04.
+metrics: {tasks_completed: 2, tasks_total: 2, tasks_deferred: 1, task_commits: 4}
 duration: 12min
-completed: null
-status: halted
-checkpoint: {type: human-action, task: 01-03-03, reason: Live EU provider and TROPHY sending domain setup required}
+completed: 2026-10-09
+status: complete
+acceptance_revision: User scope override 2026-10-09, quick task 261009-e3w
+deferred_tasks: [01-03-03]
+live_sender_verified: false
 ---
 
-# Local email infrastructure — live sender pending
+# Local email infrastructure — complete under revised scope
 
-**Console probes persist in PostgreSQL and reach local SMTP through a real worker; live provider verification is pending.**
+**Console probes persist in PostgreSQL and reach local SMTP through a real worker. The user deferred live email on 2026-10-09; this plan and revised FOUND-04 are complete against local acceptance. Live verification was not performed; Phase 1 verification remains.**
 
 ## Accomplishments
 
@@ -51,7 +54,7 @@ checkpoint: {type: human-action, task: 01-03-03, reason: Live EU provider and TR
 |---|---|---|
 | 01-03-01 console/queue/capture | 853ef21 | 0d423d0 |
 | 01-03-02 scheduler/operations | 49b1051 | 55ed70f |
-| 01-03-03 live sender checkpoint | Pending | Pending |
+| 01-03-03 live sender verification | Deferred by user 2026-10-09 | Not performed |
 
 ## Verification
 
@@ -66,14 +69,18 @@ checkpoint: {type: human-action, task: 01-03-03, reason: Live EU provider and TR
 
 Added scripts/smtp-capture.cjs and pinned npm development dependency/package scripts outside declared mail file list because a runnable pinned local capture tool was required and Docker absent. No production dependency or provider API/SDK added. Mail transport options include require_tls; Symfony transport implementation inspected to confirm enforcement.
 
-## User Setup Required
+## Scope Revision and Deferred Setup
 
-See 01-USER-SETUP.md. Missing EU provider selection/settings, TROPHY sender domain owner/DNS authentication, privately configured SMTP credentials, designated recipient and authorization for an external test send.
+The original summary halted at live sender setup. User decision on 2026-10-09 supersedes that acceptance: local queue/scheduler/capture is sufficient for FOUND-04; all live email and request timers are deferred. No provider/DNS/inbox evidence is claimed. See 01-USER-SETUP.md and docs/communication-scope.md for conditional future setup and replacement account/onboarding/request contracts. Original local implementation commits and test/capture evidence above are unchanged.
 
 ## Resume Instructions
 
-Do not rerun tasks 1–2. Verify commits and local infrastructure; resume task 01-03-03 after setup is supplied. Execute authorized live probe/worker, obtain recipient/authentication evidence, then change status to complete and mark FOUND-04. Until then phase verification/completion hooks and phase.complete are not run.
+Do not rerun tasks 1–2 or seek live credentials. Resume `$gsd-execute-phase 1` for the remaining phase-level review/validation/security/UI/goal-verification hooks as applicable, and complete the phase only after those pass. This quick task does not run phase.complete or certify the entire phase.
 
 ## Self-Check: PASSED
 
-Local infrastructure key files, commits, test/build and real SMTP evidence verified. This is a halted checkpoint summary, **not** plan/FOUND-04 completion.
+Local infrastructure key files, commits, test/build and real SMTP evidence verified. Plan and revised FOUND-04 are complete under the 2026-10-09 scope change. Live sender verification remains deferred; full phase verification is not claimed.
+
+## Phase Verification Refresh — 2026-10-09
+
+Dependencies restored from locks. Code review fixed composite mailer lists in f9a27f9, with an offline regression reproducing the original TypeError and then passing. Full suite: 20 tests/94 assertions; build/platform/Pint checks passed. Fresh console and opt-in schedule probes each persisted one PostgreSQL job and delivered through a real worker to loopback capture; exactly two new reserved-recipient MIME files validated; final foundation-probes queue count zero. No external send or live sender/provider/DNS evidence. Phase-level verdict is recorded separately in 01-VERIFICATION.md.

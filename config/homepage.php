@@ -1,4 +1,5 @@
 <?php
+
 return [
     'samples_enabled' => true,
     // Fictional fixtures, disabled outside local/testing by HomepagePreview.

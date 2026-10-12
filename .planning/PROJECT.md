@@ -1,8 +1,12 @@
 # TROPHY Networking Platform
 
+## Scope restoration — 2026-10-12
+
+The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Newly restored behavior is pending implementation, not verified or complete. During Phase 2.1 planning, reconcile detailed requirement descriptions/ownership, roadmap goals/dependencies and operational instructions with this restoration; do not implement older no-email criteria.
+
 ## What This Is
 
-A web application helping students and startup representatives find validated industry mentors, request mentorship and discover funding calls, events and programs. Visitors browse without an account; administrators curate mentors and opportunities, mentors accept or decline requests, and accepted conversations continue by email outside the platform.
+A web application helping students and startup representatives find validated industry mentors, request mentorship and discover funding calls, events and programs. Visitors browse without an account; administrators curate mentors and opportunities, mentors accept or decline requests, and accepted participants see private cards with required contact email and optional phone, then communicate outside the platform.
 
 ## Core Value
 
@@ -19,19 +23,24 @@ Students and startups can find a trusted mentor and reach them through an accept
 
 ### Validated
 
-None yet — application implementation has not started.
+- ✓ TROPHY public homepage/shared navigation with English sample mentor/opportunity sections and honest production empty states — Phase 1.
+- ✓ Initial role/entity/state/relationship and public/account journey contracts — Phase 1; later domain implementation remains active.
+- ✓ Runnable locked Laravel/Filament/Livewire/Tailwind/PostgreSQL foundation — Phase 1.
+- ✓ Persisted queue, scheduler and local SMTP capture under revised FOUND-04 — Phase 1; live sender/provider/DNS/inbox verification deferred.
+
+Phase 1 goal verification passed on 2026-10-09: 20 tests/94 assertions, build/platform/browser checks, two real local SMTP deliveries, security/review/UI artifacts. Model-document content was reviewed procedurally; automated document coverage debt is retained in VALIDATION.md.
 
 ### Active
 
-- [ ] Public mentor and opportunity discovery with TROPHY-reference UI.
+- [ ] Actual published mentor/opportunity directory workflows using the validated TROPHY homepage/shared shell.
 - [ ] Secure email/password accounts and role-specific student/startup/mentor profiles.
 - [ ] Self-registration, invitation and administrator-created mentor onboarding; external vetting recorded by admins and public consent enforced.
-- [ ] Mentorship requests with mentor accept/decline, cancellation, 7-day reminders, 14-day expiry and accepted-only email contact exchange.
-- [ ] Required transactional emails, including admin approval notifications.
+- [ ] Mentorship requests with mentor accept/decline, cancellation and accepted-only private contact cards. Restore 7-day unanswered-request reminders and 14-day automatic expiry in Phase 4.
+- [ ] Transactional email confirmation/recovery, mentor onboarding/decision and request/contact notifications, with private platform status retained and audited admin recovery fallback.
 - [ ] Opportunities, user moderation, filter taxonomies and required operational reports with date filters/CSV.
 - [ ] Responsive and accessible user journeys, performance/privacy verification and documented production handover.
 
-Atomic requirements and priorities: REQUIREMENTS.md (56 Must, 6 planned conditional Should). The user's priority clarification applies to the three reported conflicts; other source Should features retain their conditional status.
+Atomic requirements and priorities: REQUIREMENTS.md (61 active Must and 6 planned conditional Should IDs). The 2026-10-12 restoration supersedes the 2026-10-09 email/timer deferral; Phase 2.1 adds account email, Phase 3 mentor mail and Phase 4 request mail/timers. Historical completed requirements remain evidence of their earlier scope. See docs/communication-scope.md.
 
 ### Out of Scope
 
@@ -43,13 +52,13 @@ Primary source: TROPHY_Networking_Platform_Product_Summary_v1.1.pdf, v1.1, 21 Se
 
 User-designated UI reference: https://trophy.fon.bg.ac.rs/. Page content and HTML/CSS establish magenta/slate brand declarations and public listing/detail patterns; rendered appearance still needs verification during UI design. Website project KPIs and WordPress plugins do not extend application scope. See intel/sources/ui-reference.md for exact evidence and unavailable routes.
 
-Accounts belong to individuals; startup details are attached to the representative's account. Vetting takes place outside the platform. No shared startup account or in-platform mentor evaluation is required. The repository currently contains the PDF and planning documents, with no application code.
+Accounts belong to individuals; startup details are attached to the representative's account. Vetting takes place outside the platform. No shared startup account or in-platform mentor evaluation is required. Phase 1 now includes the runnable Laravel application, homepage, model/wireframes and tested local queue/scheduler/SMTP capture. Accounts, onboarding and request/contact workflows remain future phase work.
 
 ## Constraints
 
-- **Architecture proposal:** One Laravel application, Filament admin, Blade/Livewire user/public pages, Tailwind CSS and PostgreSQL; confirm exact versions and final decisions during Phase 1. Maintainable by a small team.
-- **Operations proposal:** EU hosting and EU-processing transactional email, HTTPS, TROPHY sender authentication, queues/scheduler, daily off-server backups and error monitoring; vendors not selected.
-- **Privacy:** Public mentor consent, contact disclosure only after acceptance, request-message access limited to participants/admins, secure password hashing and anonymous aggregate visitor measurement. Define retention in governance notes before launch.
+- **Architecture proposal:** One Laravel application, Filament admin, Blade/Livewire user/public pages, Tailwind CSS and PostgreSQL; Phase 1 confirmed Laravel 13, Filament 5, Livewire 4, Tailwind 4 and PostgreSQL, with PHP 8.4 and Node 22. Maintainable by a small team.
+- **Operations proposal:** EU hosting, HTTPS, queues/scheduler, daily off-server backups and error monitoring. Mailgun sandbox is selected for initial tests; configurable SMTP allows a later provider change. Verified production sender/DNS and EU-processing evidence are required before launch.
+- **Privacy:** Public mentor consent, mutual private contact disclosure only after acceptance while both accounts are active, request-message access limited to participants/admins, secure password hashing and anonymous aggregate visitor measurement. Define retention in governance notes before launch.
 - **Compatibility/accessibility:** Desktop/tablet/mobile browsers; WCAG 2.1 AA principles where feasible for MVP.
 - **Performance:** Mentor search, profiles and opportunity lists under 2 seconds in normal conditions; specify measurement conditions during development.
 - **Delivery source:** Six two-week sprints, approximately 12 weeks, with working-version reviews. No kickoff date or numerical budget supplied; roadmap phase durations are not fixed commitments.
@@ -60,10 +69,14 @@ Accounts belong to individuals; startup details are attached to the representati
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | PDF is primary scope; existing TROPHY site is UI reference | Explicit user instruction | Confirmed by user |
-| Reports, 7-day reminders/14-day expiry and admin approval notifications are Must | User resolved source-priority discrepancies | Confirmed by user |
+| Original email and 7/14-day request timer scope restored; account delivery added in Phase 2.1 | User restored initial scope on 2026-10-12 | Supersedes the 2026-10-09 email/timer deferral |
+| Accepted requests show current required email and optional phone to the counterpart; deactivation removes access | Preserve accepted relationship privacy without email delivery | Confirmed by user 2026-10-09 |
+| Editable profiles before verification; verification before requests/mentor review; emailed recovery 60 minutes plus audited manual fallback | User Phase 2.1 decisions | Confirmed 2026-10-12; emailed mentor links retain 14-day validity |
 | Keyword search is required | Explicit Must public-access requirement and completion criterion | Source-reconciled |
 | Create project/requirements/roadmap/state scaffold | User selected Create planning setup | Approved |
-| Laravel/Filament/Livewire/Tailwind/PostgreSQL architecture | PDF's maintainability proposal | Proposed; confirm during Phase 1 |
+| Laravel/Filament/Livewire/Tailwind/PostgreSQL architecture | PDF's maintainability proposal | Confirmed during Phase 1 |
+| Allowlist public fields and disable sample fixtures in production | Avoid exposing private contact/message data or invented activity | Verified in Phase 1 |
+| Separate reserved-recipient loopback probes from application notifications | Preserve useful queue/scheduler evidence without external sends | Verified in Phase 1 |
 
 No accepted ADRs were supplied; none of the proposed technical choices are ADR-locked. User-confirmed scope decisions take precedence over conflicting source priorities.
 
@@ -71,4 +84,4 @@ No accepted ADRs were supplied; none of the proposed technical choices are ADR-l
 
 Resolve during appropriate phase planning: exact framework versions/providers, refined fields/indexes, request-message retention, active-user/report date definitions, performance baseline, languages/localization and rendered reference design details. Do not infer an extra role, feature or numerical target from missing information.
 
-*Last updated: 2026-10-06 after approved document ingestion.*
+*Last updated: 2026-10-12 for Phase 2.1 email scope restoration.*

@@ -30,3 +30,8 @@ Thumbs.db
 !.env.example
 /.planning/state.json
 /.planning/tmp/
+
+# Regenerated from installed Filament packages by Composer.
+/public/css/filament/
+/public/js/filament/
+/public/fonts/filament/

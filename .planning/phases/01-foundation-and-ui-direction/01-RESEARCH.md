@@ -1,5 +1,7 @@
 # Phase 1: Foundation and UI direction — Research
 
+**Scope revision 2026-10-09:** This document records the original planning evidence. Its live-sender checkpoint and planned request timers are superseded by REQUIREMENTS.md, revised 01-03-PLAN.md and docs/communication-scope.md. Local capture is now sufficient for revised FOUND-04; live email/request timers are deferred, not verified.
+
 **Researched:** 2026-10-06
 **Requirements:** FOUND-01, FOUND-02, FOUND-03, FOUND-04
 **Execution mode:** Research performed inline under the invoked skill's Codex spawn restriction. No independent research/planner/checker subagents were used.

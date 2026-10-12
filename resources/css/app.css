@@ -73,3 +73,36 @@ h3 { font-size:21px; letter-spacing:-.025em; }
 @media(max-width:1000px) { .desktop-nav { margin-left:0; gap:16px; } .header-inner { gap:22px; } .desktop-account { gap:14px; } .button-small { padding:10px 12px; } }
 @media(max-width:800px) { .desktop-nav,.desktop-account { display:none; } .menu-toggle { display:block; margin-left:auto; } .header-inner { min-height:82px; } .mentor-grid,.opportunity-grid { gap:15px; } .card-content,.opportunity-card { padding:17px; } }
 @media(max-width:620px) { .header-inner,.page-shell,.footer-inner { padding-left:22px; padding-right:22px; } .hero { padding-top:42px; } h1 { font-size:40px; } .hero>p:last-of-type { font-size:15px; } .hero-actions { gap:16px; flex-wrap:wrap; } .mentor-grid,.opportunity-grid { grid-template-columns:1fr; } h2 { font-size:25px; } .section-heading { align-items:center; } .section-heading .text-link { font-size:11px; } .sample-note { margin-bottom:35px; } .mentor-portrait { height:135px; } .card-content { padding:22px; } .opportunity-card { padding:23px; } .footer-inner { flex-wrap:wrap; gap:10px 20px; padding-top:24px; padding-bottom:24px; } .footer-inner p { width:100%; order:3; margin:0; } }
+
+.account-panel { max-width: 700px; margin: 3rem auto 5rem; padding: clamp(1.25rem, 4vw, 2.5rem); border: 1px solid #E5E4E8; border-radius: 20px; background: white; }
+.account-panel h1 { font-size: clamp(1.8rem,4vw,2.6rem); line-height: 1.15; margin-bottom: 1.5rem; }
+.account-panel p { margin: 1rem 0; }
+.account-form { display: grid; gap: .6rem; margin: 1.5rem 0; }
+.account-form input:not([type=checkbox]), .account-form select, .account-form textarea { width: 100%; min-height: 44px; padding: .65rem .8rem; border: 1px solid #8b929b; border-radius: 8px; background: #fff; color: #2F3742; }
+.account-form textarea { min-height: 100px; resize: vertical; }
+.account-form label { margin-top: .5rem; font-weight: 600; }
+.account-form label span { font-size: .875rem; font-weight: 400; }
+.account-form .button { margin-top: 1rem; justify-self: start; }
+.check-label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.role-choices { display: grid; gap: 1rem; margin: 1.5rem 0; }
+.role-choice { border: 1px solid #C3317D; border-radius: 10px; padding: 1rem; display:flex; justify-content:space-between; }
+.form-errors { border-left: 4px solid #A52667; padding:1rem; background:#fff3f8; margin:1rem 0; }
+.form-errors ul,.completion-notice ul { padding-left: 1.25rem; list-style: disc; }
+.form-status,.completion-notice { padding: 1rem; border-radius: 8px; background: #FAF9FB; margin:1rem 0; }
+.field-error { color: #A52667; font-size: .9rem; }
+.account-panel a { color:#A52667; }
+.account-panel a.button { color:white; }
+
+/* Phase 2 account contract: existing brand, shared spacing and type scale. */
+.account-panel { margin:48px auto 64px; padding:32px; overflow-wrap:anywhere; }
+.account-panel h1 {font-size:32px;font-weight:600;line-height:1.2;margin-bottom:24px;}
+.account-panel h2 {font-size:24px;font-weight:600;line-height:1.2;}
+.account-panel p {margin:16px 0;}
+.account-form {gap:8px;margin:24px 0;}
+.account-form label {margin-top:8px;font-size:14px;font-weight:600;}
+.account-form label span,.field-error {font-size:14px;font-weight:400;}
+.account-form input:not([type=checkbox]),.account-form select,.account-form textarea {padding:8px 16px;}
+.account-form input:focus-visible,.account-form select:focus-visible,.account-form textarea:focus-visible {outline:3px solid var(--brand-dark);outline-offset:4px;}
+.role-choices {gap:16px;margin:24px 0;}
+.form-errors,.form-status,.completion-notice {padding:16px;margin:16px 0;}
+@media(max-width:620px) {.account-panel {padding:24px;}}
