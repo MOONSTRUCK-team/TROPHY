@@ -35,12 +35,12 @@ Phase 1 goal verification passed on 2026-10-09: 20 tests/94 assertions, build/pl
 - [ ] Actual published mentor/opportunity directory workflows using the validated TROPHY homepage/shared shell.
 - [ ] Secure email/password accounts and role-specific student/startup/mentor profiles.
 - [ ] Self-registration, invitation and administrator-created mentor onboarding; external vetting recorded by admins and public consent enforced.
-- [ ] Mentorship requests with mentor accept/decline, cancellation and accepted-only private contact cards. No 7-day reminder or 14-day request expiry; pending requests remain until acted upon.
-- [ ] Private platform approval/request notifications; self-registration without emailed verification, admin-assisted password recovery and manually shared mentor invitation/activation links. All live email is deferred.
+- [ ] Mentorship requests with mentor accept/decline, cancellation and accepted-only private contact cards. Restore 7-day unanswered-request reminders and 14-day automatic expiry in Phase 4.
+- [ ] Transactional email confirmation/recovery, mentor onboarding/decision and request/contact notifications, with private platform status retained and audited admin recovery fallback.
 - [ ] Opportunities, user moderation, filter taxonomies and required operational reports with date filters/CSV.
 - [ ] Responsive and accessible user journeys, performance/privacy verification and documented production handover.
 
-Atomic requirements and priorities: REQUIREMENTS.md (55 active Must, 6 planned conditional Should, 1 deferred ID). The 2026-10-09 user override supersedes email delivery and request timer commitments; operational reports and platform approval notifications remain required. See docs/communication-scope.md.
+Atomic requirements and priorities: REQUIREMENTS.md (61 active Must and 6 planned conditional Should IDs). The 2026-10-12 restoration supersedes the 2026-10-09 email/timer deferral; Phase 2.1 adds account email, Phase 3 mentor mail and Phase 4 request mail/timers. Historical completed requirements remain evidence of their earlier scope. See docs/communication-scope.md.
 
 ### Out of Scope
 
@@ -57,7 +57,7 @@ Accounts belong to individuals; startup details are attached to the representati
 ## Constraints
 
 - **Architecture proposal:** One Laravel application, Filament admin, Blade/Livewire user/public pages, Tailwind CSS and PostgreSQL; Phase 1 confirmed Laravel 13, Filament 5, Livewire 4, Tailwind 4 and PostgreSQL, with PHP 8.4 and Node 22. Maintainable by a small team.
-- **Operations proposal:** EU hosting, HTTPS, queues/scheduler, daily off-server backups and error monitoring. Live transactional email and TROPHY sender/DNS verification are deferred unless restored by a new scope decision; vendors not selected.
+- **Operations proposal:** EU hosting, HTTPS, queues/scheduler, daily off-server backups and error monitoring. Mailgun sandbox is selected for initial tests; configurable SMTP allows a later provider change. Verified production sender/DNS and EU-processing evidence are required before launch.
 - **Privacy:** Public mentor consent, mutual private contact disclosure only after acceptance while both accounts are active, request-message access limited to participants/admins, secure password hashing and anonymous aggregate visitor measurement. Define retention in governance notes before launch.
 - **Compatibility/accessibility:** Desktop/tablet/mobile browsers; WCAG 2.1 AA principles where feasible for MVP.
 - **Performance:** Mentor search, profiles and opportunity lists under 2 seconds in normal conditions; specify measurement conditions during development.
@@ -69,9 +69,9 @@ Accounts belong to individuals; startup details are attached to the representati
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | PDF is primary scope; existing TROPHY site is UI reference | Explicit user instruction | Confirmed by user |
-| Operational reports and private platform admin approval notifications remain Must; request timers and all live email deferred | User revised delivery scope on 2026-10-09 | Confirmed; supersedes 2026-10-06 email/timer priority |
+| Original email and 7/14-day request timer scope restored; account delivery added in Phase 2.1 | User restored initial scope on 2026-10-12 | Supersedes the 2026-10-09 email/timer deferral |
 | Accepted requests show current required email and optional phone to the counterpart; deactivation removes access | Preserve accepted relationship privacy without email delivery | Confirmed by user 2026-10-09 |
-| Self-registration without emailed confirmation; admin-assisted password recovery; manual mentor links with 14-day validity | Keep account and onboarding journeys working without live email | Confirmed by user 2026-10-09 |
+| Editable profiles before verification; verification before requests/mentor review; emailed recovery 60 minutes plus audited manual fallback | User Phase 2.1 decisions | Confirmed 2026-10-12; emailed mentor links retain 14-day validity |
 | Keyword search is required | Explicit Must public-access requirement and completion criterion | Source-reconciled |
 | Create project/requirements/roadmap/state scaffold | User selected Create planning setup | Approved |
 | Laravel/Filament/Livewire/Tailwind/PostgreSQL architecture | PDF's maintainability proposal | Confirmed during Phase 1 |
@@ -84,4 +84,4 @@ No accepted ADRs were supplied; none of the proposed technical choices are ADR-l
 
 Resolve during appropriate phase planning: exact framework versions/providers, refined fields/indexes, request-message retention, active-user/report date definitions, performance baseline, languages/localization and rendered reference design details. Do not infer an extra role, feature or numerical target from missing information.
 
-*Last updated: 2026-10-09 after Phase 1 verification and transition to Phase 2.*
+*Last updated: 2026-10-12 for Phase 2.1 email scope restoration.*

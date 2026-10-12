@@ -2,16 +2,17 @@
 
 ## Overview
 
-Build a curated public mentor/opportunity directory with secure individual accounts, three mentor onboarding routes and mentorship decisions followed by accepted-only private contact cards (required email, optional phone). All live email and mentorship reminder/expiry timers are deferred by user decision on 2026-10-09; see docs/communication-scope.md. The six delivery boundaries follow the PDF's Sprint 0–5 progression; phases are work scopes, not guaranteed two-week commitments. Source estimate: approximately 12 weeks, with no start date supplied.
+Build a curated public mentor/opportunity directory with secure individual accounts, three mentor onboarding routes and mentorship decisions followed by accepted-only private contact cards (required email, optional phone). Original transactional email and 7-day reminder/14-day request expiry scope is restored by user decision on 2026-10-12; Phase 2.1 provides account email and infrastructure. See its CONTEXT.md and docs/communication-scope.md. The six delivery boundaries follow the PDF's Sprint 0–5 progression; phases are work scopes, not guaranteed two-week commitments. Source estimate: approximately 12 weeks, with no start date supplied.
 
 ## Milestones
 
-- v1.0 MVP — Phases 1–6; Phases 1 and 2 complete under revised scope; Phase 3 is next. Product document v1.1 is the source revision, not the application's release number.
+- v1.0 MVP — Phases 1–6; Phases 1 and 2 complete under revised scope; Phase 2.1 is next. Product document v1.1 is the source revision, not the application's release number.
 
 ## Phases
 
 - [x] **Phase 1: Foundation and UI direction** — Users can enter a TROPHY-branded public application, and the approved account/content workflows have a maintainable technical foundation. (completed 2026-10-09)
 - [x] **Phase 2: Accounts and requester profiles** — Students and startup representatives can securely access individual accounts and complete the profiles needed for mentorship. (completed 2026-10-09)
+- [ ] **Phase 02.1: Email infrastructure and account email workflows** — Restore queued SMTP, verification and emailed recovery using Mailgun sandbox initially.
 - [ ] **Phase 3: Mentor onboarding and consent** — Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent.
 - [ ] **Phase 4: Mentor discovery and mentorship requests** — Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and private contact-card workflow.
 - [ ] **Phase 5: Opportunities and administration** — Visitors discover published opportunities while administrators maintain content, users and filter categories.
@@ -69,25 +70,46 @@ Build a curated public mentor/opportunity directory with secure individual accou
 
 ### Phase 02.1: Email infrastructure and account email workflows (INSERTED)
 
-**Goal:** [Urgent work - to be planned]
-**Requirements**: TBD
+**Goal:** Users can confirm account email and recover passwords by email through reliable configurable SMTP, with verified Mailgun sandbox delivery and retained administrator fallback.
+**Requirements**: EMAIL-01, EMAIL-02, EMAIL-03, EMAIL-04, EMAIL-05
 **Depends on:** Phase 2
-**Plans:** 0 plans
+**Success Criteria**:
+
+1. Account email is queued after committed registration; signed confirmation/resend verifies ownership without blocking login/profile editing. Verified email is required for requests and mentor review submission.
+2. Self-service recovery emails a single-use 60-minute link; replacement invalidates emailed/manual tokens, reset revokes sessions, and audited administrator recovery keeps its separate 48-hour lifetime.
+3. Delivery attempts distinguish queued, SMTP-submitted and failed status, preserve account/progress on failure, offer retry and protect anonymous account existence and secret payloads.
+4. A real worker delivers verification and recovery mail through the user's Mailgun sandbox to authorized recipients, with inbox receipt and successful link consumption recorded. Sandbox is not production sender/EU-processing evidence.
+5. Future mentor/request emails and 7-day reminders/14-day expiry are restored in Phase 3/4 contracts; production verified domain, sender authentication and EU-processing evidence remain launch requirements.
+
+**Plans:** 0/4 plans executed
+
+**Canonical refs:** .planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md; .planning/intel/sources/product-summary-v1.1.txt; docs/communication-scope.md
 
 Plans:
-- [ ] TBD (run $gsd-plan-phase 02.1 to break down)
+**Wave 1**
+- [ ] 02.1-01-PLAN.md
+- [ ] TBD
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 02.1-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 02.1-03-PLAN.md
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 02.1-04-PLAN.md
 
 ### Phase 3: Mentor onboarding and consent
 
 **Goal**: Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent.
-**Depends on**: Phase 2
+**Depends on**: Phase 2.1
 **Requirements**: MENT-01, MENT-02, MENT-03, MENT-04, MENT-05, MENT-06, MENT-07, MENT-08, MENT-09, MENT-10, MENT-11, MAIL-01, MAIL-02
 **Success Criteria**:
 
-1. A self-registering mentor sees a pending, hidden profile until external vetting is recorded as approval/rejection; private administrator views show pending approvals and the mentor sees the decision through private platform notification/status; no email.
-2. An invited expert follows an admin-generated, manually shared, single-use 14-day personal link with fixed email, sets a password, completes their profile and consents; the profile is auto-approved with the inviting administrator recorded.
-3. An admin-created mentor can activate within 14 days, review/correct data and consent; the profile stays hidden until consent, and admins can regenerate expired activation links (invalidating old tokens) and share them manually.
-4. Admins can track/resend/cancel invitations, hide mentors, and record approval decisions with actor/time; mentors edit profile data including required private contact email/optional phone and choose availability.
+1. A self-registering mentor sees a pending, hidden profile until external vetting is recorded as approval/rejection; private administrator views show pending approvals and the mentor sees the decision through email plus private platform notification/status; verified email is required before self-registered mentor submission.
+2. An invited expert follows an admin-generated, emailed, single-use 14-day personal link with fixed email, sets a password, completes their profile and consents; the profile is auto-approved with the inviting administrator recorded.
+3. An admin-created mentor can activate within 14 days, review/correct data and consent; the profile stays hidden until consent, and admins can regenerate expired activation links (invalidating old tokens) and email them.
+4. Admins can track queued/submitted/failed delivery and resend/cancel invitations, hide mentors, and record approval decisions with actor/time; mentors edit profile data including required private contact email/optional phone and choose availability.
 5. Only approved consenting mentors are public; if the conditional change-request feature is delivered, admins can return a profile for changes.
 
 **Plans**: TBD
@@ -101,10 +123,10 @@ Plans:
 **Success Criteria**:
 
 1. Visitors browse directory/cards/full profiles, filter expertise/domain/support and search by keyword without logging in; public responses never expose mentor contacts, and the request CTA prompts login/registration.
-2. An eligible student or startup representative sends a support type and short message; incomplete profiles and duplicate pending requests to the same mentor are rejected, while not-accepting mentors show no request button.
+2. An eligible active student or startup representative with verified account email sends a support type and short message; incomplete profiles and duplicate pending requests to the same mentor are rejected, while not-accepting mentors show no request button.
 3. Mentors see requests/requester profiles and accept or decline; requesters view status and cancel pending requests. Messages are restricted to the requester, receiving mentor and administrators.
-4. Private platform views notify mentors of new requests and requesters of acceptance/decline. Accepted requests show each participant the counterpart's current required email and optional phone in a private card; access requires both accounts active and is denied after either account is deactivated/suspended. Other users and other request states cannot access the contacts; declined requesters can return to discovery.
-5. Pending requests remain until accepted, declined or cancelled; 7-day reminders and 14-day automatic request expiry (REQ-07) are deferred. Optional decline notes and clear/reapply filter controls are verified if delivered. The 14-day invitation/activation security expiry remains.
+4. Emails and private platform views notify mentors of new requests and requesters of acceptance/decline. Acceptance emails share counterpart contacts; accepted requests also show each participant the counterpart's current required email and optional phone in a private card; access requires both accounts active and is denied after either account is deactivated/suspended. Other users and other request states cannot access the contacts; declined requesters can return to discovery.
+5. Send one reminder to the mentor after 7 unanswered days and automatically expire pending requests after 14 days, with requester expiry email and persisted history (REQ-07). Timer transitions are atomic/idempotent and never affect already accepted/declined/cancelled requests. Optional decline notes and clear/reapply filter controls are verified if delivered. The 14-day invitation/activation security expiry remains.
 
 **Plans**: TBD
 **UI hint**: yes
@@ -136,14 +158,14 @@ Plans:
 2. Public and account workflows pass desktop/tablet/mobile acceptance checks and the PDF completion scenarios; accessibility review follows WCAG 2.1 AA principles with any remaining feasible-scope gaps documented.
 3. Mentor search, profiles and opportunity lists meet the under-2-second target using recorded normal-condition measurements.
 4. Data governance notes define message retention and access/purpose limits; consent/contact/message controls are verified and visitor measurement remains anonymous and aggregate.
-5. The production platform uses EU hosting and HTTPS with daily off-server backups and error monitoring; the consortium receives deployment notes, onboarding/admin procedures and private repository handover.
+5. The production platform uses EU hosting and HTTPS with daily off-server backups and error monitoring; live email uses a verified sender domain with authenticated DNS and recorded EU-processing evidence; the consortium receives deployment notes, onboarding/admin procedures and private repository handover.
 
 **Plans**: TBD
 **UI hint**: yes
 
 ## Delivery rules
 
-- Operational reports and private pending-mentor admin notifications are Must. The 2026-10-09 user override defers all live email and REQ-07; email restoration is conditional future scope, not an automatic launch requirement. Remaining source Should items are planned only if time allows; Could extras are outside the committed roadmap.
+- Operational reports and private pending-mentor admin notifications are Must. The 2026-10-12 restoration re-enables email and REQ-07; Phase 2.1 owns account delivery, Phase 3 mentor mail, Phase 4 request mail/timers and Phase 6 production readiness. Remaining source Should items are planned only if time allows; Could extras are outside the committed roadmap.
 - Each requirement has one owning phase. Enforce privacy, role restrictions and consent from the first relevant feature; Phase 6 owns integrated verification, not initial enforcement.
 - Phase 1 prepares infrastructure and initial model; later phases add persistence with each complete workflow rather than building all technical layers first.
 - Proposed stack and operations are starting assumptions, not locked ADRs. Confirm exact versions/providers during Phase 1 using official documentation at implementation time.
@@ -151,7 +173,7 @@ Plans:
 
 ## Progress
 
-Execution order: Phase 1 → 2 → 3 → 4 → 5 → 6.
+Execution order: Phase 1 → 2 → 2.1 → 3 → 4 → 5 → 6.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|

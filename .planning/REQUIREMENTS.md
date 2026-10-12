@@ -11,7 +11,7 @@ The user has restored the initial PDF email and mentorship timer scope. The auth
 
 The primary source is TROPHY_Networking_Platform_Product_Summary_v1.1.pdf (21 September 2026, v1.1). PDF section references appear beside each requirement; grouped extraction and page references are in intel/requirements.md. The website is a UI reference per user instruction.
 
-User clarification on 2026-10-06 made operational reports, request timers and pending-mentor admin notifications Must. The 2026-10-09 change supersedes email delivery and request timers: all live email and REQ-07 are deferred; approvals/request notifications are shown privately in the platform. Users self-register without emailed verification, contact admins for password recovery, and exchange required email/optional phone through accepted-only private cards. Invitation/activation links are shared manually and still expire after 14 days. See docs/communication-scope.md and .planning/quick/261009-e3w-defer-all-live-email-and-request-timers-/261009-e3w-CONTEXT.md. Requirement IDs remain stable; MAIL IDs now identify platform notifications. Keyword search is Must under public-access and completion criteria. Other PDF Should items stay planned conditionally; they have not been promoted by this clarification. Could extras are outside MVP commitment. Phase 1 confirmed the framework stack; remaining provider/operations choices are planning assumptions; no ADR-locked architecture exists.
+User-confirmed restoration on 2026-10-12 supersedes the 2026-10-09 live-email/timer deferral. Initial PDF transactional emails and 7-day reminders/14-day request expiry are restored. Phase 2 completion remains historical evidence; supplemental EMAIL-01–05 cover the new Phase 2.1 work without falsely marking restored behavior complete. Phase 3 owns mentor mail, Phase 4 request mail/timers, Phase 6 integrated production readiness. Operational reports and pending-mentor admin notifications remain Must; other Should/Could priorities and unrelated Phase 2 profile decisions remain. Phase 2.1 context governs the exact verification/recovery behavior.
 
 ## v1 Requirements
 
@@ -21,6 +21,14 @@ User clarification on 2026-10-06 made operational reports, request timers and pe
 - [x] **FOUND-02** (Must): Document the role-specific entities, relationships and state values for development, including invitation/activation, approval, requests and consent; resolve field types and indexes in technical setup. Source: PDF §§5, 9.
 - [x] **FOUND-03** (Must): Provide a runnable technical foundation and document stack/version decisions, using the proposed Laravel/Filament/Blade/Livewire/Tailwind/PostgreSQL architecture as the starting point. Source: PDF §§6, 9.
 - [x] **FOUND-04** (Must, revised): Configure and verify a persisted queue, scheduler and local SMTP capture; retain configurable SMTP for possible later email. Live provider, EU-processing/sender-DNS and inbox verification are deferred, not verified and not a launch prerequisite. Source: PDF §6; user override 2026-10-09.
+
+### Restored email infrastructure and account workflows — Phase 2.1
+
+- [ ] **EMAIL-01** (Must): Persist transactional email on the database queue with configurable SMTP/TLS; local capture integration remains available; preserve account commits and report queued/submitted/failed attempts honestly.
+- [ ] **EMAIL-02** (Must): Confirm unique account email by signed emailed link and support resend; allow login/profile editing before verification, require verification for requests and mentor review submission, and invalidate stale verification after login-email correction.
+- [ ] **EMAIL-03** (Must): Offer self-service emailed password recovery with 60-minute single-use links, replacement invalidation and full session/credential revocation; retain identity-checked audited manual recovery with its separate 48-hour policy.
+- [ ] **EMAIL-04** (Must): Show private verification delivery status and safe retry on terminal failure; anonymous recovery responses/status do not reveal account existence; queued obsolete credentials must not be sent and sensitive payloads must not leak.
+- [ ] **EMAIL-05** (Must): Document and verify real Mailgun sandbox registration/verification and recovery delivery with authorized recipients and inbox/link evidence. Keep provider switch configurable; record production verified-domain/DNS/EU-processing requirements separately.
 
 ### Accounts
 
@@ -43,19 +51,19 @@ User clarification on 2026-10-06 made operational reports, request timers and pe
 - [ ] **MENT-01** (Must): Mentors can complete and edit name, organization, job title, biography, expertise areas, domains, support types, required private contact email, optional private phone and availability. Source: PDF §§3.5, 5. User override: 2026-10-09.
 - [ ] **MENT-02** (Must): Mentors can select available, limited or not accepting requests; the last setting hides the request button. Source: PDF §3.5.
 - [ ] **MENT-03** (Must): Publish only approved mentors with recorded public-display consent; all unapproved or nonconsenting profiles remain hidden. Source: PDF §§3.5–3.6, 4.
-- [ ] **MENT-04** (Must): A self-registering mentor completes profile, gives consent and submits for pending review without emailed confirmation; pending status and nonpublic visibility are visible to the mentor. Source: PDF §4.1. User override: 2026-10-09.
+- [ ] **MENT-04** (Must): A self-registering mentor verifies account email, completes the profile, gives consent and submits for pending external review; pending profiles remain hidden and the mentor sees status. Source: PDF §4.1; restored 2026-10-12.
 - [ ] **MENT-05** (Must): Administrators record external vetting results by approving/rejecting self-registered mentors, with optional internal note, actor and timestamp; the platform does not perform vetting. Source: PDF §§3.6, 4.1.
-- [ ] **MENT-06** (Must): Admins invite an expert using name, email and optional note; generate a personal, single-use, fixed-email registration link valid for 14 days that the admin copies and shares manually; do not send email. Source: PDF §§3.6, 4.2. User override: 2026-10-09.
+- [ ] **MENT-06** (Must): Admins invite an expert using name, fixed email and optional note; email a personal single-use registration link valid for 14 days. Source: PDF §§3.6, 4.2; restored 2026-10-12.
 - [ ] **MENT-07** (Must): An invited expert sets a password, completes the mentor profile and consents; automatically approve the profile and record the inviting administrator as approver. Source: PDF §4.2.
-- [ ] **MENT-08** (Must): Admins can view invitation link creation/manual handoff and accepted/expired/cancelled states, regenerate links including expired ones (invalidating old links), and cancel invitations; do not equate handoff with email delivery. Source: PDF §§3.6, 4.2. User override: 2026-10-09.
-- [ ] **MENT-09** (Must): Admins can directly create a mentor account/profile and copy/share a secure single-use 14-day activation link manually; mentor sets password, reviews/corrects data and consents before public display; regenerate expired links and invalidate old tokens. Source: PDF §§3.6, 4.3. User override: 2026-10-09.
+- [ ] **MENT-08** (Must): Track invitation queued/submitted/failed delivery separately from accepted/expired/cancelled lifecycle; resend/regenerate including expired links invalidates the previous token; cancellation blocks redemption. Submission is not inbox receipt. Source: PDF §§3.6, 4.2; restored 2026-10-12.
+- [ ] **MENT-09** (Must): Admins create a mentor account/profile and email a secure single-use 14-day activation link; the mentor sets a password, reviews/corrects data and consents before publication. Resend/regenerate expired links and invalidate old tokens. Source: PDF §§3.6, 4.3; restored 2026-10-12.
 - [ ] **MENT-10** (Must): Admins can hide any mentor profile at any time. Source: PDF §3.6.
 - [ ] **MENT-11** (Should): Admins can request changes to a self-registered profile rather than reject it. Source: PDF §3.6.
 
 ### Mentor notifications
 
-- [ ] **MAIL-01** (Must): Show a self-registered mentor a private platform notification/status when approved or rejected; no live email. Source: PDF §§3.9, 4.1. User override: 2026-10-09.
-- [ ] **MAIL-02** (Must): Show administrators new self-registered mentors awaiting approval through private platform notifications/views; no live email. Source: PDF §§3.9, 4.1; user clarification. User override: 2026-10-09.
+- [ ] **MAIL-01** (Must): Email self-registered mentors approval/rejection decisions; private platform status remains available. Source: PDF §§3.9, 4.1; restored 2026-10-12.
+- [ ] **MAIL-02** (Must): Email administrators when a self-registered mentor awaits approval; private administration views remain. Source: PDF §§3.9, 4.1; user clarification; restored 2026-10-12.
 
 ### Mentor discovery
 
@@ -67,19 +75,19 @@ User clarification on 2026-10-06 made operational reports, request timers and pe
 
 ### Mentorship requests
 
-- [ ] **REQ-01** (Must): A student or startup representative with a complete profile sends a request to a mentor using support type and one short message. Source: PDF §§3.8, 4.4.
+- [ ] **REQ-01** (Must): An active student/startup representative with verified account email and complete profile sends support type and one short message to an eligible mentor. Source: PDF §§3.8, 4.4; restored 2026-10-12.
 - [ ] **REQ-02** (Must): Prevent a second pending request by the same requester to the same mentor; discovery matching uses categories and user-selected filters. Source: PDF §3.8.
 - [ ] **REQ-03** (Must): Mentors can view incoming requests with requester profiles and accept or decline each request. Source: PDF §§3.8, 4.4.
 - [ ] **REQ-04** (Should): A declining mentor can add a short note. Source: PDF §3.8.
-- [ ] **REQ-05** (Must): After acceptance, show each participant the other's required contact email and optional phone in a private request card using current profile values. Cards remain available while accepted and both accounts are active; deactivation/suspension of either party denies access to both. No counterpart contacts appear publicly, for other users, or for other request states. Conversation continues outside the platform; no live email. Source: PDF §§3.8, 4.4. User override: 2026-10-09.
+- [ ] **REQ-05** (Must): After acceptance, email each participant the counterpart's contact details and continue conversation outside the platform. Preserve accepted-only current private contact cards while both accounts are active; public/other-user/other-state contact disclosure remains forbidden. Check relationship and activity again before queued contact mail submission. Previously delivered contacts cannot be retracted. Source: PDF §§3.8, 4.4; restored 2026-10-12.
 - [ ] **REQ-06** (Must): Requesters can view request states and cancel pending requests; preserve request state records for reporting. Source: PDF §3.8.
-- [ ] **REQ-07** (Deferred, former Must): Both the 7-day reminder and 14-day automatic request expiry are disabled; pending requests remain until accepted, declined or cancelled. Restoration needs a new scope decision. This does not change the 14-day invitation/activation link validity. Source: PDF §§3.8, 4.4; user override 2026-10-09.
+- [ ] **REQ-07** (Must): Remind the mentor after 7 days of an unanswered request and automatically expire it after 14 days. Persist transitions atomically/idempotently; accepted, declined or cancelled requests receive no stale reminder/expiry. Invitation/activation validity is a separate 14-day security policy. Source: PDF §§3.8, 4.4; restored 2026-10-12.
 - [ ] **REQ-08** (Must): Only the requester, receiving mentor and administrators can access the stored request message. Source: PDF §5.4.
 
 ### Request notifications
 
-- [ ] **MAIL-03** (Must): Show a mentor a private platform notification/status when a new request arrives; no live email. Source: PDF §3.9. User override: 2026-10-09.
-- [ ] **MAIL-04** (Must): Show the requester private platform notifications/status for acceptance or decline; declined requesters can return to the mentor directory. Do not generate expiry notifications while automatic expiry is disabled; no live email. Source: PDF §§3.8–3.9, 4.4. User override: 2026-10-09.
+- [ ] **MAIL-03** (Must): Email mentors on new mentorship requests; preserve private incoming-request views. Source: PDF §3.9; restored 2026-10-12.
+- [ ] **MAIL-04** (Must): Email requesters acceptance, decline and expiry outcomes; declined requesters can return to discovery. Private request status remains available. Source: PDF §§3.8–3.9, 4.4; restored 2026-10-12.
 
 ### Opportunities
 
@@ -98,8 +106,8 @@ User clarification on 2026-10-06 made operational reports, request timers and pe
 ### Operational reports
 
 - [ ] **REP-01** (Must): Admins can view users by role, active users over time and complete/incomplete profiles. Source: PDF §§1.5, 3.12, 10; user clarification.
-- [ ] **REP-02** (Must): Admins can report mentors by onboarding path and pending/approved/rejected states, and invitation links created/manually handed off, accepted and expired; handoff is not email delivery. Source: PDF §§1.5, 3.12, 10; user clarification. User override: 2026-10-09.
-- [ ] **REP-03** (Must): Admins can report request totals, student/startup requester type, accepted/declined/cancelled states (expired retained as a zero/legacy category while disabled), average response time, expertise and support type. Source: PDF §§1.5, 3.12, 10; user clarification. User override: 2026-10-09.
+- [ ] **REP-02** (Must): Report mentor onboarding paths and pending/approved/rejected states, invitation sending attempts/results and accepted/expired/cancelled lifecycle. Do not equate queued/submitted mail with inbox delivery. Source: PDF §§1.5, 3.12, 10; restored 2026-10-12.
+- [ ] **REP-03** (Must): Report requests by requester type, accepted/declined/cancelled/expired states, average response time, expertise and support type. Restored expiry must produce real history, not synthetic counts. Source: PDF §§1.5, 3.12, 10; restored 2026-10-12.
 - [ ] **REP-04** (Must): Admins can report opportunities by category, published/archived status and upcoming deadlines. Source: PDF §§1.5, 3.12, 10; user clarification.
 - [ ] **REP-05** (Must): Admins can report approvals, invitations, deactivations and opportunity updates; capture the activity data necessary for this report regardless of the separate audit-log UI's Should priority. Source: PDF §§3.12, 10; user clarification.
 - [ ] **REP-06** (Must): Every operational report supports a date-range filter and CSV export. Source: PDF §§3.12, 10; user clarification.
@@ -127,7 +135,9 @@ Per PDF §7: shared organization accounts, researcher role, internal chat beyond
 
 ## Traceability
 
-Each planned v1 requirement has exactly one owning phase. Cross-cutting protections apply throughout delivery; ownership identifies where final coverage is verified, not permission to defer privacy or access controls. Local queue/scheduler/capture is Phase 1; self-registration without email verification and admin-assisted recovery are Phase 2; manual mentor links and approval notifications are Phase 3; accepted-only contact cards and request notifications are Phase 4. REQ-07 retains Phase 4 ownership as deferred. Live email is conditional future scope, not a Phase 6 gate.
+EMAIL-01–05 are owned by Phase 2.1 and supersede the historic no-email portions of AUTH-02/04 and local-only FOUND-04. Their original Phase 1/2 completion records are preserved; they do not prove restored email readiness. Mentor email is Phase 3; request/contact emails and REQ-07 are Phase 4. Production launch verifies domain/DNS, processing and operations in Phase 6.
+
+Each planned requirement has one owning phase. Cross-cutting privacy and credential protections apply throughout delivery.
 
 | Requirement | Phase | Priority | Status |
 |-------------|-------|----------|--------|
@@ -135,6 +145,11 @@ Each planned v1 requirement has exactly one owning phase. Cross-cutting protecti
 | FOUND-02 | Phase 1 | Must | Complete |
 | FOUND-03 | Phase 1 | Must | Complete |
 | FOUND-04 | Phase 1 | Must, revised | Complete (local scope; live deferred) |
+| EMAIL-01 | Phase 2.1 | Must | Pending |
+| EMAIL-02 | Phase 2.1 | Must | Pending |
+| EMAIL-03 | Phase 2.1 | Must | Pending |
+| EMAIL-04 | Phase 2.1 | Must | Pending |
+| EMAIL-05 | Phase 2.1 | Must | Pending |
 | AUTH-01 | Phase 2 | Must | Complete |
 | AUTH-02 | Phase 2 | Must | Complete |
 | AUTH-03 | Phase 2 | Must | Complete |
@@ -169,7 +184,7 @@ Each planned v1 requirement has exactly one owning phase. Cross-cutting protecti
 | REQ-04 | Phase 4 | Should | Pending |
 | REQ-05 | Phase 4 | Must | Pending |
 | REQ-06 | Phase 4 | Must | Pending |
-| REQ-07 | Phase 4 | Deferred | Deferred by user 2026-10-09 |
+| REQ-07 | Phase 4 | Must | Pending (restored 2026-10-12) |
 | REQ-08 | Phase 4 | Must | Pending |
 | MAIL-03 | Phase 4 | Must | Pending |
 | MAIL-04 | Phase 4 | Must | Pending |
@@ -197,6 +212,6 @@ Each planned v1 requirement has exactly one owning phase. Cross-cutting protecti
 | OPT-02 | Unscheduled — outside MVP | Could | Outside committed scope |
 | OPT-03 | Unscheduled — outside MVP | Could | Outside committed scope |
 
-**Coverage:** 62/62 tracked IDs mapped; 61 active requirements (55 Must and 6 conditional Should), 1 deferred (REQ-07); 0 unmapped. OPT-01–03 are also registered for traceability as unscheduled extras outside the committed MVP; they have no phase assignment. Revised requirements retain their IDs and original source references; latest user scope overrides delivery mechanisms.
+**Coverage:** 67 tracked core IDs mapped; 67 active requirements (61 Must, 6 conditional Should), no deferred core ID. OPT-01–03 remain unscheduled extras. Historic completion is separate from restored email implementation.
 
-*Last updated: 2026-10-09 after confirmed email/timer/contact scope change.*
+*Last updated: 2026-10-12 after email/timer scope restoration and Phase 2.1 planning.*

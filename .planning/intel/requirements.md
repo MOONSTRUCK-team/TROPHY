@@ -1,5 +1,7 @@
 # Extracted requirements
 
+**Latest restoration — 2026-10-12:** The user restores original email and mentorship reminder/expiry scope. Phase 2.1 CONTEXT.md supersedes the older deferral notice below. MAIL and REQ-07 implementation belong to their owning future phases; do not treat original source extraction or historical completion as verified live delivery.
+
 **Active scope override — 2026-10-09:** The source-derived entries below preserve the original PDF/2026-10-06 decisions. For current implementation, `.planning/REQUIREMENTS.md` and `docs/communication-scope.md` take precedence: all live email and 7-day mentorship reminders/14-day mentorship expiry are deferred; users self-register without emailed verification; admins handle recovery and manually share 14-day mentor links; platform views show notifications and accepted-only current email/optional phone cards while both accounts are active. Do not implement conflicting source delivery/timer requirements or label local capture as live verification.
 
 Primary source: TROPHY_Networking_Platform_Product_Summary_v1.1.pdf (v1.1, 21 September 2026). Requirements below are grouped for readability. Source priorities are retained except for the three conflicts resolved by the user on 2026-10-06: operational reports, request timers, and admin approval notifications are Must.
