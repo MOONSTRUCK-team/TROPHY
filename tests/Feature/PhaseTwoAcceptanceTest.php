@@ -14,7 +14,7 @@ class PhaseTwoAcceptanceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_profile_settings_logout_and_mentor_welcome_without_email(): void
+    public function test_registration_profile_settings_logout_and_mentor_welcome_with_verification(): void
     {
         $this->withoutVite();
         Mail::fake();
@@ -23,7 +23,10 @@ class PhaseTwoAcceptanceTest extends TestCase
         $u = User::where('email', 'student@example.test')->firstOrFail();
         $this->assertNull($u->email_verified_at);
         $this->put('/account/profile', ['full_name' => 'Student', 'contact_email' => 'private@example.test', 'institution' => 'School', 'field_of_interest' => 'Science', 'location' => 'City', 'goals' => 'Learn'])->assertRedirect();
-        $this->assertTrue(app(RequestEligibility::class)->allows($u));
+        $this->assertFalse(app(RequestEligibility::class)->allows($u));
+        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $u->id, 'hash' => sha1($u->email)]);
+        $this->get($url)->assertRedirect();
+        $this->assertTrue(app(RequestEligibility::class)->allows($u->fresh()));
         $this->get('/account/settings')->assertOk();
         $this->get('/')->assertDontSee('private@example.test');
         $this->post('/logout')->assertRedirect('/');

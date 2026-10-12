@@ -10,6 +10,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -43,6 +44,23 @@ class AdminEmailChangeTest extends TestCase
         $this->post('/login', ['email' => $old, 'password' => 'Original-password-123'])->assertSessionHasErrors('email');
         Auth::forgetGuards();
         $this->post('/login', ['email' => $u->email, 'password' => 'Original-password-123'])->assertRedirect('/account');
+    }
+
+    public function test_old_confirmation_cannot_verify_corrected_address(): void
+    {
+        $this->withoutVite();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $old = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+        $this->actingAs($admin);
+        app(ChangeLoginEmail::class)->execute($user, 'corrected-owner@example.test', true);
+        $user->refresh();
+        $this->assertNull($user->email_verified_at);
+        $this->assertDatabaseHas('account_mail_attempts', ['user_id' => $user->id, 'recipient' => $user->email, 'kind' => 'verification']);
+        $this->actingAs($user)->withSession(['credential_version' => $user->credential_version])->get($old)->assertForbidden();
+        $fresh = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+        $this->get($fresh)->assertRedirect();
+        $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
     public function test_collision_rolls_back_email_revocation_and_audit_and_identity_check_is_required(): void

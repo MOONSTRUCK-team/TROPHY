@@ -28,6 +28,12 @@ class ChangeLoginEmail
                 $u->email_verified_at = null;
                 app(CredentialRevocation::class)->revoke($u);
                 AdminActionLog::create(['actor_id' => $actor->id, 'target_user_id' => $u->id, 'action' => 'login_email_changed', 'note' => $note]);
+                DB::afterCommit(function () use ($u) {
+                    try {
+                        app(AccountMailDelivery::class)->verification($u);
+                    } catch (\Throwable) { /* Account remains saved; verification screen offers retry. */
+                    }
+                });
             });
         } catch (QueryException $e) {
             if ($e->getCode() === '23505') {
