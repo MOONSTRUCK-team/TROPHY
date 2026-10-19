@@ -252,34 +252,41 @@ class MentorMailDeliveryTest extends TestCase
 
     public function test_outcome_shared_schema_allows_a_real_invitation_subject_without_a_fake_account(): void
     {
-        $admin = User::factory()->create(['role' => 'administrator']);
-        $invitationId = DB::table('mentor_invitations')->insertGetId([
-            'purpose' => 'invitation', 'email' => 'future-mentor@example.test', 'full_name' => 'Future Mentor',
-            'authorizing_admin_id' => $admin->id, 'token_hash' => hash('sha256', 'test-only-secret'),
-            'generation' => 1, 'expires_at' => now()->addDays(14), 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $audit = AdminActionLog::create([
-            'actor_id' => $admin->id, 'performed_by' => $admin->id,
-            'invitation_id' => $invitationId, 'action' => 'mentor_invitation_issued',
-        ]);
-        $this->assertNull($audit->target_user_id);
-        $this->assertSame($invitationId, $audit->invitation_id);
-        $this->assertDatabaseCount('users', 1);
+        // This schema fixture is not a mail-worker fixture. Roll it back before DatabaseMigrations
+        // restores the old NOT NULL contract, which deliberately refuses to discard real audit history.
+        DB::beginTransaction();
         try {
-            DB::transaction(fn () => AdminActionLog::create([
-                'actor_id' => $admin->id, 'invitation_id' => $invitationId + 1, 'action' => 'mentor_invitation_issued',
-            ]));
-            $this->fail('An invitation audit must reference a real subject.');
-        } catch (QueryException $e) {
-            $this->assertSame('23503', $e->getCode());
-        }
-        try {
-            DB::transaction(fn () => AdminActionLog::create([
-                'actor_id' => $admin->id, 'invitation_id' => $invitationId, 'action' => 'password_recovery_issued',
-            ]));
-            $this->fail('Historic recovery actions still require an account subject.');
-        } catch (QueryException $e) {
-            $this->assertSame('23514', $e->getCode());
+            $admin = User::factory()->create(['role' => 'administrator']);
+            $invitationId = DB::table('mentor_invitations')->insertGetId([
+                'purpose' => 'invitation', 'email' => 'future-mentor@example.test', 'full_name' => 'Future Mentor',
+                'authorizing_admin_id' => $admin->id, 'token_hash' => hash('sha256', 'test-only-secret'),
+                'generation' => 1, 'expires_at' => now()->addDays(14), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $audit = AdminActionLog::create([
+                'actor_id' => $admin->id, 'performed_by' => $admin->id,
+                'invitation_id' => $invitationId, 'action' => 'mentor_invitation_issued',
+            ]);
+            $this->assertNull($audit->target_user_id);
+            $this->assertSame($invitationId, $audit->invitation_id);
+            $this->assertDatabaseCount('users', 1);
+            try {
+                DB::transaction(fn () => AdminActionLog::create([
+                    'actor_id' => $admin->id, 'invitation_id' => $invitationId + 1, 'action' => 'mentor_invitation_issued',
+                ]));
+                $this->fail('An invitation audit must reference a real subject.');
+            } catch (QueryException $e) {
+                $this->assertSame('23503', $e->getCode());
+            }
+            try {
+                DB::transaction(fn () => AdminActionLog::create([
+                    'actor_id' => $admin->id, 'invitation_id' => $invitationId, 'action' => 'password_recovery_issued',
+                ]));
+                $this->fail('Historic recovery actions still require an account subject.');
+            } catch (QueryException $e) {
+                $this->assertSame('23514', $e->getCode());
+            }
+        } finally {
+            DB::rollBack();
         }
     }
 }

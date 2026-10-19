@@ -15,7 +15,7 @@ class PhaseTwoAcceptanceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_profile_settings_logout_and_mentor_welcome_with_verification(): void
+    public function test_registration_profile_settings_logout_and_mentor_profile_with_verification(): void
     {
         $this->withoutVite();
         Mail::fake();
@@ -32,8 +32,9 @@ class PhaseTwoAcceptanceTest extends TestCase
         $this->get('/')->assertDontSee('private@example.test');
         $this->post('/logout')->assertRedirect('/');
         Auth::forgetGuards();
-        $this->post('/register', ['role' => 'mentor', 'email' => 'mentor@example.test', 'password' => 'Original-password-123', 'password_confirmation' => 'Original-password-123', 'privacy' => '1'])->assertRedirect('/account/mentor-welcome');
-        $this->get('/account/mentor-welcome')->assertOk();
+        $this->post('/register', ['role' => 'mentor', 'email' => 'mentor@example.test', 'password' => 'Original-password-123', 'password_confirmation' => 'Original-password-123', 'privacy' => '1'])->assertRedirect('/account/mentor-profile');
+        $this->get('/account/mentor-profile')->assertOk()->assertSee('Mentor profile');
+        $this->get('/account/mentor-welcome')->assertRedirect('/account/mentor-profile');
         $this->assertDatabaseMissing('student_profiles', ['user_id' => User::where('email', 'mentor@example.test')->value('id')]);
         Mail::assertNothingSent();
         Notification::assertNothingSent();

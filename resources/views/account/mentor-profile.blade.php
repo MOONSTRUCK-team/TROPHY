@@ -15,6 +15,17 @@
             @if($profile->approval_status === \App\Enums\MentorApprovalStatus::Pending)
                 <p>Pending review — your profile is private. You can keep editing; administrators review your latest saved profile.</p>
             @endif
+            @if($profile->approval_status === \App\Enums\MentorApprovalStatus::Approved)
+                <p>Approved. Public display is enabled when your profile is complete, your account is active and no administrator restriction applies.</p>
+            @endif
+            @if($outcomeAttempt)
+                <p>Review email: {{ match($outcomeAttempt->status) {
+                    'queued' => 'Queued', 'submitted' => 'Submitted to mail server',
+                    'failed' => 'Failed', 'cancelled' => 'Cancelled (obsolete)',
+                } }}.</p>
+                @if($outcomeAttempt->status === 'submitted')<p>Submission means acceptance by the mail server; it does not confirm inbox receipt.</p>@endif
+                @if($outcomeAttempt->status === 'failed')<p>Your saved review decision remains available in this account.</p>@endif
+            @endif
             @if($missing)
                 <p>Add the following to complete your profile:</p>
                 <ul>@foreach($missing as $key)<li><a href="#{{ $key }}">{{ $fields[$key][0] }}</a></li>@endforeach</ul>

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\AccountAssistance;
+use App\Filament\Pages\MentorReviews;
 use App\Filament\Pages\MentorTaxonomies;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureCredentialVersion;
@@ -25,6 +26,6 @@ class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel->default()->id('admin')->path('admin')->login()->authGuard('web')->brandName('TROPHY administration')->colors(['primary' => Color::hex('#C3317D')])->viteTheme('resources/css/filament/admin/theme.css')->pages([Dashboard::class, AccountAssistance::class, MentorTaxonomies::class])->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class, SubstituteBindings::class, DisableBladeIconComponents::class, DispatchServingFilamentEvent::class, PrivateAccountResponse::class])->authMiddleware([Authenticate::class, EnsureActiveAccount::class, EnsureCredentialVersion::class, PrivateAccountResponse::class], isPersistent: true);
+        return $panel->default()->id('admin')->path('admin')->login()->authGuard('web')->brandName('TROPHY administration')->colors(['primary' => Color::hex('#C3317D')])->viteTheme('resources/css/filament/admin/theme.css')->pages([Dashboard::class, AccountAssistance::class, MentorTaxonomies::class, MentorReviews::class])->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class, SubstituteBindings::class, DisableBladeIconComponents::class, DispatchServingFilamentEvent::class, PrivateAccountResponse::class])->authMiddleware([Authenticate::class, EnsureActiveAccount::class, EnsureCredentialVersion::class, PrivateAccountResponse::class], isPersistent: true);
     }
 }

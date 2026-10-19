@@ -7,6 +7,7 @@ use App\Enums\MentorAvailability;
 use App\Enums\UserRole;
 use App\Http\Requests\SaveMentorProfileRequest;
 use App\Http\Requests\SetMentorConsentRequest;
+use App\Models\MentorMailAttempt;
 use App\Services\Mentors\MentorProfileCompleteness;
 use App\Services\Mentors\MentorPublication;
 use App\Services\Mentors\SaveMentorProfile;
@@ -33,6 +34,9 @@ class MentorProfileController extends Controller
             'missing' => $completeness->missingFields($profile), 'availabilityOptions' => MentorAvailability::cases(),
             'catalogs' => $catalogs, 'selected' => $selected,
             'isPublic' => $publication->isPublic($profile),
+            'outcomeAttempt' => MentorMailAttempt::where('user_id', $request->user()->id)
+                ->where('mentor_profile_id', $profile->id)->where('review_cycle', $profile->review_cycle)
+                ->where('event_type', 'approval')->latest()->first(),
         ]);
     }
 

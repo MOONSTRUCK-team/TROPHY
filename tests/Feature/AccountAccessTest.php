@@ -30,7 +30,7 @@ class AccountAccessTest extends TestCase
 
     public function test_all_registration_roles_route_correctly(): void
     {
-        foreach (['startup' => '/account/profile', 'mentor' => '/account/mentor-welcome'] as $role => $url) {
+        foreach (['startup' => '/account/profile', 'mentor' => '/account/mentor-profile'] as $role => $url) {
             $this->post('/register', ['email' => $role.'@example.test', 'role' => $role, 'password' => 'long-password-123', 'password_confirmation' => 'long-password-123', 'privacy' => 1])->assertRedirect($url);
             $this->get($url)->assertOk();
             if ($role === 'mentor') {
