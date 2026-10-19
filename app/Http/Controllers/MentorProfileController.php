@@ -6,14 +6,17 @@ use App\Enums\MentorApprovalStatus;
 use App\Enums\MentorAvailability;
 use App\Enums\UserRole;
 use App\Http\Requests\SaveMentorProfileRequest;
+use App\Http\Requests\SetMentorConsentRequest;
 use App\Services\Mentors\MentorProfileCompleteness;
+use App\Services\Mentors\MentorPublication;
 use App\Services\Mentors\SaveMentorProfile;
+use App\Services\Mentors\SetMentorConsent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class MentorProfileController extends Controller
 {
-    public function show(Request $request, MentorProfileCompleteness $completeness)
+    public function show(Request $request, MentorProfileCompleteness $completeness, MentorPublication $publication)
     {
         abort_unless($request->user()->isActive() && $request->user()->role === UserRole::Mentor, 403);
         $profile = $request->user()->mentorProfile()->firstOrFail();
@@ -29,6 +32,7 @@ class MentorProfileController extends Controller
             'profile' => $profile, 'fields' => $completeness->fields(),
             'missing' => $completeness->missingFields($profile), 'availabilityOptions' => MentorAvailability::cases(),
             'catalogs' => $catalogs, 'selected' => $selected,
+            'isPublic' => $publication->isPublic($profile),
         ]);
     }
 
@@ -41,5 +45,14 @@ class MentorProfileController extends Controller
             : 'Your progress is saved. Your profile remains private.';
 
         return redirect()->route('account.mentor')->with('status', $message);
+    }
+
+    public function consent(SetMentorConsentRequest $request, SetMentorConsent $consent)
+    {
+        $consent->execute($request->user(), $request->validated(), $request->session()->get('credential_version'));
+
+        return redirect()->route('account.mentor')->with('status', $request->boolean('consent')
+            ? 'Public-display consent recorded. Any remaining approval, completeness or administrator restriction still applies.'
+            : 'Public-display consent withdrawn. Your profile is no longer eligible for public display.');
     }
 }

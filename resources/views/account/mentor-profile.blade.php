@@ -5,7 +5,10 @@
         <x-form-feedback />
         <div class="completion-notice" role="status">
             <strong>Your profile is {{ $missing ? 'incomplete' : 'complete' }}.</strong>
-            <p>Your profile is private. Review status: {{ str_replace('_', ' ', $profile->approval_status->value) }}.</p>
+            <p>{{ $isPublic ? 'Your profile is eligible for public display.' : 'Your profile is private.' }} Review status: {{ str_replace('_', ' ', $profile->approval_status->value) }}.</p>
+            @if($profile->hidden_at)
+                <p>An administrator has hidden your profile. Reason: {{ $profile->hide_reason }}. Saving or changing consent will not remove this restriction.</p>
+            @endif
             @if($profile->approval_status === \App\Enums\MentorApprovalStatus::Pending)
                 <p>Pending review — your profile is private. You can keep editing; administrators review your latest saved profile.</p>
             @endif
@@ -71,6 +74,21 @@
             @endif
             <p>Not accepting requests prevents new mentorship requests; it does not withdraw public-display consent.</p>
             <button class="button" type="submit">Save profile</button>
+        </form>
+        <form method="POST" action="{{ route('account.mentor.consent') }}" class="account-form">
+            @csrf
+            @method('PUT')
+            @php($hasConsent = $profile->public_consent_at && !$profile->consent_withdrawn_at && $profile->consent_text_version === \App\Services\Mentors\MentorProfileCompleteness::CONSENT_TEXT_VERSION)
+            <input type="hidden" name="consent" value="{{ $hasConsent ? '0' : '1' }}">
+            @if(!$hasConsent)
+                <input type="hidden" name="content_version" value="{{ $profile->content_version }}">
+                <input type="hidden" name="consent_version" value="{{ $profile->consent_version }}">
+                <p>Giving consent applies to your currently saved profile. Unsaved edits are not included. Approval, completeness and administrator restrictions still apply.</p>
+            @else
+                <p>Withdraw at any time, even with incomplete unsaved edits above. This does not save those edits.</p>
+            @endif
+            @error('consent')<p class="field-error" role="alert">{{ $message }}</p>@enderror
+            <button type="submit">{{ $hasConsent ? 'Withdraw public-display consent' : 'Give public-display consent' }}</button>
         </form>
         @if(!auth()->user()->hasVerifiedEmail())
             <p role="status"><a href="{{ route('verification.notice') }}">Confirm your email</a> before submitting a mentor profile for review. You can save your progress now.</p>

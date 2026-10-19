@@ -34,6 +34,7 @@ Route::middleware(['auth', 'account.active', 'credentials.current', 'account.pri
     Route::put('/account/profile', [RequesterProfileController::class, 'save'])->name('account.profile.save');
     Route::get('/account/mentor-profile', [MentorProfileController::class, 'show'])->name('account.mentor');
     Route::put('/account/mentor-profile', [MentorProfileController::class, 'save'])->name('account.mentor.save');
+    Route::put('/account/mentor-profile/consent', [MentorProfileController::class, 'consent'])->name('account.mentor.consent');
     Route::redirect('/account/mentor-welcome', '/account/mentor-profile');
 });
 

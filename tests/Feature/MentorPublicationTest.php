@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Actions\Accounts\RegisterAccount;
-use App\Enums\MentorApprovalStatus;
 use App\Models\MentorProfile;
 use App\Models\User;
 use App\Services\Mentors\MentorProfileCompleteness;
@@ -12,7 +11,6 @@ use App\Services\Mentors\SaveMentorProfile;
 use App\Services\Mentors\SetMentorConsent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -44,7 +42,7 @@ class MentorPublicationTest extends TestCase
             'contact_email' => 'private-contact@example.test', 'contact_phone' => '+381 11 123456',
             'availability' => 'available', 'public_display_consent' => true];
         foreach (MentorProfileCompleteness::TAXONOMIES as $table => $relation) {
-            $data[$table] = [DB::table($table)->insertGetId(['name' => 'Sample '.$table, 'active' => true])];
+            $data[$table] = [DB::table($table)->insertGetId(['name' => 'Sample '.$table.' '.$user->id, 'active' => true])];
         }
         $profile = app(SaveMentorProfile::class)->execute($user, $data, 1);
         $admin = User::factory()->create(['role' => 'administrator']);
@@ -122,7 +120,7 @@ class MentorPublicationTest extends TestCase
         $profile->refresh();
         $versions = ['content_version' => $profile->content_version, 'consent_version' => $profile->consent_version];
         $this->put(route('account.mentor.consent'), ['consent' => true])->assertSessionHasErrors(['content_version', 'consent_version']);
-        $this->put(route('account.mentor.consent'), ['consent' => true, 'content_version' => 0,
+        $this->put(route('account.mentor.consent'), ['consent' => true, 'content_version' => $profile->content_version - 1,
             'consent_version' => $profile->consent_version])->assertSessionHasErrors('consent');
         $this->put(route('account.mentor.consent'), ['consent' => true, 'content_version' => $profile->content_version,
             'consent_version' => 0])->assertSessionHasErrors('consent');
