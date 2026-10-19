@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\Accounts\RegisterAccount;
+use App\Enums\MentorApprovalStatus;
 use App\Models\MentorProfile;
 use App\Models\User;
 use App\Services\Mentors\MentorProfileCompleteness;
@@ -11,6 +12,7 @@ use App\Services\Mentors\SaveMentorProfile;
 use App\Services\Mentors\SetMentorConsent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -204,5 +206,115 @@ class MentorPublicationTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertNull($profile->fresh()->consent_withdrawn_at);
         $this->assertNotNull($owner->mentorProfile()->firstOrFail()->consent_withdrawn_at);
+    }
+
+    public function test_approved_incomplete_candidate_rejects_all_changes_before_any_write(): void
+    {
+        [$user, $profile] = $this->approved();
+        $before = $profile->getAttributes();
+        $name = $user->fresh()->name;
+        $pivots = [];
+        foreach (MentorProfileCompleteness::TAXONOMIES as $field => $relation) {
+            $pivots[$field] = $profile->$relation()->pluck($field.'.id')->all();
+        }
+        $writes = [];
+        DB::listen(function ($query) use (&$writes) {
+            if (preg_match('/^\s*(insert|update|delete)\b/i', $query->sql)) {
+                $writes[] = $query->sql;
+            }
+        });
+        try {
+            app(SaveMentorProfile::class)->execute($user, ['full_name' => 'Unsaved new name',
+                'organization' => '', 'job_title' => '', 'biography' => '', 'expertise_areas' => [],
+                'industry_domains' => [], 'support_types' => [], 'content_version' => $profile->content_version,
+                'consent_version' => $profile->consent_version], 1);
+            $this->fail('Expected incomplete approved candidate rejection');
+        } catch (ValidationException $e) {
+            foreach (['organization', 'job_title', 'biography', 'expertise_areas', 'industry_domains', 'support_types'] as $field) {
+                $this->assertArrayHasKey($field, $e->errors());
+            }
+        }
+        $this->assertSame([], $writes, 'Incomplete approved candidate must be rejected before any profile/name/pivot write.');
+        $this->assertSame($before, $profile->fresh()->getAttributes());
+        $this->assertSame($name, $user->fresh()->name);
+        foreach (MentorProfileCompleteness::TAXONOMIES as $field => $relation) {
+            $this->assertSame($pivots[$field], $profile->$relation()->pluck($field.'.id')->all());
+        }
+        $this->assertTrue(app(MentorPublication::class)->isPublic($profile));
+        $this->actingAs($user)->withSession(['credential_version' => 1])
+            ->from(route('account.mentor'))->put(route('account.mentor.save'), ['biography' => ''])
+            ->assertSessionHasErrors('biography');
+        $this->get(route('account.mentor'))->assertSee('Your changes were not saved.')
+            ->assertSee('Your previously saved profile is unchanged.')
+            ->assertSee('Withdraw public-display consent');
+        $this->put(route('account.mentor.consent'), ['consent' => false])->assertSessionHasNoErrors();
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+    }
+
+    public function test_approved_valid_edits_publish_immediately_and_preserve_approval_and_authorizer(): void
+    {
+        [$user, $profile] = $this->approved();
+        $before = $profile->getAttributes();
+        $newSupport = DB::table('support_types')->insertGetId(['name' => 'New support', 'active' => true]);
+        $this->actingAs($user)->withSession(['credential_version' => 1])
+            ->put(route('account.mentor.save'), ['full_name' => 'Updated Željka', 'biography' => 'Updated public biography.',
+                'support_types' => [$newSupport], 'content_version' => $profile->content_version,
+                'consent_version' => $profile->consent_version, 'approval_status' => 'pending',
+                'approved_by' => $user->id, 'authorizing_admin_id' => $user->id])
+            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Your profile is saved. Your approval remains valid.');
+        $profile->refresh();
+        $this->assertSame($before['content_version'] + 1, $profile->content_version);
+        foreach (['approval_status', 'approved_at', 'approved_by', 'authorizing_admin_id', 'review_cycle',
+            'public_consent_at', 'consent_version', 'hidden_at', 'submitted_at'] as $field) {
+            $this->assertSame($before[$field], $profile->getAttributes()[$field], $field);
+        }
+        $this->assertSame('Updated Željka', $user->fresh()->name);
+        $projection = app(MentorPublication::class)->project($profile);
+        $this->assertSame('Updated public biography.', $projection['biography']);
+        $this->assertSame([['id' => $newSupport, 'name' => 'New support']], $projection['support_types']);
+    }
+
+    public function test_stale_save_cannot_lose_withdrawal_or_overwrite_newer_content(): void
+    {
+        [$user, $profile] = $this->approved();
+        $versions = ['content_version' => $profile->content_version, 'consent_version' => $profile->consent_version];
+        $this->actingAs($user)->withSession(['credential_version' => 1]);
+        $this->put(route('account.mentor.consent'), ['consent' => false])->assertSessionHasNoErrors();
+        $this->put(route('account.mentor.save'), ['biography' => 'Stale unsaved biography', 'public_display_consent' => true] + $versions)
+            ->assertSessionHasErrors('profile');
+        $this->assertSame('Helping founders build useful products.', $profile->fresh()->biography);
+        $this->assertNotNull($profile->fresh()->consent_withdrawn_at);
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+        // Omitting old client versions never grants consent after a withdrawal either.
+        $this->put(route('account.mentor.save'), ['biography' => 'Current private update', 'public_display_consent' => true])
+            ->assertSessionHasNoErrors();
+        $this->assertNotNull($profile->fresh()->consent_withdrawn_at);
+        $profile->refresh();
+        $this->put(route('account.mentor.save'), ['biography' => 'Newer saved update', 'content_version' => $profile->content_version])
+            ->assertSessionHasNoErrors();
+        $this->put(route('account.mentor.save'), ['biography' => 'Older overwritten update', 'content_version' => $profile->content_version])
+            ->assertSessionHasErrors('profile');
+        $this->assertSame('Newer saved update', $profile->fresh()->biography);
+    }
+
+    public function test_pending_rejected_and_hidden_saves_preserve_independent_review_and_consent(): void
+    {
+        foreach ([['approval_status' => 'pending'], ['approval_status' => 'rejected'], ['hidden_at' => now()]] as $state) {
+            [$user, $profile] = $this->approved();
+            $profile->forceFill($state)->save();
+            $before = $profile->getAttributes();
+            $updated = app(SaveMentorProfile::class)->execute($user, ['biography' => 'Valid update',
+                'hidden_at' => null, 'approval_status' => 'approved'], 1);
+            $this->assertSame($before['approval_status'], $updated->approval_status->value);
+            foreach (['review_cycle', 'approved_by', 'hidden_at', 'consent_version', 'public_consent_at'] as $field) {
+                $this->assertSame($before[$field], $updated->getAttributes()[$field]);
+            }
+            $this->assertFalse(app(MentorPublication::class)->isPublic($updated));
+            if ($updated->approval_status === MentorApprovalStatus::Pending) {
+                $updated = app(SaveMentorProfile::class)->execute($user, ['biography' => ''], 1);
+                $this->assertSame(MentorApprovalStatus::Pending, $updated->approval_status);
+                $this->assertNull($updated->completed_at);
+            }
+        }
     }
 }
