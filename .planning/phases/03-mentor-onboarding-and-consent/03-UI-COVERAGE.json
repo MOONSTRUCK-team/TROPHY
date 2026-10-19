@@ -1,0 +1,442 @@
+{
+  "confirmation": "User selected 1: use proposed types and recorded state behaviors; 2026-10-19",
+  "elements": [
+    {
+      "id": "E1",
+      "text": "Mentor profile and consent: one vertical page with grouped professional details, expertise and support, contact details and availability, and explicit consent; labelled native form controls and missing-field list.",
+      "elements": [
+        "form",
+        "list-collection",
+        "interactive-control"
+      ]
+    },
+    {
+      "id": "E2",
+      "text": "Review list shows name, organization, review status, last update and a labelled Review profile action. Review detail renders every reviewed field and taxonomy membership together with the captured version/updated time, completeness, independent consent/hide status and decision history with administrator/time.",
+      "elements": [
+        "form",
+        "list-collection"
+      ]
+    },
+    {
+      "id": "E3",
+      "text": "Minimum taxonomy administration supplies add/rename/activate/deactivate for the planned expertise/support catalogs and reuses IndustryDomain. Display label and Active/Inactive state. Forms use explicit Save category / Activate category / Deactivate category labels, inline field errors and the same admin loading/feedback rules.",
+      "elements": [
+        "form",
+        "static-content"
+      ]
+    },
+    {
+      "id": "E4",
+      "text": "Administrator invitation form: Full name, fixed Email, Internal note (optional), Send invitation. Administrator creation: Full name and fixed Email are sufficient; additional valid profile fields are optional and grouped consistently. Invitation/activation lists distinguish purpose, recipient, lifecycle, expiry and email transport in separate labelled fields/columns.",
+      "elements": [
+        "form",
+        "list-collection"
+      ]
+    },
+    {
+      "id": "E5",
+      "text": "Valid recipient landing uses the existing account shell, a fixed non-editable email, purpose guidance and expiry. New invite: password/confirmation, distinct privacy-terms acceptance and Create mentor account. Existing mentor: Log in to accept invitation, then Accept invitation; no password setup/reset controls.",
+      "elements": [
+        "form",
+        "interactive-control"
+      ]
+    },
+    {
+      "id": "E6",
+      "text": "Preserve the skip link, semantic main landmark, one h1, grouped h2/legends, labelled navigation, visible keyboard focus and Escape-to-close mobile navigation with focus returned to the menu control.",
+      "elements": [
+        "nav",
+        "interactive-control"
+      ]
+    },
+    {
+      "id": "E7",
+      "text": "Status is always written in words; color never distinguishes approval, hiding, consent or transport by itself. Status/explanation/consent/static content wraps in source order; explanations, consent and action text must not clip.",
+      "elements": [
+        "static-content"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "requirement_id": "E1",
+      "category": "empty",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Unfilled forms show honest defaults with no consent; empty taxonomy and admin lists show named guidance and the available next action; unavailable credentials render no usable form.",
+      "reason": null,
+      "probe": "What is shown when there is no data — zero items, an unfilled form, or absent media?"
+    },
+    {
+      "requirement_id": "E1",
+      "category": "loading",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Native navigation shows browser loading; Livewire actions expose scoped busy state and verb-specific pending labels, prevent duplicate submission, and never show empty-list or success feedback before committed results.",
+      "reason": null,
+      "probe": "What is shown while data or content is still loading (skeleton, spinner, progressive reveal)?"
+    },
+    {
+      "requirement_id": "E1",
+      "category": "error",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Failed actions show accessible summary/field errors and recovery guidance, retain non-secret input, require explicit reload after stale versions, and never let profile validation block independent consent withdrawal.",
+      "reason": null,
+      "probe": "What is shown when the load or submit fails (message, retry affordance, partial fallback)?"
+    },
+    {
+      "requirement_id": "E1",
+      "category": "populated",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Taxonomy and admin lists render actual ordered labelled records, complete review snapshots, named actions, and separate credential lifecycle and mail transport status.",
+      "reason": null,
+      "probe": "What does the normal populated (happy-path) state look like at a typical volume of content?"
+    },
+    {
+      "requirement_id": "E1",
+      "category": "partial",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Valid partial drafts persist with named missing-field links; administrator-created profiles require mentor checking; incomplete approved candidates persist no changes and identify unsaved fields.",
+      "reason": null,
+      "probe": "What is shown for partial or incomplete data — some fields or rows present, others missing?"
+    },
+    {
+      "requirement_id": "E1",
+      "category": "overflow",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Content wraps or grows vertically; any wide admin table scrolls within its labelled region; navigation remains usable and the document has no horizontal overflow at 390, 768 and 1280 pixels.",
+      "reason": null,
+      "probe": "What happens when content exceeds its container — scroll, clip, wrap, or truncate?"
+    },
+    {
+      "requirement_id": "E1",
+      "category": "zero-one-many",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Zero records show the named empty or complete state, one renders one semantic item, and many render stable ordered items with pagination when needed, without blank bullets or fabricated counts.",
+      "reason": null,
+      "probe": "How does the layout read at zero, one, and many items (singular vs plural copy, spacing)?"
+    },
+    {
+      "requirement_id": "E1",
+      "category": "long-text",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Server field limits are enforced; textareas grow vertically, emails and URLs wrap, and consent, explanations and action labels remain readable without clipping; secret inputs are never repopulated.",
+      "reason": null,
+      "probe": "What happens with unusually long text — truncation, wrapping, ellipsis, or reflow?"
+    },
+    {
+      "requirement_id": "E2",
+      "category": "empty",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Unfilled forms show honest defaults with no consent; empty taxonomy and admin lists show named guidance and the available next action; unavailable credentials render no usable form.",
+      "reason": null,
+      "probe": "What is shown when there is no data — zero items, an unfilled form, or absent media?"
+    },
+    {
+      "requirement_id": "E2",
+      "category": "loading",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Native navigation shows browser loading; Livewire actions expose scoped busy state and verb-specific pending labels, prevent duplicate submission, and never show empty-list or success feedback before committed results.",
+      "reason": null,
+      "probe": "What is shown while data or content is still loading (skeleton, spinner, progressive reveal)?"
+    },
+    {
+      "requirement_id": "E2",
+      "category": "error",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Failed actions show accessible summary/field errors and recovery guidance, retain non-secret input, require explicit reload after stale versions, and never let profile validation block independent consent withdrawal.",
+      "reason": null,
+      "probe": "What is shown when the load or submit fails (message, retry affordance, partial fallback)?"
+    },
+    {
+      "requirement_id": "E2",
+      "category": "populated",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Taxonomy and admin lists render actual ordered labelled records, complete review snapshots, named actions, and separate credential lifecycle and mail transport status.",
+      "reason": null,
+      "probe": "What does the normal populated (happy-path) state look like at a typical volume of content?"
+    },
+    {
+      "requirement_id": "E2",
+      "category": "partial",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Valid partial drafts persist with named missing-field links; administrator-created profiles require mentor checking; incomplete approved candidates persist no changes and identify unsaved fields.",
+      "reason": null,
+      "probe": "What is shown for partial or incomplete data — some fields or rows present, others missing?"
+    },
+    {
+      "requirement_id": "E2",
+      "category": "overflow",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Content wraps or grows vertically; any wide admin table scrolls within its labelled region; navigation remains usable and the document has no horizontal overflow at 390, 768 and 1280 pixels.",
+      "reason": null,
+      "probe": "What happens when content exceeds its container — scroll, clip, wrap, or truncate?"
+    },
+    {
+      "requirement_id": "E2",
+      "category": "zero-one-many",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Zero records show the named empty or complete state, one renders one semantic item, and many render stable ordered items with pagination when needed, without blank bullets or fabricated counts.",
+      "reason": null,
+      "probe": "How does the layout read at zero, one, and many items (singular vs plural copy, spacing)?"
+    },
+    {
+      "requirement_id": "E2",
+      "category": "long-text",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Server field limits are enforced; textareas grow vertically, emails and URLs wrap, and consent, explanations and action labels remain readable without clipping; secret inputs are never repopulated.",
+      "reason": null,
+      "probe": "What happens with unusually long text — truncation, wrapping, ellipsis, or reflow?"
+    },
+    {
+      "requirement_id": "E3",
+      "category": "empty",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Unfilled forms show honest defaults with no consent; empty taxonomy and admin lists show named guidance and the available next action; unavailable credentials render no usable form.",
+      "reason": null,
+      "probe": "What is shown when there is no data — zero items, an unfilled form, or absent media?"
+    },
+    {
+      "requirement_id": "E3",
+      "category": "loading",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Native navigation shows browser loading; Livewire actions expose scoped busy state and verb-specific pending labels, prevent duplicate submission, and never show empty-list or success feedback before committed results.",
+      "reason": null,
+      "probe": "What is shown while data or content is still loading (skeleton, spinner, progressive reveal)?"
+    },
+    {
+      "requirement_id": "E3",
+      "category": "error",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Failed actions show accessible summary/field errors and recovery guidance, retain non-secret input, require explicit reload after stale versions, and never let profile validation block independent consent withdrawal.",
+      "reason": null,
+      "probe": "What is shown when the load or submit fails (message, retry affordance, partial fallback)?"
+    },
+    {
+      "requirement_id": "E3",
+      "category": "partial",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Valid partial drafts persist with named missing-field links; administrator-created profiles require mentor checking; incomplete approved candidates persist no changes and identify unsaved fields.",
+      "reason": null,
+      "probe": "What is shown for partial or incomplete data — some fields or rows present, others missing?"
+    },
+    {
+      "requirement_id": "E3",
+      "category": "overflow",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Content wraps or grows vertically; any wide admin table scrolls within its labelled region; navigation remains usable and the document has no horizontal overflow at 390, 768 and 1280 pixels.",
+      "reason": null,
+      "probe": "What happens when content exceeds its container — scroll, clip, wrap, or truncate?"
+    },
+    {
+      "requirement_id": "E3",
+      "category": "long-text",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Server field limits are enforced; textareas grow vertically, emails and URLs wrap, and consent, explanations and action labels remain readable without clipping; secret inputs are never repopulated.",
+      "reason": null,
+      "probe": "What happens with unusually long text — truncation, wrapping, ellipsis, or reflow?"
+    },
+    {
+      "requirement_id": "E4",
+      "category": "empty",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Unfilled forms show honest defaults with no consent; empty taxonomy and admin lists show named guidance and the available next action; unavailable credentials render no usable form.",
+      "reason": null,
+      "probe": "What is shown when there is no data — zero items, an unfilled form, or absent media?"
+    },
+    {
+      "requirement_id": "E4",
+      "category": "loading",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Native navigation shows browser loading; Livewire actions expose scoped busy state and verb-specific pending labels, prevent duplicate submission, and never show empty-list or success feedback before committed results.",
+      "reason": null,
+      "probe": "What is shown while data or content is still loading (skeleton, spinner, progressive reveal)?"
+    },
+    {
+      "requirement_id": "E4",
+      "category": "error",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Failed actions show accessible summary/field errors and recovery guidance, retain non-secret input, require explicit reload after stale versions, and never let profile validation block independent consent withdrawal.",
+      "reason": null,
+      "probe": "What is shown when the load or submit fails (message, retry affordance, partial fallback)?"
+    },
+    {
+      "requirement_id": "E4",
+      "category": "populated",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Taxonomy and admin lists render actual ordered labelled records, complete review snapshots, named actions, and separate credential lifecycle and mail transport status.",
+      "reason": null,
+      "probe": "What does the normal populated (happy-path) state look like at a typical volume of content?"
+    },
+    {
+      "requirement_id": "E4",
+      "category": "partial",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Valid partial drafts persist with named missing-field links; administrator-created profiles require mentor checking; incomplete approved candidates persist no changes and identify unsaved fields.",
+      "reason": null,
+      "probe": "What is shown for partial or incomplete data — some fields or rows present, others missing?"
+    },
+    {
+      "requirement_id": "E4",
+      "category": "overflow",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Content wraps or grows vertically; any wide admin table scrolls within its labelled region; navigation remains usable and the document has no horizontal overflow at 390, 768 and 1280 pixels.",
+      "reason": null,
+      "probe": "What happens when content exceeds its container — scroll, clip, wrap, or truncate?"
+    },
+    {
+      "requirement_id": "E4",
+      "category": "zero-one-many",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Zero records show the named empty or complete state, one renders one semantic item, and many render stable ordered items with pagination when needed, without blank bullets or fabricated counts.",
+      "reason": null,
+      "probe": "How does the layout read at zero, one, and many items (singular vs plural copy, spacing)?"
+    },
+    {
+      "requirement_id": "E4",
+      "category": "long-text",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Server field limits are enforced; textareas grow vertically, emails and URLs wrap, and consent, explanations and action labels remain readable without clipping; secret inputs are never repopulated.",
+      "reason": null,
+      "probe": "What happens with unusually long text — truncation, wrapping, ellipsis, or reflow?"
+    },
+    {
+      "requirement_id": "E5",
+      "category": "empty",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Unfilled forms show honest defaults with no consent; empty taxonomy and admin lists show named guidance and the available next action; unavailable credentials render no usable form.",
+      "reason": null,
+      "probe": "What is shown when there is no data — zero items, an unfilled form, or absent media?"
+    },
+    {
+      "requirement_id": "E5",
+      "category": "loading",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Native navigation shows browser loading; Livewire actions expose scoped busy state and verb-specific pending labels, prevent duplicate submission, and never show empty-list or success feedback before committed results.",
+      "reason": null,
+      "probe": "What is shown while data or content is still loading (skeleton, spinner, progressive reveal)?"
+    },
+    {
+      "requirement_id": "E5",
+      "category": "error",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Failed actions show accessible summary/field errors and recovery guidance, retain non-secret input, require explicit reload after stale versions, and never let profile validation block independent consent withdrawal.",
+      "reason": null,
+      "probe": "What is shown when the load or submit fails (message, retry affordance, partial fallback)?"
+    },
+    {
+      "requirement_id": "E5",
+      "category": "partial",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Valid partial drafts persist with named missing-field links; administrator-created profiles require mentor checking; incomplete approved candidates persist no changes and identify unsaved fields.",
+      "reason": null,
+      "probe": "What is shown for partial or incomplete data — some fields or rows present, others missing?"
+    },
+    {
+      "requirement_id": "E5",
+      "category": "long-text",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Server field limits are enforced; textareas grow vertically, emails and URLs wrap, and consent, explanations and action labels remain readable without clipping; secret inputs are never repopulated.",
+      "reason": null,
+      "probe": "What happens with unusually long text — truncation, wrapping, ellipsis, or reflow?"
+    },
+    {
+      "requirement_id": "E6",
+      "category": "loading",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Native navigation shows browser loading; Livewire actions expose scoped busy state and verb-specific pending labels, prevent duplicate submission, and never show empty-list or success feedback before committed results.",
+      "reason": null,
+      "probe": "What is shown while data or content is still loading (skeleton, spinner, progressive reveal)?"
+    },
+    {
+      "requirement_id": "E6",
+      "category": "error",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Failed actions show accessible summary/field errors and recovery guidance, retain non-secret input, require explicit reload after stale versions, and never let profile validation block independent consent withdrawal.",
+      "reason": null,
+      "probe": "What is shown when the load or submit fails (message, retry affordance, partial fallback)?"
+    },
+    {
+      "requirement_id": "E6",
+      "category": "overflow",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Content wraps or grows vertically; any wide admin table scrolls within its labelled region; navigation remains usable and the document has no horizontal overflow at 390, 768 and 1280 pixels.",
+      "reason": null,
+      "probe": "What happens when content exceeds its container — scroll, clip, wrap, or truncate?"
+    },
+    {
+      "requirement_id": "E6",
+      "category": "long-text",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Server field limits are enforced; textareas grow vertically, emails and URLs wrap, and consent, explanations and action labels remain readable without clipping; secret inputs are never repopulated.",
+      "reason": null,
+      "probe": "What happens with unusually long text — truncation, wrapping, ellipsis, or reflow?"
+    },
+    {
+      "requirement_id": "E7",
+      "category": "overflow",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Content wraps or grows vertically; any wide admin table scrolls within its labelled region; navigation remains usable and the document has no horizontal overflow at 390, 768 and 1280 pixels.",
+      "reason": null,
+      "probe": "What happens when content exceeds its container — scroll, clip, wrap, or truncate?"
+    },
+    {
+      "requirement_id": "E7",
+      "category": "long-text",
+      "status": "resolved",
+      "verification": "explicit",
+      "resolution": "Server field limits are enforced; textareas grow vertically, emails and URLs wrap, and consent, explanations and action labels remain readable without clipping; secret inputs are never repopulated.",
+      "reason": null,
+      "probe": "What happens with unusually long text — truncation, wrapping, ellipsis, or reflow?"
+    }
+  ],
+  "coverage": {
+    "applicable": 41,
+    "resolved": 41,
+    "unresolved": 0,
+    "unclassified": 0,
+    "byVerification": {
+      "explicit": 41,
+      "backstop": 0
+    }
+  }
+}
