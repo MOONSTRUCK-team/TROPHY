@@ -34,6 +34,167 @@ class MentorProfileTest extends TestCase
         ], $overrides));
     }
 
+    private function completeData(): array
+    {
+        $data = ['full_name' => 'Željka Mentor', 'organization' => 'Research lab',
+            'job_title' => 'Research lead', 'biography' => 'Helping founders build useful products.',
+            'contact_email' => 'private@example.test', 'availability' => 'not_accepting_requests'];
+        foreach (['expertise_areas', 'industry_domains', 'support_types'] as $table) {
+            $data[$table] = [DB::table($table)->insertGetId(['name' => 'Sample '.$table, 'active' => true,
+                'created_at' => now(), 'updated_at' => now()])];
+        }
+
+        return $data;
+    }
+
+    public function test_complete_verified_consenting_save_enters_pending_once(): void
+    {
+        $user = $this->mentor();
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $data = $this->completeData() + ['public_display_consent' => '1'];
+        $this->actingAs($user)->withSession(['credential_version' => 1])
+            ->put(route('account.mentor.save'), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $profile = $user->mentorProfile()->firstOrFail();
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->approval_status);
+        $this->assertSame(1, $profile->review_cycle);
+        $this->assertNotNull($profile->completed_at);
+        $this->assertNotNull($profile->submitted_at);
+        $this->assertNotNull($profile->public_consent_at);
+        $this->assertNull($profile->approved_at);
+        $submitted = $profile->submitted_at;
+        $version = $profile->content_version;
+        $this->put(route('account.mentor.save'), ['biography' => 'Latest pending biography.'])->assertSessionHasNoErrors();
+        $profile->refresh();
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->approval_status);
+        $this->assertSame(1, $profile->review_cycle);
+        $this->assertTrue($submitted->equalTo($profile->submitted_at));
+        $this->assertSame($version + 1, $profile->content_version);
+        $this->get(route('account.mentor'))->assertSee('Pending review')->assertDontSee('Submit for approval');
+    }
+
+    public function test_complete_save_requires_verification_consent_and_every_taxonomy(): void
+    {
+        $data = $this->completeData();
+        foreach (['unverified', 'no_consent', 'expertise_areas', 'industry_domains', 'support_types', 'biography'] as $missing) {
+            $user = $this->mentor();
+            if ($missing !== 'unverified') {
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
+            $candidate = $data + ['public_display_consent' => '1'];
+            if ($missing === 'no_consent') {
+                unset($candidate['public_display_consent']);
+            } elseif (array_key_exists($missing, $candidate)) {
+                $candidate[$missing] = $missing === 'biography' ? '' : [];
+            }
+            $profile = app(SaveMentorProfile::class)->execute($user, $candidate, 1);
+            $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status, $missing);
+            $this->assertSame(0, $profile->review_cycle);
+        }
+    }
+
+    public function test_taxonomy_sync_deduplicates_and_versions_only_changed_membership(): void
+    {
+        $user = $this->mentor();
+        $data = $this->completeData();
+        $data['expertise_areas'][] = $data['expertise_areas'][0];
+        $profile = app(SaveMentorProfile::class)->execute($user, $data, 1);
+        $this->assertDatabaseCount('mentor_profile_expertise_area', 1);
+        $this->assertDatabaseCount('mentor_profile_industry_domain', 1);
+        $this->assertDatabaseCount('mentor_profile_support_type', 1);
+        $this->assertSame([], app(\App\Services\Mentors\MentorProfileCompleteness::class)->missingFields($profile));
+        $version = $profile->content_version;
+        $profile = app(SaveMentorProfile::class)->execute($user, $data, 1);
+        $this->assertSame($version, $profile->content_version);
+        $profile = app(SaveMentorProfile::class)->execute($user, ['support_types' => []], 1);
+        $this->assertSame($version + 1, $profile->content_version);
+        $this->assertNull($profile->completed_at);
+        $this->assertDatabaseCount('mentor_profile_support_type', 0);
+    }
+
+    public function test_inactive_or_forged_taxonomy_ids_cannot_attach_and_save_is_atomic(): void
+    {
+        $user = $this->mentor();
+        $data = $this->completeData();
+        foreach (['expertise_areas', 'industry_domains', 'support_types'] as $table) {
+            DB::table($table)->where('id', $data[$table][0])->update(['active' => false]);
+            foreach ([$data[$table], [999999], ['forged']] as $ids) {
+                try {
+                    app(SaveMentorProfile::class)->execute($user, [$table => $ids, 'full_name' => 'Must roll back'], 1);
+                    $this->fail('Expected inactive or forged category rejection');
+                } catch (ValidationException $e) {
+                    $this->assertArrayHasKey($table.'.0', $e->errors());
+                }
+                $this->assertNull($user->mentorProfile()->firstOrFail()->full_name);
+            }
+        }
+        $this->assertDatabaseCount('mentor_profile_expertise_area', 0);
+    }
+
+    public function test_taxonomy_page_renders_active_sorted_choices_and_preserves_unavailable_selections(): void
+    {
+        $user = $this->mentor();
+        $this->actingAs($user)->withSession(['credential_version' => 1])
+            ->get(route('account.mentor'))->assertSee('Categories are being prepared. You can save your progress now.');
+        $data = $this->completeData();
+        app(SaveMentorProfile::class)->execute($user, $data, 1);
+        DB::table('expertise_areas')->where('id', $data['expertise_areas'][0])->update(['active' => false]);
+        DB::table('expertise_areas')->insert([
+            ['name' => 'Zebra active', 'active' => true], ['name' => 'Alpha active', 'active' => true],
+            ['name' => 'Secret unused inactive', 'active' => false],
+        ]);
+        $this->get(route('account.mentor'))->assertOk()->assertSeeInOrder(['Alpha active', 'Zebra active'])
+            ->assertSee('Sample expertise_areas')->assertSee('Unavailable')->assertDontSee('Secret unused inactive')
+            ->assertSee('name="industry_domains[]"', false)->assertSee('<fieldset', false);
+    }
+
+    public function test_rejected_hidden_and_other_joining_paths_do_not_enter_pending(): void
+    {
+        $data = $this->completeData() + ['public_display_consent' => true];
+        foreach ([['approval_status' => 'rejected'], ['hidden_at' => now()], ['joining_path' => 'invitation'], ['joining_path' => 'admin_created']] as $state) {
+            $user = $this->mentor();
+            $user->forceFill(['email_verified_at' => now()])->save();
+            $user->mentorProfile->forceFill($state)->save();
+            $profile = app(SaveMentorProfile::class)->execute($user, $data, 1);
+            $this->assertNotSame(MentorApprovalStatus::Pending, $profile->approval_status);
+            $this->assertSame(0, $profile->review_cycle);
+        }
+    }
+
+    public function test_administrator_can_manage_expertise_support_and_existing_domain_catalog(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->actingAs($admin)->withSession(['credential_version' => 1]);
+        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+        foreach (['expertise_areas', 'support_types', 'industry_domains'] as $table) {
+            $page = \Livewire\Livewire::test(\App\Filament\Pages\MentorTaxonomies::class)
+                ->set('catalog', $table)->set('name', 'New category')->call('saveCategory')->assertHasNoErrors();
+            $id = DB::table($table)->where('name', 'New category')->value('id');
+            $this->assertNotNull($id);
+            $page->set('categoryId', $id)->set('name', 'Renamed category')->call('saveCategory')->assertHasNoErrors();
+            $this->assertDatabaseHas($table, ['id' => $id, 'name' => 'Renamed category', 'active' => true]);
+            $page->call('setActive', $table, $id, false)->assertHasNoErrors();
+            $this->assertDatabaseHas($table, ['id' => $id, 'active' => false]);
+            $page->call('setActive', $table, $id, true)->assertHasNoErrors();
+            $this->assertDatabaseHas($table, ['id' => $id, 'active' => true]);
+        }
+    }
+
+    public function test_taxonomy_mutations_recheck_current_administrator_and_credentials_in_service(): void
+    {
+        foreach ([['status' => 'inactive'], ['status' => 'suspended'], ['role' => 'mentor'], ['credential_version' => 2]] as $change) {
+            $admin = User::factory()->create(['role' => 'administrator']);
+            $this->actingAs($admin)->withSession(['credential_version' => 1]);
+            User::whereKey($admin->id)->update($change);
+            try {
+                app(\App\Services\Mentors\ManageMentorTaxonomy::class)->save($admin, 'expertise_areas', null, 'Forbidden', 1);
+                $this->fail('Expected fresh admin denial');
+            } catch (HttpException $e) {
+                $this->assertSame(403, $e->getStatusCode());
+            }
+        }
+        $this->assertDatabaseCount('expertise_areas', 0);
+    }
+
     public function test_draft_page_has_grouped_private_save_action(): void
     {
         $user = $this->mentor();
