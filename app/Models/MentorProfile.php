@@ -29,4 +29,19 @@ class MentorProfile extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function expertiseAreas()
+    {
+        return $this->belongsToMany(ExpertiseArea::class, 'mentor_profile_expertise_area')->orderBy('name')->orderBy('expertise_areas.id');
+    }
+
+    public function industryDomains()
+    {
+        return $this->belongsToMany(IndustryDomain::class, 'mentor_profile_industry_domain')->orderBy('name')->orderBy('industry_domains.id');
+    }
+
+    public function supportTypes()
+    {
+        return $this->belongsToMany(SupportType::class, 'mentor_profile_support_type')->orderBy('name')->orderBy('support_types.id');
+    }
 }

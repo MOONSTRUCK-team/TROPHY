@@ -5,13 +5,18 @@ namespace Tests\Feature;
 use App\Actions\Accounts\RegisterAccount;
 use App\Enums\MentorApprovalStatus;
 use App\Enums\MentorAvailability;
+use App\Filament\Pages\MentorTaxonomies;
 use App\Models\MentorProfile;
 use App\Models\User;
+use App\Services\Mentors\ManageMentorTaxonomy;
+use App\Services\Mentors\MentorProfileCompleteness;
 use App\Services\Mentors\SaveMentorProfile;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -101,7 +106,7 @@ class MentorProfileTest extends TestCase
         $this->assertDatabaseCount('mentor_profile_expertise_area', 1);
         $this->assertDatabaseCount('mentor_profile_industry_domain', 1);
         $this->assertDatabaseCount('mentor_profile_support_type', 1);
-        $this->assertSame([], app(\App\Services\Mentors\MentorProfileCompleteness::class)->missingFields($profile));
+        $this->assertSame([], app(MentorProfileCompleteness::class)->missingFields($profile));
         $version = $profile->content_version;
         $profile = app(SaveMentorProfile::class)->execute($user, $data, 1);
         $this->assertSame($version, $profile->content_version);
@@ -145,6 +150,9 @@ class MentorProfileTest extends TestCase
         $this->get(route('account.mentor'))->assertOk()->assertSeeInOrder(['Alpha active', 'Zebra active'])
             ->assertSee('Sample expertise_areas')->assertSee('Unavailable')->assertDontSee('Secret unused inactive')
             ->assertSee('name="industry_domains[]"', false)->assertSee('<fieldset', false);
+        $profile = app(SaveMentorProfile::class)->execute($user, $data, 1);
+        $this->assertContains('expertise_areas', app(MentorProfileCompleteness::class)->missingFields($profile));
+        $this->assertDatabaseCount('mentor_profile_expertise_area', 1);
     }
 
     public function test_rejected_hidden_and_other_joining_paths_do_not_enter_pending(): void
@@ -164,9 +172,9 @@ class MentorProfileTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'administrator']);
         $this->actingAs($admin)->withSession(['credential_version' => 1]);
-        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
         foreach (['expertise_areas', 'support_types', 'industry_domains'] as $table) {
-            $page = \Livewire\Livewire::test(\App\Filament\Pages\MentorTaxonomies::class)
+            $page = Livewire::test(MentorTaxonomies::class)
                 ->set('catalog', $table)->set('name', 'New category')->call('saveCategory')->assertHasNoErrors();
             $id = DB::table($table)->where('name', 'New category')->value('id');
             $this->assertNotNull($id);
@@ -186,7 +194,7 @@ class MentorProfileTest extends TestCase
             $this->actingAs($admin)->withSession(['credential_version' => 1]);
             User::whereKey($admin->id)->update($change);
             try {
-                app(\App\Services\Mentors\ManageMentorTaxonomy::class)->save($admin, 'expertise_areas', null, 'Forbidden', 1);
+                app(ManageMentorTaxonomy::class)->save($admin, 'expertise_areas', null, 'Forbidden', 1);
                 $this->fail('Expected fresh admin denial');
             } catch (HttpException $e) {
                 $this->assertSame(403, $e->getStatusCode());
@@ -307,6 +315,7 @@ class MentorProfileTest extends TestCase
             $this->put(route('account.mentor.save'), ['availability' => $availability->value])->assertRedirect();
             $profile = $user->mentorProfile()->firstOrFail();
             $this->assertSame($availability, $profile->availability);
+            $this->assertSame($availability !== MentorAvailability::NotAcceptingRequests, $profile->availability->acceptsRequests());
             $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status);
             $this->assertNull($profile->public_consent_at);
         }

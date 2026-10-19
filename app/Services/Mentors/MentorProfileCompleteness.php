@@ -10,6 +10,10 @@ use Illuminate\Validation\Rule;
 
 class MentorProfileCompleteness
 {
+    public const TAXONOMIES = ['expertise_areas' => 'expertiseAreas', 'industry_domains' => 'industryDomains', 'support_types' => 'supportTypes'];
+
+    public const CONSENT_TEXT_VERSION = 'mentor-public-display-v1';
+
     public function fields(): array
     {
         return [
@@ -34,6 +38,14 @@ class MentorProfileCompleteness
         }
         $rules['contact_email'][] = 'email';
         $rules['availability'] = $complete ? ['required', Rule::enum(MentorAvailability::class)] : ['sometimes', 'required', Rule::enum(MentorAvailability::class)];
+        if (! $complete) {
+            foreach (self::TAXONOMIES as $field => $relation) {
+                $rules[$field] = ['sometimes', 'array', 'max:100'];
+                $rules[$field.'.*'] = ['required', 'integer', Rule::exists($field, 'id')];
+            }
+            $rules['public_display_consent'] = ['sometimes', 'boolean'];
+            $rules['consent_version'] = ['sometimes', 'integer', 'min:0'];
+        }
 
         return $rules;
     }
@@ -41,6 +53,11 @@ class MentorProfileCompleteness
     public function normalize(array $data): array
     {
         foreach ($data as $key => $value) {
+            if (array_key_exists($key, self::TAXONOMIES) && ($value === null || $value === '')) {
+                $data[$key] = [];
+
+                continue;
+            }
             if (is_string($value)) {
                 $data[$key] = trim($value) === '' ? null : trim($value);
             }

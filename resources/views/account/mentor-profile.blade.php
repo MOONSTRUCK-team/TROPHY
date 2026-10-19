@@ -6,11 +6,15 @@
         <div class="completion-notice" role="status">
             <strong>Your profile is {{ $missing ? 'incomplete' : 'complete' }}.</strong>
             <p>Your profile is private. Review status: {{ str_replace('_', ' ', $profile->approval_status->value) }}.</p>
+            @if($profile->approval_status === \App\Enums\MentorApprovalStatus::Pending)
+                <p>Pending review — your profile is private. You can keep editing; administrators review your latest saved profile.</p>
+            @endif
             @if($missing)
                 <p>Add the following to complete your profile:</p>
                 <ul>@foreach($missing as $key)<li><a href="#{{ $key }}">{{ $fields[$key][0] }}</a></li>@endforeach</ul>
             @endif
         </div>
+        <p>Saving a complete profile with confirmed email and public-display consent sends it for review automatically.</p>
         <form method="POST" action="{{ route('account.mentor.save') }}" class="account-form">
             @csrf
             @method('PUT')
@@ -22,7 +26,22 @@
                 @foreach($keys as $key)
                     @php([$label, $max] = $fields[$key])
                     @if(in_array($key, ['expertise_areas', 'industry_domains', 'support_types']))
-                        <div id="{{ $key }}" tabindex="-1"><strong>{{ $label }}</strong><p>Categories are being prepared. You can save your progress now.</p></div>
+                        <fieldset id="{{ $key }}" tabindex="-1" @if($errors->has($key) || $errors->has($key.'.*')) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>
+                            <legend>{{ $label }} @if(in_array($key, $missing)) — Missing @endif</legend>
+                            <input type="hidden" name="{{ $key }}" value="">
+                            @if(!$catalogs[$key]->contains(fn ($choice) => $choice->active))
+                                <p>Categories are being prepared. You can save your progress now.</p>
+                            @endif
+                            @foreach($catalogs[$key] as $choice)
+                                <label class="checkbox-row" for="{{ $key }}-{{ $choice->id }}">
+                                    <input id="{{ $key }}-{{ $choice->id }}" type="checkbox" name="{{ $key }}[]" value="{{ $choice->id }}" @checked(in_array($choice->id, (array) old($key, $selected[$key])))>
+                                    <span>{{ $choice->name }}@if(!$choice->active) — Unavailable; remove this choice or select an active category.@endif</span>
+                                </label>
+                            @endforeach
+                            @if($errors->has($key) || $errors->has($key.'.*'))
+                                <p id="{{ $key }}-error" class="field-error">{{ $errors->first($key) ?: $errors->first($key.'.*') }}</p>
+                            @endif
+                        </fieldset>
                     @else
                         <label for="{{ $key }}">{{ $label }} @if(in_array($key, $missing))<span>— Missing</span>@endif</label>
                         @if($key === 'availability')
@@ -39,7 +58,18 @@
                 @endforeach
             @endforeach
             <h2>Public-display consent</h2>
-            <p>You have not given public-display consent. Saving this draft keeps it private.</p>
+            <p>Your name, organization, job title, biography, expertise, industry/domain, support offered and availability may be displayed publicly. Your contact email and phone remain private. You can withdraw this consent at any time.</p>
+            @if(!$profile->public_consent_at && !$profile->consent_withdrawn_at)
+                <input type="hidden" name="consent_version" value="{{ $profile->consent_version }}">
+                <label class="checkbox-row" for="public_display_consent">
+                    <input id="public_display_consent" type="checkbox" name="public_display_consent" value="1" @checked(old('public_display_consent')) @if($errors->has('public_display_consent')) aria-invalid="true" aria-describedby="public_display_consent-error" @endif>
+                    <span>I agree to public display of my mentor profile.</span>
+                </label>
+                @error('public_display_consent')<p id="public_display_consent-error" class="field-error">{{ $message }}</p>@enderror
+            @else
+                <p>Public-display consent: {{ $profile->consent_withdrawn_at ? 'withdrawn' : 'recorded' }}.</p>
+            @endif
+            <p>Not accepting requests prevents new mentorship requests; it does not withdraw public-display consent.</p>
             <button class="button" type="submit">Save profile</button>
         </form>
         @if(!auth()->user()->hasVerifiedEmail())

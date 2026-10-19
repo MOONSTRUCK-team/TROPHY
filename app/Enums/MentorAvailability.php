@@ -8,6 +8,11 @@ enum MentorAvailability: string
     case Limited = 'limited';
     case NotAcceptingRequests = 'not_accepting_requests';
 
+    public function acceptsRequests(): bool
+    {
+        return $this !== self::NotAcceptingRequests;
+    }
+
     public function label(): string
     {
         return match ($this) {
