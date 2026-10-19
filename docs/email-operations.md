@@ -1,6 +1,6 @@
 # Email operations
 
-Phase 2.1 implements registration confirmation/resend and self-service password recovery. Live Mailgun sandbox proof remains pending the operator checkpoint. Local captures, fakes and SMTP acceptance do not establish inbox delivery or production sender readiness.
+Phase 2.1 implements registration confirmation/resend and self-service password recovery. Authorized Mailgun US sandbox verification and recovery both passed inbox receipt and link redemption on 2026-10-12; see `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-LIVE-DELIVERY.md`. Local captures, fakes and SMTP acceptance alone do not establish inbox delivery or production sender readiness.
 
 ## Development
 
