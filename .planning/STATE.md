@@ -1,42 +1,43 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: "2.1"
-current_phase_name: Email infrastructure and account email workflows
-status: Phase 2.1 verified; awaiting transition confirmation
-stopped_at: Nine UAT checks and canonical verification passed; ready to transition to Phase 3
-last_updated: "2026-10-12T12:09:21.425Z"
-last_activity: 2026-10-09
-last_activity_desc: Phase 2 complete, transitioned to Phase 3
-state_head: 7f53b574d0472a5b17ef86a4887625ebf6ae92c4
+current_phase: 3
+current_phase_name: Mentor onboarding and consent
+status: planning
+stopped_at: Phase 2.1 complete, ready to plan Phase 3
+last_updated: "2026-10-19T11:05:42.516Z"
+last_activity: 2026-10-19
+last_activity_desc: Phase 2.1 complete, transitioned to Phase 3
+state_head: 25fd70c51935c97f06f886fee545cafb9d6a5051
 progress:
   total_phases: 7
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 11
-  completed_plans: 10
+  completed_plans: 11
+  percent: 43
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-09)
+See: .planning/PROJECT.md (updated 2026-10-19)
 
 **Core value:** Students and startups can find a trusted mentor and reach them through an accepted mentorship request.
-**Current focus:** Phase 2.1 — Email infrastructure and account email workflows
+**Current focus:** Phase 3 — Mentor onboarding and consent
 
 ## Current Position
 
-Phase: 2.1 (Email infrastructure and account email workflows) — READY TO EXECUTE
-Plan: 4 of 4
-Status: Phase 2.1 verified; awaiting transition confirmation
-Last activity: 2026-10-09 — Phase 2 complete, transitioned to Phase 3
+Phase: 3 — Mentor onboarding and consent
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-10-19 — Phase 2.1 complete, transitioned to Phase 3
 
-Progress: [███░░░░░░░] 33%
+Progress: [████░░░░░░] 43% (3 of 7 phases complete)
 
 ## Performance Metrics
 
-- Total plans completed: 7 (Phases 1 and 2 complete)
+- Total plans completed: 11 (Phases 1, 2 and 2.1 complete)
 - Average duration: Not available
 - Total execution time: 0 hours
 - Last 5 plans: None
@@ -57,26 +58,26 @@ Progress: [███░░░░░░░] 33%
 Full decisions in PROJECT.md.
 
 - Primary PDF v1.1 defines product scope; public TROPHY website defines UI reference.
-- User confirmed reports remain Must; 2026-10-09 supersedes email/timer priorities: all live email and both mentorship request timers deferred, platform approval/request notifications required.
+- Reports remain Must. The 2026-10-12 restoration supersedes the earlier email/timer deferral; mentor/request email and 7/14-day request timers remain required in their owning phases.
 - Keyword search is Must; other source Should items remain conditional.
-- Six-phase roadmap tracks 62 IDs: 61 active requirements (55 Must, 6 Should), REQ-07 deferred. Foundation and accounts/requester profiles implemented; mentor onboarding and mentorship requests remain later phase work.
+- The roadmap tracks 67 active requirements (61 Must, 6 Should), including EMAIL-01–05 and restored REQ-07. Foundation, accounts/requester profiles and account email are complete; mentor onboarding and mentorship requests remain later phase work.
 - Confirmed Laravel stack is not ADR-locked; later workflow choices follow current scope contracts.
 - [Phase 01]: Laravel 13, Filament 5, Livewire 4, Tailwind 4 and PostgreSQL confirmed; PHP 8.4 and Node 22 used for verified setup.
 - [Phase 2.1]: 2026-10-12 restores original email scope and 7-day reminder/14-day request expiry; Phase 2.1 context supersedes older deferrals. Mailgun sandbox first; fresh launch; profile editing before verification; emailed recovery 60 minutes with admin fallback.
 
 ### Pending Todos
 
-Discuss and plan Phase 3 mentor onboarding, approval and consent under the confirmed no-live-email scope.
+Discuss and plan Phase 3 mentor onboarding, approval and consent, including emailed invitation/activation/decisions and administrator notifications under the restored scope.
 
 ### Blockers/Concerns
 
 - Phase 2 complete: 54 tests/378 assertions, full browser journeys at 390/768/1280, all nine authored threats closed, four plans committed. Real support email, approved privacy terms and production log redaction remain launch operator inputs.
 
 No unresolved source conflicts. Development questions: versions/providers, refined schema, message retention, report definitions, performance baseline, localization and rendered UI reference. Resolve within phase planning; no need to repeat ingestion approval.
-- Phase 1 verified and complete: 20 tests/94 assertions, platform/build/browser checks, two fresh local SMTP captures; all four planned foundation threats closed. Live EU provider/DNS/inbox proof remains explicitly deferred and never verified.
+- Phase 1 verified and complete: 20 tests/94 assertions, platform/build/browser checks, two fresh local SMTP captures; all four planned foundation threats closed. Phase 2.1 adds authorized US sandbox inbox proof; production EU/domain/DNS evidence remains Phase 6 work.
 - Validation note: FOUND-02 model-document content was reviewed procedurally; nyquist_compliant remains false for the lack of automated content coverage. No implementation test gap or blocking threat remains.
-- Registration/login without emailed confirmation and admin-assisted recovery: Phase 2. Manual 14-day mentor links/approval notifications: Phase 3. Accepted-only current email/optional phone cards and private request notifications: Phase 4. Details: docs/communication-scope.md.
-- Phase 2.1 verified: both authorized sandbox inbox receipts and link redemptions passed; 9/9 UAT checks passed, 72 tests/550 assertions passed, and 10 planned threats closed. Transition to Phase 3 awaits the configured confirmation gate. Production sender/DNS/EU evidence remains Phase 6 work.
+- Phase 2.1 supplies emailed account verification and normal 60-minute recovery with an audited 48-hour administrator fallback. Phase 3 owns emailed 14-day mentor invitation/activation and approval notifications. Phase 4 owns request/decision/contact email and 7/14-day timers. Details: docs/communication-scope.md.
+- Phase 2.1 verified: both authorized sandbox inbox receipts and link redemptions passed; 9/9 UAT checks passed, 72 tests/550 assertions passed, and 10 planned threats closed. User confirmed advancement via $gsd-progress --next; Phase 3 is ready for discussion. Production sender/DNS/EU evidence remains Phase 6 work.
 
 ### Quick Tasks Completed
 
@@ -90,13 +91,13 @@ No unresolved source conflicts. Development questions: versions/providers, refin
 
 ## Deferred Items
 
-All live transactional email and 7-day mentorship reminders/14-day request expiry are deferred by user 2026-10-09. Pending requests remain until acted upon. Invitation/activation link validity remains 14 days. Neither email nor request timers is an automatic launch gate; restoration requires a new scope decision.
+The 2026-10-12 restoration supersedes the 2026-10-09 email/timer deferral. Account email is complete in Phase 2.1; mentor email belongs to Phase 3 and request/contact email with 7-day reminders/14-day expiry belongs to Phase 4. Production verified sender/domain/DNS and EU-processing proof remain Phase 6 launch obligations.
 
 PDF Could extras: bookmarks, chart dashboard and simple overlap-based mentor suggestions; outside MVP commitment.
 
 ## Session Continuity
 
-Last session: 2026-10-12T12:09:21.373Z
-Stopped at: Phase 2.1 verification passed; waiting for phase transition confirmation
-Resume file: .planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-VERIFICATION.md
-Next action: Confirm transition to Phase 3, then run $gsd-discuss-phase 3
+Last session: 2026-10-19T11:06:55.637728Z
+Stopped at: Phase 2.1 complete, ready to plan Phase 3
+Resume file: None
+Next action: $gsd-discuss-phase 3

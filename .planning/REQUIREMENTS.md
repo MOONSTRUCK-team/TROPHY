@@ -2,7 +2,7 @@
 
 ## Scope restoration — 2026-10-12
 
-The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Newly restored behavior is pending implementation, not verified or complete. During Phase 2.1 planning, reconcile detailed requirement descriptions/ownership, roadmap goals/dependencies and operational instructions with this restoration; do not implement older no-email criteria.
+The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Account verification/recovery and authorized Mailgun sandbox receipt/redemption are verified in completed Phase 2.1. Mentor/request email and timers remain future phase work; production sender/DNS/EU evidence remains Phase 6. Follow the restored scope rather than older no-email criteria.
 
 **Defined:** 2026-10-06
 **Core Value:** Students and startups can find a trusted mentor and reach them through an accepted mentorship request.
@@ -24,11 +24,11 @@ User-confirmed restoration on 2026-10-12 supersedes the 2026-10-09 live-email/ti
 
 ### Restored email infrastructure and account workflows — Phase 2.1
 
-- [ ] **EMAIL-01** (Must): Persist transactional email on the database queue with configurable SMTP/TLS; local capture integration remains available; preserve account commits and report queued/submitted/failed attempts honestly.
-- [ ] **EMAIL-02** (Must): Confirm unique account email by signed emailed link and support resend; allow login/profile editing before verification, require verification for requests and mentor review submission, and invalidate stale verification after login-email correction.
-- [ ] **EMAIL-03** (Must): Offer self-service emailed password recovery with 60-minute single-use links, replacement invalidation and full session/credential revocation; retain identity-checked audited manual recovery with its separate 48-hour policy.
-- [ ] **EMAIL-04** (Must): Show private verification delivery status and safe retry on terminal failure; anonymous recovery responses/status do not reveal account existence; queued obsolete credentials must not be sent and sensitive payloads must not leak.
-- [ ] **EMAIL-05** (Must): Document and verify real Mailgun sandbox registration/verification and recovery delivery with authorized recipients and inbox/link evidence. Keep provider switch configurable; record production verified-domain/DNS/EU-processing requirements separately.
+- [x] **EMAIL-01** (Must): Persist transactional email on the database queue with configurable SMTP/TLS; local capture integration remains available; preserve account commits and report queued/submitted/failed attempts honestly.
+- [x] **EMAIL-02** (Must): Confirm unique account email by signed emailed link and support resend; allow login/profile editing before verification, require verification for requests and mentor review submission, and invalidate stale verification after login-email correction.
+- [x] **EMAIL-03** (Must): Offer self-service emailed password recovery with 60-minute single-use links, replacement invalidation and full session/credential revocation; retain identity-checked audited manual recovery with its separate 48-hour policy.
+- [x] **EMAIL-04** (Must): Show private verification delivery status and safe retry on terminal failure; anonymous recovery responses/status do not reveal account existence; queued obsolete credentials must not be sent and sensitive payloads must not leak.
+- [x] **EMAIL-05** (Must): Document and verify real Mailgun sandbox registration/verification and recovery delivery with authorized recipients and inbox/link evidence. Keep provider switch configurable; record production verified-domain/DNS/EU-processing requirements separately.
 
 ### Accounts
 
@@ -145,11 +145,11 @@ Each planned requirement has one owning phase. Cross-cutting privacy and credent
 | FOUND-02 | Phase 1 | Must | Complete |
 | FOUND-03 | Phase 1 | Must | Complete |
 | FOUND-04 | Phase 1 | Must, revised | Complete (local scope; live deferred) |
-| EMAIL-01 | Phase 2.1 | Must | Pending |
-| EMAIL-02 | Phase 2.1 | Must | Pending |
-| EMAIL-03 | Phase 2.1 | Must | Pending |
-| EMAIL-04 | Phase 2.1 | Must | Pending |
-| EMAIL-05 | Phase 2.1 | Must | Pending |
+| EMAIL-01 | Phase 2.1 | Must | Complete |
+| EMAIL-02 | Phase 2.1 | Must | Complete |
+| EMAIL-03 | Phase 2.1 | Must | Complete |
+| EMAIL-04 | Phase 2.1 | Must | Complete |
+| EMAIL-05 | Phase 2.1 | Must | Complete |
 | AUTH-01 | Phase 2 | Must | Complete |
 | AUTH-02 | Phase 2 | Must | Complete |
 | AUTH-03 | Phase 2 | Must | Complete |

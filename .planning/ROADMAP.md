@@ -6,13 +6,13 @@ Build a curated public mentor/opportunity directory with secure individual accou
 
 ## Milestones
 
-- v1.0 MVP — Phases 1–6; Phases 1 and 2 complete under revised scope; Phase 2.1 is next. Product document v1.1 is the source revision, not the application's release number.
+- v1.0 MVP — Phases 1–6; Phases 1, 2 and inserted Phase 2.1 complete; Phase 3 is next. Product document v1.1 is the source revision, not the application's release number.
 
 ## Phases
 
 - [x] **Phase 1: Foundation and UI direction** — Users can enter a TROPHY-branded public application, and the approved account/content workflows have a maintainable technical foundation. (completed 2026-10-09)
 - [x] **Phase 2: Accounts and requester profiles** — Students and startup representatives can securely access individual accounts and complete the profiles needed for mentorship. (completed 2026-10-09)
-- [ ] **Phase 02.1: Email infrastructure and account email workflows** — Restore queued SMTP, verification and emailed recovery using Mailgun sandbox initially.
+- [x] **Phase 02.1: Email infrastructure and account email workflows** — Restore queued SMTP, verification and emailed recovery using Mailgun sandbox initially. (completed 2026-10-19)
 - [ ] **Phase 3: Mentor onboarding and consent** — Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent.
 - [ ] **Phase 4: Mentor discovery and mentorship requests** — Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and private contact-card workflow.
 - [ ] **Phase 5: Opportunities and administration** — Visitors discover published opportunities while administrators maintain content, users and filter categories.
@@ -81,14 +81,13 @@ Build a curated public mentor/opportunity directory with secure individual accou
 4. A real worker delivers verification and recovery mail through the user's Mailgun sandbox to authorized recipients, with inbox receipt and successful link consumption recorded. Sandbox is not production sender/EU-processing evidence.
 5. Future mentor/request emails and 7-day reminders/14-day expiry are restored in Phase 3/4 contracts; production verified domain, sender authentication and EU-processing evidence remain launch requirements.
 
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 **Canonical refs:** .planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md; .planning/intel/sources/product-summary-v1.1.txt; docs/communication-scope.md
 
 Plans:
 **Wave 1**
 - [x] 02.1-01-PLAN.md
-- [ ] TBD
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [x] 02.1-02-PLAN.md
@@ -97,7 +96,7 @@ Plans:
 - [x] 02.1-03-PLAN.md
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 02.1-04-PLAN.md
+- [x] 02.1-04-PLAN.md
 
 ### Phase 3: Mentor onboarding and consent
 
@@ -179,9 +178,10 @@ Execution order: Phase 1 → 2 → 2.1 → 3 → 4 → 5 → 6.
 |-------|----------------|--------|-----------|
 | 1. Foundation and UI direction | 3/3 | Complete    | 2026-10-09 |
 | 2. Accounts and requester profiles | 4/4 | Complete    | 2026-10-09 |
+| 2.1. Email infrastructure and account email workflows | 4/4 | Complete | 2026-10-19 |
 | 3. Mentor onboarding and consent | 0/TBD | Not started | - |
 | 4. Mentor discovery and mentorship requests | 0/TBD | Not started | - |
 | 5. Opportunities and administration | 0/TBD | Not started | - |
 | 6. Operational reporting and launch | 0/TBD | Not started | - |
 
-**Coverage:** All 62 tracked IDs map to exactly one phase; 61 active (55 Must, 6 Should), 1 deferred (REQ-07); 0 unmapped, 0 duplicated. FOUND-01–04 are verified under revised scope; Phase 1 is complete. Quick tasks are tracked in STATE.md, not as roadmap phases.
+**Coverage:** All 67 active requirement IDs (61 Must, 6 Should), including EMAIL-01–05 and restored REQ-07, map to their owning phases in REQUIREMENTS.md. Phases 1, 2 and 2.1 are complete; Phase 3 is next. Quick tasks are tracked in STATE.md, not as roadmap phases.

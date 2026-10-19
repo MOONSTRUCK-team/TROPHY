@@ -2,7 +2,7 @@
 
 ## Scope restoration — 2026-10-12
 
-The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Newly restored behavior is pending implementation, not verified or complete. During Phase 2.1 planning, reconcile detailed requirement descriptions/ownership, roadmap goals/dependencies and operational instructions with this restoration; do not implement older no-email criteria.
+The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Account verification/recovery and authorized Mailgun sandbox receipt/redemption are verified in completed Phase 2.1. Mentor/request email and timers remain future phase work; production sender/DNS/EU evidence remains Phase 6. Follow the restored scope rather than older no-email criteria.
 
 ## What This Is
 
@@ -23,6 +23,9 @@ Students and startups can find a trusted mentor and reach them through an accept
 
 ### Validated
 
+- ✓ Secure individual accounts and editable requester profiles — Phase 2; account verification, configurable queued SMTP and self-service 60-minute recovery with audited 48-hour fallback — Phase 2.1.
+- ✓ Authorized Mailgun US sandbox verification/recovery inbox receipts and credential redemption — Phase 2.1; production sender/domain/DNS/EU evidence remains Phase 6.
+
 - ✓ TROPHY public homepage/shared navigation with English sample mentor/opportunity sections and honest production empty states — Phase 1.
 - ✓ Initial role/entity/state/relationship and public/account journey contracts — Phase 1; later domain implementation remains active.
 - ✓ Runnable locked Laravel/Filament/Livewire/Tailwind/PostgreSQL foundation — Phase 1.
@@ -33,14 +36,14 @@ Phase 1 goal verification passed on 2026-10-09: 20 tests/94 assertions, build/pl
 ### Active
 
 - [ ] Actual published mentor/opportunity directory workflows using the validated TROPHY homepage/shared shell.
-- [ ] Secure email/password accounts and role-specific student/startup/mentor profiles.
+- [ ] Mentor profile completion and onboarding; student/startup profiles and account access are validated in Phases 2/2.1.
 - [ ] Self-registration, invitation and administrator-created mentor onboarding; external vetting recorded by admins and public consent enforced.
 - [ ] Mentorship requests with mentor accept/decline, cancellation and accepted-only private contact cards. Restore 7-day unanswered-request reminders and 14-day automatic expiry in Phase 4.
-- [ ] Transactional email confirmation/recovery, mentor onboarding/decision and request/contact notifications, with private platform status retained and audited admin recovery fallback.
+- [ ] Mentor onboarding/decision and request/contact notifications, retaining private platform status. Account confirmation/recovery and audited admin fallback are validated in Phase 2.1.
 - [ ] Opportunities, user moderation, filter taxonomies and required operational reports with date filters/CSV.
 - [ ] Responsive and accessible user journeys, performance/privacy verification and documented production handover.
 
-Atomic requirements and priorities: REQUIREMENTS.md (61 active Must and 6 planned conditional Should IDs). The 2026-10-12 restoration supersedes the 2026-10-09 email/timer deferral; Phase 2.1 adds account email, Phase 3 mentor mail and Phase 4 request mail/timers. Historical completed requirements remain evidence of their earlier scope. See docs/communication-scope.md.
+Atomic requirements and priorities: REQUIREMENTS.md (61 active Must and 6 planned conditional Should IDs; 67 total). The 2026-10-12 restoration supersedes the 2026-10-09 email/timer deferral; Phase 2.1 adds account email, Phase 3 mentor mail and Phase 4 request mail/timers. Historical completed requirements remain evidence of their earlier scope. See docs/communication-scope.md.
 
 ### Out of Scope
 
@@ -52,7 +55,7 @@ Primary source: TROPHY_Networking_Platform_Product_Summary_v1.1.pdf, v1.1, 21 Se
 
 User-designated UI reference: https://trophy.fon.bg.ac.rs/. Page content and HTML/CSS establish magenta/slate brand declarations and public listing/detail patterns; rendered appearance still needs verification during UI design. Website project KPIs and WordPress plugins do not extend application scope. See intel/sources/ui-reference.md for exact evidence and unavailable routes.
 
-Accounts belong to individuals; startup details are attached to the representative's account. Vetting takes place outside the platform. No shared startup account or in-platform mentor evaluation is required. Phase 1 now includes the runnable Laravel application, homepage, model/wireframes and tested local queue/scheduler/SMTP capture. Accounts, onboarding and request/contact workflows remain future phase work.
+Accounts belong to individuals; startup details are attached to the representative's account. Vetting takes place outside the platform. No shared startup account or in-platform mentor evaluation is required. Phase 1 now includes the runnable Laravel application, homepage, model/wireframes and tested local queue/scheduler/SMTP capture. Accounts/requester profiles and account email are now validated in Phases 2/2.1. Mentor onboarding and request/contact workflows remain future phase work.
 
 ## Constraints
 
@@ -84,4 +87,4 @@ No accepted ADRs were supplied; none of the proposed technical choices are ADR-l
 
 Resolve during appropriate phase planning: exact framework versions/providers, refined fields/indexes, request-message retention, active-user/report date definitions, performance baseline, languages/localization and rendered reference design details. Do not infer an extra role, feature or numerical target from missing information.
 
-*Last updated: 2026-10-12 for Phase 2.1 email scope restoration.*
+*Last updated: 2026-10-19 after Phase 2.1 completion; Phase 3 is next.*
