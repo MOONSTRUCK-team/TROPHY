@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RecoveryController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MentorProfileController;
 use App\Http\Controllers\RequesterProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,7 +32,9 @@ Route::middleware(['auth', 'account.active', 'credentials.current', 'account.pri
     Route::get('/account', [AccountController::class, 'index'])->name('account');
     Route::get('/account/profile', [RequesterProfileController::class, 'show'])->name('account.profile');
     Route::put('/account/profile', [RequesterProfileController::class, 'save'])->name('account.profile.save');
-    Route::get('/account/mentor-welcome', [AccountController::class, 'mentor'])->name('account.mentor');
+    Route::get('/account/mentor-profile', [MentorProfileController::class, 'show'])->name('account.mentor');
+    Route::put('/account/mentor-profile', [MentorProfileController::class, 'save'])->name('account.mentor.save');
+    Route::redirect('/account/mentor-welcome', '/account/mentor-profile');
 });
 
 Route::middleware('account.private')->group(function () {

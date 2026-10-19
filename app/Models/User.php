@@ -41,6 +41,11 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return $this->hasOne(StartupProfile::class);
     }
 
+    public function mentorProfile()
+    {
+        return $this->hasOne(MentorProfile::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === AccountStatus::Active;

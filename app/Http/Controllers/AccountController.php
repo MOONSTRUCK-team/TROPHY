@@ -21,11 +21,4 @@ class AccountController extends Controller
 
         return view('account.profile');
     }
-
-    public function mentor(Request $request)
-    {
-        abort_unless($request->user()->role === UserRole::Mentor, 403);
-
-        return view('account.mentor-welcome');
-    }
 }

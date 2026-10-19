@@ -25,6 +25,8 @@ class RegisterAccount
                     $user->studentProfile()->create(['contact_email' => $user->email]);
                 } elseif ($user->role === UserRole::Startup) {
                     $user->startupProfile()->create(['contact_email' => $user->email]);
+                } elseif ($user->role === UserRole::Mentor) {
+                    $user->mentorProfile()->create(['contact_email' => $user->email]);
                 }
 
                 return $user;
