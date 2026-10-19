@@ -22,29 +22,55 @@ class SaveMentorProfile
             $user = User::whereKey($actor->id)->lockForUpdate()->firstOrFail();
             abort_unless($user->isActive() && $user->role === UserRole::Mentor && $credentialVersion === $user->credential_version, 403);
             $profile = $user->mentorProfile()->lockForUpdate()->firstOrFail();
-            $validated = Validator::make($this->completeness->normalize($data), $this->completeness->rules())->validate();
+            $normalized = $this->completeness->normalize($data);
+            $validator = Validator::make($normalized, $this->completeness->rules() + ['content_version' => ['sometimes', 'integer', 'min:1']]);
+            $errors = $validator->errors()->messages();
+            foreach (['content_version', 'consent_version'] as $version) {
+                if (array_key_exists($version, $normalized) && ! isset($errors[$version])
+                    && (int) $normalized[$version] !== $profile->$version) {
+                    throw ValidationException::withMessages(['profile' => 'Your profile changed since this page opened. Reload your profile before saving again. Your changes were not saved.']);
+                }
+            }
+            if ($profile->approval_status === MentorApprovalStatus::Approved) {
+                $candidate = array_replace($profile->getAttributes(), array_intersect_key($normalized, array_flip($profile->getFillable())));
+                $errors = array_replace($errors, Validator::make($candidate, $this->completeness->rules(true))->errors()->messages());
+            }
             $membershipChanged = false;
+            $memberships = [];
             foreach (MentorProfileCompleteness::TAXONOMIES as $field => $relation) {
-                if (! array_key_exists($field, $validated)) {
+                // Invalid supplied membership cannot be used even as a candidate query.
+                if (array_filter(array_keys($errors), fn ($key) => $key === $field || str_starts_with($key, $field.'.'))) {
                     continue;
                 }
-                $ids = array_values(array_unique(array_map('intval', $validated[$field])));
-                sort($ids);
                 $existing = $profile->$relation()->pluck($field.'.id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+                $ids = array_key_exists($field, $normalized)
+                    ? array_values(array_unique(array_map('intval', $normalized[$field]))) : $existing;
+                sort($ids);
                 // Shared row locks keep active-ID validation valid through the pivot write.
                 $choices = DB::table($field)->whereIn('id', $ids)->orderBy('id')->sharedLock()->get()->keyBy('id');
                 foreach ($ids as $index => $id) {
                     if (! isset($choices[$id]) || (! $choices[$id]->active && ! in_array($id, $existing, true))) {
-                        throw ValidationException::withMessages([$field.'.'.$index => 'Choose an active category. Unavailable saved choices may be removed.']);
+                        $errors[$field.'.'.$index] = ['Choose an active category. Unavailable saved choices may be removed.'];
                     }
                 }
-                $membershipChanged = $membershipChanged || $ids !== $existing;
-                $profile->$relation()->sync($ids);
+                if ($profile->approval_status === MentorApprovalStatus::Approved && ! $choices->contains(fn ($choice) => $choice->active)) {
+                    $errors[$field] = ['Select at least one active '.$this->completeness->fields()[$field][0].' category.'];
+                }
+                if (array_key_exists($field, $normalized)) {
+                    $membershipChanged = $membershipChanged || $ids !== $existing;
+                    $memberships[$relation] = $ids;
+                }
+            }
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+            $validated = $validator->validated();
+            foreach (array_keys(MentorProfileCompleteness::TAXONOMIES) as $field) {
                 unset($validated[$field]);
             }
             $consent = $validated['public_display_consent'] ?? false;
             $consentVersion = (int) ($validated['consent_version'] ?? $profile->consent_version);
-            unset($validated['public_display_consent'], $validated['consent_version']);
+            unset($validated['public_display_consent'], $validated['consent_version'], $validated['content_version']);
             $profile->fill($validated);
             // Save records an explicit initial grant only. Withdrawal/restoration has its own command.
             if ($consent && $profile->public_consent_at === null && $profile->consent_withdrawn_at === null) {
@@ -54,6 +80,9 @@ class SaveMentorProfile
                 $profile->public_consent_at = now();
                 $profile->consent_text_version = MentorProfileCompleteness::CONSENT_TEXT_VERSION;
                 $profile->consent_version++;
+            }
+            foreach ($memberships as $relation => $ids) {
+                $profile->$relation()->sync($ids);
             }
             if ($profile->isDirty() || $membershipChanged) {
                 $profile->content_version++;

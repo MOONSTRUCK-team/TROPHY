@@ -344,7 +344,11 @@ class MentorProfileTest extends TestCase
             'public_consent_at' => now()->toDateTimeString(), 'hidden_at' => now()->toDateTimeString()];
         $this->actingAs($owner)->withSession(['credential_version' => 1])
             ->get(route('account.mentor', ['user_id' => $other->id]))->assertOk()->assertDontSee('Private other mentor');
-        $this->put(route('account.mentor.save'), $forged)->assertRedirect();
+        $this->put(route('account.mentor.save'), $forged)->assertSessionHasErrors('profile');
+        $this->assertSame(1, $owner->mentorProfile()->firstOrFail()->content_version);
+        $this->assertNull($owner->mentorProfile()->firstOrFail()->full_name);
+        $forged['content_version'] = 1;
+        $this->put(route('account.mentor.save'), $forged)->assertRedirect()->assertSessionHasNoErrors();
         $profile = $owner->mentorProfile()->firstOrFail();
         $this->assertSame($owner->id, $profile->user_id);
         $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status);

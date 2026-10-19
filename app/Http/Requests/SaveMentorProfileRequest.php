@@ -20,7 +20,7 @@ class SaveMentorProfileRequest extends FormRequest
 
     public function rules(): array
     {
-        return app(MentorProfileCompleteness::class)->rules();
+        return app(MentorProfileCompleteness::class)->rules() + ['content_version' => ['sometimes', 'integer', 'min:1']];
     }
 
     public function attributes(): array

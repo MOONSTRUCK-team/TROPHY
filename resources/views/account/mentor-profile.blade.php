@@ -3,6 +3,9 @@
         <p class="eyebrow">YOUR MENTOR ACCOUNT</p>
         <h1>Mentor profile</h1>
         <x-form-feedback />
+        @if($errors->any() && $profile->approval_status === \App\Enums\MentorApprovalStatus::Approved && !$errors->has('consent') && !$errors->has('profile'))
+            <p role="alert">Your changes were not saved. Complete the following fields to update an approved profile. Your previously saved profile is unchanged. You can still withdraw public-display consent below.</p>
+        @endif
         <div class="completion-notice" role="status">
             <strong>Your profile is {{ $missing ? 'incomplete' : 'complete' }}.</strong>
             <p>{{ $isPublic ? 'Your profile is eligible for public display.' : 'Your profile is private.' }} Review status: {{ str_replace('_', ' ', $profile->approval_status->value) }}.</p>
@@ -21,6 +24,8 @@
         <form method="POST" action="{{ route('account.mentor.save') }}" class="account-form">
             @csrf
             @method('PUT')
+            <input type="hidden" name="content_version" value="{{ $profile->content_version }}">
+            <input type="hidden" name="consent_version" value="{{ $profile->consent_version }}">
             @foreach(['Professional details' => ['full_name', 'organization', 'job_title', 'biography'], 'Expertise and support' => ['expertise_areas', 'industry_domains', 'support_types'], 'Private contact details' => ['contact_email', 'contact_phone', 'availability']] as $heading => $keys)
                 <h2>{{ $heading }}</h2>
                 @if($heading === 'Private contact details')
@@ -63,7 +68,6 @@
             <h2>Public-display consent</h2>
             <p>Your name, organization, job title, biography, expertise, industry/domain, support offered and availability may be displayed publicly. Your contact email and phone remain private. You can withdraw this consent at any time.</p>
             @if(!$profile->public_consent_at && !$profile->consent_withdrawn_at)
-                <input type="hidden" name="consent_version" value="{{ $profile->consent_version }}">
                 <label class="checkbox-row" for="public_display_consent">
                     <input id="public_display_consent" type="checkbox" name="public_display_consent" value="1" @checked(old('public_display_consent')) @if($errors->has('public_display_consent')) aria-invalid="true" aria-describedby="public_display_consent-error" @endif>
                     <span>I agree to public display of my mentor profile.</span>

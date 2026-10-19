@@ -52,7 +52,7 @@ class MentorPublicationTest extends TestCase
             'approved_by' => $admin->id, 'authorizing_admin_id' => $admin->id,
             'internal_notes' => 'PRIVATE ADMIN NOTE', 'review_message' => 'PRIVATE REVIEW MESSAGE'])->save();
 
-        return [$user, $profile];
+        return [$user, $profile->refresh()];
     }
 
     public function test_consent_withdraw_control_is_separate_from_profile_validation(): void
@@ -244,7 +244,10 @@ class MentorPublicationTest extends TestCase
         $this->actingAs($user)->withSession(['credential_version' => 1])
             ->from(route('account.mentor'))->put(route('account.mentor.save'), ['biography' => ''])
             ->assertSessionHasErrors('biography');
-        $this->get(route('account.mentor'))->assertSee('Your changes were not saved.')
+        // Carry the browser's session cookie across the redirect. With JSON sessions,
+        // an artificial new session ID cannot rehydrate the flashed error bag.
+        $this->withCookie(config('session.cookie'), session()->getId())
+            ->get(route('account.mentor'))->assertSee('Your changes were not saved.')
             ->assertSee('Your previously saved profile is unchanged.')
             ->assertSee('Withdraw public-display consent');
         $this->put(route('account.mentor.consent'), ['consent' => false])->assertSessionHasNoErrors();
@@ -302,6 +305,7 @@ class MentorPublicationTest extends TestCase
         foreach ([['approval_status' => 'pending'], ['approval_status' => 'rejected'], ['hidden_at' => now()]] as $state) {
             [$user, $profile] = $this->approved();
             $profile->forceFill($state)->save();
+            $profile->refresh();
             $before = $profile->getAttributes();
             $updated = app(SaveMentorProfile::class)->execute($user, ['biography' => 'Valid update',
                 'hidden_at' => null, 'approval_status' => 'approved'], 1);

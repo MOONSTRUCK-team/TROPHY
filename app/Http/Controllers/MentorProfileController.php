@@ -40,9 +40,11 @@ class MentorProfileController extends Controller
     {
         $profile = $save->execute($request->user(), $request->validated(), $request->session()->get('credential_version'));
 
-        $message = $profile->approval_status === MentorApprovalStatus::Pending
-            ? 'Pending review — your profile is private. You can keep editing; administrators review your latest saved profile.'
-            : 'Your progress is saved. Your profile remains private.';
+        $message = match ($profile->approval_status) {
+            MentorApprovalStatus::Approved => 'Your profile is saved. Your approval remains valid.',
+            MentorApprovalStatus::Pending => 'Pending review — your profile is private. You can keep editing; administrators review your latest saved profile.',
+            default => 'Your progress is saved. Your profile remains private.',
+        };
 
         return redirect()->route('account.mentor')->with('status', $message);
     }
