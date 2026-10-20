@@ -11,6 +11,7 @@ use App\Models\AdminActionLog;
 use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\User;
+use App\Services\Accounts\ChangeLoginEmail;
 use App\Services\Mentors\ManageMentorInvitation;
 use App\Services\Mentors\MentorMailDelivery;
 use App\Services\Mentors\MentorPublication;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -208,6 +210,58 @@ class MentorInvitationTest extends TestCase
         }
 
         return $data;
+    }
+
+    public function test_consumed_invitation_authorization_survives_verified_login_email_correction(): void
+    {
+        $invitation = $this->issue('original.invitation@example.test');
+        $token = $this->queuedJob()->invitationToken;
+        $creatorId = $invitation->authorizing_admin_id;
+        Auth::logout();
+        $this->post('/mentor-invitations/'.$invitation->id, $this->acceptanceData($token))->assertRedirect(route('account.mentor'));
+        $mentor = User::where('email', $invitation->email)->sole();
+        $this->administrator();
+        app(ChangeLoginEmail::class)->execute($mentor, 'corrected.invitation@example.test', true, 'Identity checked correction');
+        $mentor->refresh();
+        Auth::logout();
+        $this->post('/login', ['email' => $mentor->email, 'password' => 'New-mentor-password-123'])->assertRedirect(route('account'));
+        $this->put(route('account.mentor.save'), $this->completeInvitationData() + ['public_display_consent' => true])->assertSessionHasNoErrors();
+        $profile = $mentor->mentorProfile()->sole();
+        $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status);
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+        $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $mentor->id, 'hash' => sha1($mentor->email)]))
+            ->assertRedirect(route('verification.notice'));
+        $this->put(route('account.mentor.save'), [])->assertSessionHasNoErrors();
+        $this->assertSame(MentorApprovalStatus::Approved, $profile->fresh()->approval_status);
+        $this->assertSame($creatorId, $profile->fresh()->approved_by);
+        $this->assertTrue(app(MentorPublication::class)->isPublic($profile));
+        $this->assertSame('original.invitation@example.test', $invitation->fresh()->email);
+        $approval = AdminActionLog::where('action', 'mentor_invitation_approved')->sole();
+        $this->assertSame($creatorId, $approval->actor_id);
+        $this->assertSame($mentor->id, $approval->performed_by);
+        $this->assertSame($invitation->id, $approval->invitation_id);
+        $this->assertSame(AdminActionLog::where('action', 'mentor_invitation_issued')->sole()->id, $approval->issuance_id);
+    }
+
+    public function test_wrong_account_signout_preserves_invitation_proof_through_actual_recipient_login_and_acceptance(): void
+    {
+        $mentor = app(RegisterAccount::class)->execute(['role' => 'mentor', 'email' => 'continuation.mentor@example.test', 'password' => 'Existing-password-123']);
+        $invitation = $this->issue($mentor->email);
+        $token = $this->queuedJob()->invitationToken;
+        $wrong = User::factory()->create();
+        $this->actingAs($wrong)->withSession(['credential_version' => $wrong->credential_version]);
+        $landing = $this->get($this->landingUrl($invitation, $token))->assertOk()->assertSee('Sign out');
+        $this->withCookie(MentorInvitationDestination::COOKIE, $landing->getCookie(MentorInvitationDestination::COOKIE)->getValue());
+        $this->from('/mentor-invitations/'.$invitation->id)->post('/logout')->assertRedirect('/mentor-invitations/'.$invitation->id);
+        $this->assertGuest();
+        $this->assertSame($invitation->id, session(MentorInvitationDestination::SESSION));
+        $this->assertStringNotContainsString($token, serialize(session()->all()));
+        $this->get('/mentor-invitations/'.$invitation->id)->assertOk()->assertSee('Log in to accept invitation');
+        $this->post('/login', ['email' => $mentor->email, 'password' => 'Existing-password-123'])->assertRedirect('/mentor-invitations/'.$invitation->id);
+        $this->get('/mentor-invitations/'.$invitation->id)->assertOk()->assertSee('Accept invitation');
+        $this->post('/mentor-invitations/'.$invitation->id)->assertRedirect(route('account.mentor'));
+        $this->assertNotNull($invitation->fresh()->accepted_at);
+        $this->assertAuthenticatedAs($mentor);
     }
 
     public function test_partial_acceptance_can_finish_after_login_with_original_inviter_and_mentor_performer_once(): void

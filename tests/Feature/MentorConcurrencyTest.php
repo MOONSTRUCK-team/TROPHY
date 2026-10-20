@@ -115,7 +115,7 @@ class MentorConcurrencyTest extends TestCase
                     $worker->stop();
                 }
             }
-            foreach ([$file, $file.'.ready1', $file.'.ready2', $file.'.go'] as $temporary) {
+            foreach ([$file, $file.'.ready1', $file.'.ready2', $file.'.go', $file.'.checked1', $file.'.checked2'] as $temporary) {
                 if (file_exists($temporary)) {
                     unlink($temporary);
                 }
@@ -138,6 +138,73 @@ class MentorConcurrencyTest extends TestCase
         $this->assertSame('pending', $profile->approval_status->value);
 
         return [$profile, $admin];
+    }
+
+    public function test_concurrent_distinct_administrators_create_vs_invite_leave_one_recoverable_onboarding_path(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $second = User::factory()->create(['role' => 'administrator']);
+        $results = $this->race('create-invite', null, '', $admin, ['second_admin_id' => $second->id, 'email' => '  CROSS.PATH@EXAMPLE.TEST  ']);
+        $outcomes = array_column($results, 'outcome');
+        sort($outcomes);
+        $this->assertSame(['denied', 'success'], $outcomes);
+        $denial = collect($results)->sole(fn ($result) => $result['outcome'] === 'denied');
+        $this->assertContains('email', $denial['fields']);
+        $credential = MentorInvitation::where('email', 'cross.path@example.test')->sole();
+        $this->assertNull($credential->cancelled_at);
+        $this->assertNull($credential->accepted_at);
+        $this->assertNull($credential->activated_at);
+        $this->assertDatabaseCount('mentor_mail_attempts', 1);
+        $this->assertDatabaseCount('jobs', 1);
+        $this->assertDatabaseCount('admin_action_logs', 1);
+        $mentor = User::where('email', $credential->email)->first();
+        if ($credential->purpose === 'activation') {
+            $this->assertNotNull($mentor);
+            $this->assertSame('invited', $mentor->status->value);
+            $this->assertSame($mentor->id, $credential->target_user_id);
+            $this->assertDatabaseCount('mentor_profiles', 1);
+        } else {
+            $this->assertSame('invitation', $credential->purpose);
+            $this->assertNull($mentor);
+            $this->assertDatabaseCount('mentor_profiles', 0);
+        }
+    }
+
+    public function test_concurrent_catalog_duplicate_adds_return_name_validation_without_partial_writes(): void
+    {
+        foreach (['expertise_areas', 'industry_domains', 'support_types'] as $catalog) {
+            $admin = User::factory()->create(['role' => 'administrator']);
+            $second = User::factory()->create(['role' => 'administrator']);
+            $results = $this->race('taxonomy-add', null, '', $admin, ['second_admin_id' => $second->id,
+                'catalog' => $catalog, 'name' => 'Concurrent '.$catalog]);
+            $outcomes = array_column($results, 'outcome');
+            sort($outcomes);
+            $this->assertSame(['denied', 'success'], $outcomes);
+            $denial = collect($results)->sole(fn ($result) => $result['outcome'] === 'denied');
+            $this->assertSame(['name'], $denial['fields']);
+            $this->assertSame(1, DB::table($catalog)->where('name', 'Concurrent '.$catalog)->count());
+        }
+    }
+
+    public function test_concurrent_catalog_duplicate_renames_return_name_validation_and_preserve_losing_category(): void
+    {
+        foreach (['expertise_areas', 'industry_domains', 'support_types'] as $catalog) {
+            $admin = User::factory()->create(['role' => 'administrator']);
+            $second = User::factory()->create(['role' => 'administrator']);
+            $firstId = DB::table($catalog)->insertGetId(['name' => 'Original one', 'active' => true]);
+            $secondId = DB::table($catalog)->insertGetId(['name' => 'Original two', 'active' => false]);
+            $results = $this->race('taxonomy-rename', null, '', $admin, ['second_admin_id' => $second->id, 'catalog' => $catalog,
+                'name' => 'Concurrent renamed category', 'first_category_id' => $firstId, 'second_category_id' => $secondId]);
+            $outcomes = array_column($results, 'outcome');
+            sort($outcomes);
+            $this->assertSame(['denied', 'success'], $outcomes);
+            $denial = collect($results)->sole(fn ($result) => $result['outcome'] === 'denied');
+            $this->assertSame(['name'], $denial['fields']);
+            $this->assertSame(1, DB::table($catalog)->where('name', 'Concurrent renamed category')->count());
+            $this->assertSame(1, DB::table($catalog)->whereIn('name', ['Original one', 'Original two'])->count());
+            $this->assertTrue((bool) DB::table($catalog)->where('id', $firstId)->value('active'));
+            $this->assertFalse((bool) DB::table($catalog)->where('id', $secondId)->value('active'));
+        }
     }
 
     private function profileRace(string $mode, MentorProfile $profile, User $admin, array $extra = []): array

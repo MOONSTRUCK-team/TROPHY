@@ -16,6 +16,7 @@ use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\SupportType;
 use App\Models\User;
+use App\Services\Accounts\ChangeLoginEmail;
 use App\Services\Mentors\ActivateMentorAccount;
 use App\Services\Mentors\CreateMentorAccount;
 use App\Services\Mentors\ManageMentorInvitation;
@@ -36,6 +37,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -187,6 +189,57 @@ class MentorActivationTest extends TestCase
             'expertise_areas' => [ExpertiseArea::create(['name' => fake()->unique()->word(), 'active' => true])->id],
             'industry_domains' => [IndustryDomain::create(['name' => fake()->unique()->word(), 'active' => true])->id],
             'support_types' => [SupportType::create(['name' => fake()->unique()->word(), 'active' => true])->id]];
+    }
+
+    public function test_consumed_activation_authorization_survives_verified_login_email_correction(): void
+    {
+        $invitation = $this->createMentor(['email' => 'original.activation@example.test']);
+        $creatorId = $invitation->authorizing_admin_id;
+        $mentor = $this->activate($invitation);
+        $this->administrator();
+        app(ChangeLoginEmail::class)->execute($mentor, 'corrected.activation@example.test', true, 'Identity checked correction');
+        $mentor->refresh();
+        $this->assertFalse($mentor->hasVerifiedEmail());
+        Auth::logout();
+        $this->post('/login', ['email' => $mentor->email, 'password' => 'Activation-password-123'])->assertRedirect(route('account'));
+        $this->put('/account/mentor-profile', $this->completeData() + ['mentor_checked' => true, 'public_display_consent' => true])->assertSessionHasNoErrors();
+        $profile = $mentor->mentorProfile()->sole();
+        $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status);
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+        $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $mentor->id, 'hash' => sha1($mentor->email)]))
+            ->assertRedirect(route('verification.notice'));
+        $this->put('/account/mentor-profile', [])->assertSessionHasNoErrors();
+
+        // The consumed credential still belongs to this user/profile after a supported
+        // email correction. Current RED remains Draft despite current verified consent.
+        $this->assertSame(MentorApprovalStatus::Approved, $profile->fresh()->approval_status);
+        $this->assertSame($creatorId, $profile->fresh()->approved_by);
+        $this->assertTrue(app(MentorPublication::class)->isPublic($profile));
+        $this->assertSame('original.activation@example.test', $invitation->fresh()->email);
+        $approval = AdminActionLog::where('action', 'mentor_activation_approved')->sole();
+        $this->assertSame($creatorId, $approval->actor_id);
+        $this->assertSame($mentor->id, $approval->performed_by);
+        $this->assertSame($invitation->id, $approval->invitation_id);
+        $this->assertSame(AdminActionLog::where('action', 'mentor_activation_issued')->sole()->id, $approval->issuance_id);
+        $this->assertNotNull($invitation->fresh()->activated_at);
+    }
+
+    public function test_wrong_account_signout_preserves_valid_activation_proof_and_guest_can_finish(): void
+    {
+        $invitation = $this->createMentor();
+        $token = $this->queuedJob()->invitationToken;
+        $wrong = User::factory()->create();
+        $this->actingAs($wrong)->withSession(['credential_version' => $wrong->credential_version]);
+        $landing = $this->get($this->landingUrl($invitation, $token))->assertOk()->assertSee('Sign out');
+        $this->withCookie(MentorActivationDestination::COOKIE, $landing->getCookie(MentorActivationDestination::COOKIE)->getValue());
+        $this->from('/mentor-activations/'.$invitation->id)->post('/logout')->assertRedirect('/mentor-activations/'.$invitation->id);
+        $this->assertGuest();
+        $this->assertSame($invitation->id, session(MentorActivationDestination::SESSION));
+        $this->assertStringNotContainsString($token, serialize(session()->all()));
+        $this->get('/mentor-activations/'.$invitation->id)->assertOk()->assertSee('Activate account')->assertDontSee($token);
+        $this->post('/mentor-activations/'.$invitation->id, $this->activationData())->assertRedirect(route('account.mentor'));
+        $this->assertAuthenticatedAs(User::findOrFail($invitation->target_user_id));
+        $this->assertNotNull($invitation->fresh()->activated_at);
     }
 
     public function test_activate_password_confirmation_and_privacy_validation_roll_back_without_leaking_secrets(): void
