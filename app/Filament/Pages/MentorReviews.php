@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\MentorApprovalStatus;
 use App\Models\MentorProfile;
+use App\Services\Mentors\ManageMentorVisibility;
 use App\Services\Mentors\ReviewMentorProfile;
 use Filament\Pages\Page;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +30,11 @@ class MentorReviews extends Page
 
     public string $internalNote = '';
 
+    public string $mentorMessage = '';
+
+    #[Locked]
+    public ?string $confirmingAction = null;
+
     public static function canAccess(): bool
     {
         return auth()->user()?->fresh()?->isAdministrator() ?? false;
@@ -42,16 +48,67 @@ class MentorReviews extends Page
         $this->reviewedProfileId = $snapshot['id'];
         $this->reviewedVersion = $snapshot['content_version'];
         $this->internalNote = '';
+        $this->mentorMessage = '';
+        $this->confirmingAction = null;
         $this->statusMessage = null;
         $this->resetValidation();
     }
 
     public function approve(): void
     {
+        $this->performAction('approve');
+    }
+
+    public function requestChanges(): void
+    {
+        $this->performAction('requestChanges');
+    }
+
+    public function confirmRejection(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->confirmingAction = 'reject';
+    }
+
+    public function reject(): void
+    {
+        abort_unless($this->confirmingAction === 'reject', 422);
+        $this->performAction('reject');
+    }
+
+    public function reopen(): void
+    {
+        $this->performAction('reopen');
+    }
+
+    public function confirmHide(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->confirmingAction = 'hide';
+    }
+
+    public function hide(): void
+    {
+        abort_unless($this->confirmingAction === 'hide', 422);
+        $this->performAction('hide');
+    }
+
+    public function show(): void
+    {
+        $this->performAction('show');
+    }
+
+    public function cancelConfirmation(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->confirmingAction = null;
+    }
+
+    private function performAction(string $action): void
+    {
         abort_unless(static::canAccess(), 403);
         $this->statusMessage = null;
         $this->resetValidation();
-        $this->validate(['internalNote' => ['nullable', 'string', 'max:1000']]);
         if ($this->reviewedProfileId === null || $this->reviewedVersion === null) {
             $this->addError('profile', 'Select a profile and review its current information before deciding.');
 
@@ -59,16 +116,38 @@ class MentorReviews extends Page
         }
         try {
             $profile = MentorProfile::findOrFail($this->reviewedProfileId);
-            app(ReviewMentorProfile::class)->approve(auth()->user(), $profile, $this->reviewedVersion, (int) session('credential_version'), $this->internalNote ?: null);
+            $review = app(ReviewMentorProfile::class);
+            $visibility = app(ManageMentorVisibility::class);
+            $actor = auth()->user();
+            $credentials = (int) session('credential_version');
+            $note = $this->internalNote ?: null;
+            match ($action) {
+                'approve' => $review->approve($actor, $profile, $this->reviewedVersion, $credentials, $note),
+                'requestChanges' => $review->requestChanges($actor, $profile, $this->reviewedVersion, $credentials, $this->mentorMessage, $note),
+                'reject' => $review->reject($actor, $profile, $this->reviewedVersion, $credentials, $this->mentorMessage ?: null, $note),
+                'reopen' => $review->reopen($actor, $profile, $this->reviewedVersion, $credentials, $note),
+                'hide' => $visibility->hide($actor, $profile, $this->reviewedVersion, $credentials, $this->mentorMessage, $note),
+                'show' => $visibility->show($actor, $profile, $this->reviewedVersion, $credentials, $note),
+                default => throw new \InvalidArgumentException('Unsupported review action.'),
+            };
         } catch (ValidationException $e) {
             foreach ($e->errors() as $field => $messages) {
-                $this->addError($field === 'note' ? 'internalNote' : $field, $messages[0]);
+                $this->addError(match ($field) {
+                    'note' => 'internalNote', 'mentor_message' => 'mentorMessage', default => $field,
+                }, $messages[0]);
             }
 
             return;
         }
         $this->reviewProfile($this->reviewedProfileId);
-        $this->statusMessage = 'Approval recorded. The mentor can see the saved decision in their account. Email submission is tracked separately.';
+        $this->statusMessage = match ($action) {
+            'approve' => 'Approval recorded. The mentor can see the saved decision in their account. Email submission is tracked separately.',
+            'requestChanges' => 'Changes requested. The mentor can read your message in their account. Email submission is tracked separately.',
+            'reject' => 'Rejection recorded. An administrator must reopen review before the mentor can resubmit. Email submission is tracked separately.',
+            'reopen' => 'Review reopened. The mentor must select Save profile when eligible to enter review again. This does not approve or publish the profile.',
+            'hide' => 'Profile hidden. The mentor can read your explanation in their account. Saving or changing consent cannot remove this restriction.',
+            'show' => 'Administrator restriction removed. Public display still requires an active verified account, approval, completeness and current public-display consent.',
+        };
     }
 
     protected function getViewData(): array
@@ -78,6 +157,8 @@ class MentorReviews extends Page
         return [
             'pendingProfiles' => MentorProfile::where('approval_status', MentorApprovalStatus::Pending)
                 ->orderBy('submitted_at')->orderBy('id')->get(['id', 'full_name', 'organization', 'approval_status', 'updated_at']),
+            'otherProfiles' => MentorProfile::where('approval_status', '!=', MentorApprovalStatus::Pending->value)
+                ->orderBy('full_name')->orderBy('id')->get(['id', 'full_name', 'organization', 'approval_status', 'updated_at']),
         ];
     }
 }

@@ -7,6 +7,7 @@ use App\Enums\MentorAvailability;
 use App\Enums\UserRole;
 use App\Http\Requests\SaveMentorProfileRequest;
 use App\Http\Requests\SetMentorConsentRequest;
+use App\Models\AdminActionLog;
 use App\Models\MentorMailAttempt;
 use App\Services\Mentors\MentorProfileCompleteness;
 use App\Services\Mentors\MentorPublication;
@@ -34,9 +35,11 @@ class MentorProfileController extends Controller
             'missing' => $completeness->missingFields($profile), 'availabilityOptions' => MentorAvailability::cases(),
             'catalogs' => $catalogs, 'selected' => $selected,
             'isPublic' => $publication->isPublic($profile),
+            'reviewReopened' => $profile->approval_status === MentorApprovalStatus::Draft
+                && AdminActionLog::where('target_user_id', $profile->user_id)->where('action', 'mentor_review_reopened')->exists(),
             'outcomeAttempt' => MentorMailAttempt::where('user_id', $request->user()->id)
                 ->where('mentor_profile_id', $profile->id)->where('review_cycle', $profile->review_cycle)
-                ->where('event_type', 'approval')->latest()->first(),
+                ->whereIn('event_type', ['approval', 'rejection', 'changes_requested'])->latest()->first(),
         ]);
     }
 

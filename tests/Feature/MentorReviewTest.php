@@ -9,9 +9,9 @@ use App\Models\AdminActionLog;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\User;
-use App\Services\Mentors\ReviewMentorProfile;
 use App\Services\Mentors\ManageMentorVisibility;
 use App\Services\Mentors\MentorPublication;
+use App\Services\Mentors\ReviewMentorProfile;
 use App\Services\Mentors\SaveMentorProfile;
 use App\Services\Mentors\SetMentorConsent;
 use Filament\Facades\Filament;
@@ -279,6 +279,92 @@ class MentorReviewTest extends TestCase
         $this->assertDatabaseCount('admin_action_logs', 0);
     }
 
+    public function test_changes_page_validates_message_and_requires_reload_after_a_stale_review(): void
+    {
+        $profile = $this->pendingProfile();
+        $this->administrator();
+        $page = Livewire::test(MentorReviews::class)->call('reviewProfile', $profile->id)
+            ->call('requestChanges')->assertHasErrors('mentorMessage');
+        app(SaveMentorProfile::class)->execute($profile->user, ['biography' => 'A revised pending biography'], 1);
+        $page->set('mentorMessage', 'Clarify your experience')->set('internalNote', 'INTERNAL PAGE NOTE')
+            ->call('requestChanges')->assertHasErrors('profile')->assertSee('Reload profile');
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->fresh()->approval_status);
+        $page->call('reviewProfile', $profile->id)->set('mentorMessage', 'Clarify your experience')
+            ->set('internalNote', 'INTERNAL PAGE NOTE')->call('requestChanges')->assertHasNoErrors()
+            ->assertSee('Changes requested.');
+        $this->assertSame(MentorApprovalStatus::ChangesRequested, $profile->fresh()->approval_status);
+        $this->assertSame('INTERNAL PAGE NOTE', AdminActionLog::where('action', 'mentor_changes_requested')->sole()->note);
+    }
+
+    public function test_reject_reopen_and_hide_controls_commit_only_after_the_named_confirmation(): void
+    {
+        $profile = $this->pendingProfile();
+        $this->administrator();
+        $page = Livewire::test(MentorReviews::class)->call('reviewProfile', $profile->id)
+            ->call('confirmRejection')->assertSee('Confirm rejection')
+            ->assertSee('The mentor cannot resubmit until an administrator reopens review.');
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->fresh()->approval_status);
+        $page->call('cancelConfirmation')->assertDontSee('Confirm rejection')->call('confirmRejection')
+            ->call('reject')->assertHasNoErrors()->assertSee('Reopen review');
+        $this->assertSame(MentorApprovalStatus::Rejected, $profile->fresh()->approval_status);
+        $page->call('reopen')->assertHasNoErrors()->assertSee('Review reopened.')
+            ->set('mentorMessage', 'Restriction visible to mentor')->call('confirmHide')->assertSee('Confirm hide');
+        $this->assertNull($profile->fresh()->hidden_at);
+        $page->call('hide')->assertHasNoErrors()->assertSee('Show profile');
+        $this->assertSame('Restriction visible to mentor', $profile->fresh()->hide_reason);
+        $page->call('show')->assertHasNoErrors();
+        $this->assertNull($profile->fresh()->hidden_at);
+        $this->assertSame(MentorApprovalStatus::Draft, $profile->fresh()->approval_status);
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+    }
+
+    public function test_stale_hide_show_and_reopen_never_overwrite_newer_profile_changes(): void
+    {
+        $profile = $this->pendingProfile();
+        $admin = $this->administrator();
+        $visibility = app(ManageMentorVisibility::class);
+        $review = app(ReviewMentorProfile::class);
+        foreach (['hide', 'show', 'reopen'] as $action) {
+            if ($action === 'show') {
+                $visibility->hide($admin, $profile->fresh(), $profile->fresh()->content_version, 1, 'Existing hide');
+            } elseif ($action === 'reopen') {
+                $review->reject($admin, $profile->fresh(), $profile->fresh()->content_version, 1);
+            }
+            $version = $profile->fresh()->content_version;
+            app(SaveMentorProfile::class)->execute($profile->user, ['biography' => 'Edited before '.$action], 1);
+            $before = $profile->fresh()->getRawOriginal();
+            $audits = AdminActionLog::count();
+            $service = $action === 'reopen' ? $review : $visibility;
+            try {
+                $service->$action($admin, $profile, $version, 1, 'Explanation');
+                $this->fail('Stale '.$action.' cannot change the profile.');
+            } catch (ValidationException $e) {
+                $this->assertSame([ReviewMentorProfile::STALE_MESSAGE], $e->errors()['profile']);
+            }
+            $this->assertSame($before, $profile->fresh()->getRawOriginal());
+            $this->assertSame($audits, AdminActionLog::count());
+        }
+    }
+
+    public function test_show_removes_only_hide_and_preserves_withdrawn_consent_and_approval(): void
+    {
+        $profile = $this->pendingProfile();
+        $admin = $this->administrator();
+        app(ReviewMentorProfile::class)->approve($admin, $profile, $profile->content_version, 1);
+        $profile->refresh();
+        app(ManageMentorVisibility::class)->hide($admin, $profile, $profile->content_version, 1, 'Restriction');
+        app(SetMentorConsent::class)->execute($profile->user, ['consent' => false], 1);
+        $profile->refresh();
+        $before = $profile->getRawOriginal();
+        app(ManageMentorVisibility::class)->show($admin, $profile, $profile->content_version, 1);
+        $profile->refresh();
+        foreach (['approval_status', 'approved_by', 'approved_at', 'public_consent_at', 'consent_withdrawn_at', 'consent_version'] as $field) {
+            $this->assertSame($before[$field], $profile->getRawOriginal($field), $field);
+        }
+        $this->assertNull($profile->hidden_at);
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+    }
+
     public function test_review_renders_every_field_and_keeps_one_captured_version_until_reload(): void
     {
         $profile = $this->pendingProfile();
@@ -386,7 +472,7 @@ class MentorReviewTest extends TestCase
             $this->assertSame(MentorApprovalStatus::Pending, $profile->fresh()->approval_status);
         }
         $this->assertDatabaseCount('admin_action_logs', 0);
-        $this->assertDatabaseCount('mentor_mail_attempts', 0);
+        $this->assertSame(0, MentorMailAttempt::whereIn('event_type', ['approval', 'rejection', 'changes_requested'])->count());
     }
 
     public function test_approve_reauthorizes_inactive_role_changed_and_stale_credential_administrators(): void

@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Actions\Accounts\RegisterAccount;
 use App\Enums\MentorApprovalStatus;
 use App\Jobs\SendMentorMail;
-use App\Mail\MentorReviewOutcomeMail;
 use App\Mail\MentorPendingReviewMail;
+use App\Mail\MentorReviewOutcomeMail;
 use App\Models\AdminActionLog;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
@@ -256,6 +256,72 @@ class MentorMailDeliveryTest extends TestCase
         $this->assertNotNull($profile->fresh()->submitted_at);
     }
 
+    public function test_pending_edits_never_replay_notifications_to_an_administrator_added_later(): void
+    {
+        $profile = $this->pendingProfile();
+        $this->assertDatabaseCount('mentor_mail_attempts', 0);
+        User::factory()->create(['role' => 'administrator']);
+        app(SaveMentorProfile::class)->execute($profile->user, ['biography' => 'Still the same pending cycle'], 1);
+        $this->assertDatabaseCount('mentor_mail_attempts', 0);
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertSame(1, $profile->fresh()->review_cycle);
+    }
+
+    public function test_pending_notification_remains_valid_after_incomplete_pending_edits(): void
+    {
+        User::factory()->create(['role' => 'administrator']);
+        $profile = $this->pendingProfile();
+        $attempt = MentorMailAttempt::where('event_type', 'pending_review')->sole();
+        app(SaveMentorProfile::class)->execute($profile->user, ['full_name' => null, 'biography' => null], 1);
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->fresh()->approval_status);
+        Mail::fake();
+        config(['mail.default' => 'smtp']);
+        (new SendMentorMail($attempt->id))->handle();
+        $this->assertSame('submitted', $attempt->fresh()->status);
+        Mail::assertSent(MentorPendingReviewMail::class, fn ($mail) => str_contains($mail->render(), 'Unnamed mentor profile'));
+        Mail::assertSentCount(1);
+    }
+
+    public function test_pending_queue_dispatch_failure_preserves_the_committed_submission(): void
+    {
+        User::factory()->create(['role' => 'administrator']);
+        DB::listen(function ($query) {
+            if (str_starts_with(strtolower($query->sql), 'insert into "jobs"')) {
+                throw new \RuntimeException('Queue unavailable with private provider diagnostics');
+            }
+        });
+        $profile = $this->pendingProfile();
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->approval_status);
+        $this->assertNotNull($profile->submitted_at);
+        $this->assertSame('failed', MentorMailAttempt::where('event_type', 'pending_review')->sole()->status);
+    }
+
+    public function test_changes_and_rejection_remain_durable_when_the_outcome_transport_fails(): void
+    {
+        config(['mail.default' => 'smtp']);
+        Mail::shouldReceive('mailer')->andThrow(new \RuntimeException('smtp://private:secret@provider'));
+        foreach (['requestChanges' => MentorApprovalStatus::ChangesRequested, 'reject' => MentorApprovalStatus::Rejected] as $action => $state) {
+            User::where('role', 'administrator')->update(['status' => 'inactive']);
+            $profile = $this->pendingProfile();
+            $admin = User::factory()->create(['role' => 'administrator']);
+            $this->actingAs($admin)->withSession(['credential_version' => 1]);
+            app(ReviewMentorProfile::class)->$action($admin, $profile, $profile->content_version, 1, 'Saved mentor explanation', 'PRIVATE INTERNAL NOTE');
+            $attempt = MentorMailAttempt::where('mentor_profile_id', $profile->id)->sole();
+            try {
+                (new SendMentorMail($attempt->id))->handle();
+                $this->fail('Outcome transport failure must remain retryable.');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('Mentor email submission failed.', $e->getMessage());
+                $this->assertNull($e->getPrevious());
+            }
+            (new SendMentorMail($attempt->id))->failed(new \RuntimeException('private diagnostics'));
+            $this->assertSame('failed', $attempt->fresh()->status);
+            $this->assertSame($state, $profile->fresh()->approval_status);
+            $this->assertSame('Saved mentor explanation', $profile->fresh()->review_message);
+            $this->assertSame(1, AdminActionLog::where('target_user_id', $profile->user_id)->count());
+        }
+    }
+
     public function test_outcome_attempt_commits_before_encrypted_job_and_rollback_dispatches_nothing(): void
     {
         $profile = $this->pendingProfile();
@@ -376,7 +442,8 @@ class MentorMailDeliveryTest extends TestCase
     public function test_obsolete_outcome_recipient_account_and_review_event_cancel_without_sending(): void
     {
         Mail::fake();
-        foreach (['email', 'inactive', 'role', 'event'] as $obsolete) {
+        foreach (['email', 'inactive', 'role', 'unverified', 'credentials', 'generation', 'event_key', 'event'] as $obsolete) {
+            User::where('role', 'administrator')->update(['status' => 'inactive']);
             $profile = $this->pendingProfile();
             $this->approve($profile);
             $attempt = MentorMailAttempt::where('user_id', $profile->user_id)->sole();
@@ -384,6 +451,10 @@ class MentorMailDeliveryTest extends TestCase
                 'email' => $profile->user->forceFill(['email' => fake()->unique()->safeEmail()])->save(),
                 'inactive' => $profile->user->forceFill(['status' => 'inactive'])->save(),
                 'role' => $profile->user->forceFill(['role' => 'student'])->save(),
+                'unverified' => $profile->user->forceFill(['email_verified_at' => null])->save(),
+                'credentials' => $profile->user->forceFill(['credential_version' => 2])->save(),
+                'generation' => $attempt->update(['generation' => $attempt->generation + 1]),
+                'event_key' => $attempt->update(['event_key' => 'forged-decision-event']),
                 'event' => $profile->forceFill(['approval_status' => 'pending', 'review_cycle' => $profile->review_cycle + 1])->save(),
             };
             $this->runWorker();

@@ -35,7 +35,7 @@ class ReviewMentorProfile
                 throw ValidationException::withMessages(['profile' => 'Approval requires a complete pending profile, confirmed email, current public-display consent and an active mentor account without an administrator restriction.']);
             }
 
-            $current->forceFill(['approval_status' => MentorApprovalStatus::Approved, 'approved_by' => $admin->id, 'approved_at' => now()])->save();
+            $current->forceFill(['approval_status' => MentorApprovalStatus::Approved, 'approved_by' => $admin->id, 'approved_at' => now(), 'review_message' => null])->save();
             $decision = AdminActionLog::create([
                 'actor_id' => $admin->id, 'performed_by' => $admin->id, 'target_user_id' => $current->user_id,
                 'action' => 'mentor_approved', 'reviewed_content_version' => $current->content_version,
@@ -43,6 +43,77 @@ class ReviewMentorProfile
             ]);
             // The status, immutable event and owned attempt commit as a unit. Dispatch happens afterward.
             $this->mail->outcome($current, $decision);
+
+            return $current;
+        });
+    }
+
+    public function requestChanges(User $actor, MentorProfile $profile, int $expectedVersion, int $credentialVersion, string $message, ?string $note = null): MentorProfile
+    {
+        return $this->returnDecision($actor, $profile, $expectedVersion, $credentialVersion, MentorApprovalStatus::ChangesRequested, $message, $note);
+    }
+
+    public function reject(User $actor, MentorProfile $profile, int $expectedVersion, int $credentialVersion, ?string $message = null, ?string $note = null): MentorProfile
+    {
+        return $this->returnDecision($actor, $profile, $expectedVersion, $credentialVersion, MentorApprovalStatus::Rejected, $message, $note);
+    }
+
+    private function returnDecision(User $actor, MentorProfile $profile, int $expectedVersion, int $credentialVersion, MentorApprovalStatus $status, ?string $message, ?string $note): MentorProfile
+    {
+        return DB::transaction(function () use ($actor, $profile, $expectedVersion, $credentialVersion, $status, $message, $note) {
+            [$admin, $current] = $this->lockProfile($actor, $profile->id, $credentialVersion);
+            if ($current->approval_status !== MentorApprovalStatus::Pending || $current->content_version !== $expectedVersion) {
+                throw ValidationException::withMessages(['profile' => self::STALE_MESSAGE]);
+            }
+            if (! $current->user->isActive() || $current->user->role !== UserRole::Mentor
+                || $current->joining_path !== MentorJoiningPath::SelfRegistration->value) {
+                throw ValidationException::withMessages(['profile' => 'Review requires an active self-registered mentor account.']);
+            }
+            $message = is_string($message) ? trim($message) : null;
+            $message = $message === '' ? null : $message;
+            Validator::make(['mentor_message' => $message, 'note' => $note], [
+                'mentor_message' => [$status === MentorApprovalStatus::ChangesRequested ? 'required' : 'nullable', 'string', 'max:2000'],
+                'note' => ['nullable', 'string', 'max:1000'],
+            ])->validate();
+            $current->forceFill([
+                'approval_status' => $status, 'review_message' => $message,
+                'approved_at' => null, 'approved_by' => null, 'content_version' => $current->content_version + 1,
+            ])->save();
+            $decision = AdminActionLog::create([
+                'actor_id' => $admin->id, 'performed_by' => $admin->id, 'target_user_id' => $current->user_id,
+                'action' => match ($status) {
+                    MentorApprovalStatus::ChangesRequested => 'mentor_changes_requested',
+                    MentorApprovalStatus::Rejected => 'mentor_rejected',
+                    default => throw new \InvalidArgumentException('Unsupported mentor decision.'),
+                },
+                'reviewed_content_version' => $expectedVersion, 'review_cycle' => $current->review_cycle,
+                'mentor_message' => $message, 'note' => $note, 'created_at' => now(),
+            ]);
+            $this->mail->outcome($current, $decision);
+
+            return $current;
+        });
+    }
+
+    public function reopen(User $actor, MentorProfile $profile, int $expectedVersion, int $credentialVersion, ?string $note = null): MentorProfile
+    {
+        return DB::transaction(function () use ($actor, $profile, $expectedVersion, $credentialVersion, $note) {
+            [$admin, $current] = $this->lockProfile($actor, $profile->id, $credentialVersion);
+            if ($current->approval_status !== MentorApprovalStatus::Rejected || $current->content_version !== $expectedVersion) {
+                throw ValidationException::withMessages(['profile' => self::STALE_MESSAGE]);
+            }
+            abort_unless($current->user->role === UserRole::Mentor, 403);
+            Validator::make(['note' => $note], ['note' => ['nullable', 'string', 'max:1000']])->validate();
+            // This grants permission to submit later; it neither submits nor approves the profile.
+            $current->forceFill([
+                'approval_status' => MentorApprovalStatus::Draft, 'review_message' => null,
+                'approved_by' => null, 'approved_at' => null, 'content_version' => $current->content_version + 1,
+            ])->save();
+            AdminActionLog::create([
+                'actor_id' => $admin->id, 'performed_by' => $admin->id, 'target_user_id' => $current->user_id,
+                'action' => 'mentor_review_reopened', 'reviewed_content_version' => $expectedVersion,
+                'review_cycle' => $current->review_cycle, 'note' => $note, 'created_at' => now(),
+            ]);
 
             return $current;
         });
@@ -71,6 +142,7 @@ class ReviewMentorProfile
                 'consent' => $profile->public_consent_at !== null && $profile->consent_withdrawn_at === null
                     && $profile->consent_text_version === MentorProfileCompleteness::CONSENT_TEXT_VERSION,
                 'hidden' => $profile->hidden_at !== null, 'hide_reason' => $profile->hide_reason,
+                'review_message' => $profile->review_message,
                 'history' => AdminActionLog::where('target_user_id', $profile->user_id)->where('action', 'like', 'mentor_%')
                     ->orderByDesc('id')->get()->map(fn ($entry) => [
                         'action' => $entry->action, 'actor_id' => $entry->actor_id,

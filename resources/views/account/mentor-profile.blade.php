@@ -18,6 +18,18 @@
             @if($profile->approval_status === \App\Enums\MentorApprovalStatus::Approved)
                 <p>Approved. Public display is enabled when your profile is complete, your account is active and no administrator restriction applies.</p>
             @endif
+            @if($profile->approval_status === \App\Enums\MentorApprovalStatus::ChangesRequested)
+                <p>Changes requested. Read the administrator's message, update your profile and select Save profile to return it for review when complete.</p>
+            @endif
+            @if($profile->approval_status === \App\Enums\MentorApprovalStatus::Rejected)
+                <p>Your profile was rejected. An administrator must reopen review before you can submit it again. You can still save private updates.</p>
+            @endif
+            @if($reviewReopened)
+                <p>Review reopened. Complete your profile, confirm your email and give public-display consent, then select Save profile.</p>
+            @endif
+            @if($profile->review_message && in_array($profile->approval_status, [\App\Enums\MentorApprovalStatus::ChangesRequested, \App\Enums\MentorApprovalStatus::Rejected]))
+                <p>Message to mentor: {{ $profile->review_message }}</p>
+            @endif
             @if($outcomeAttempt)
                 <p>Review email: {{ match($outcomeAttempt->status) {
                     'queued' => 'Queued', 'submitted' => 'Submitted to mail server',

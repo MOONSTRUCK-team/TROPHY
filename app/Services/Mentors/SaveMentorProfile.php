@@ -2,6 +2,7 @@
 
 namespace App\Services\Mentors;
 
+use App\Enums\AccountStatus;
 use App\Enums\MentorApprovalStatus;
 use App\Enums\MentorJoiningPath;
 use App\Enums\UserRole;
@@ -14,12 +15,18 @@ use Illuminate\Validation\ValidationException;
 
 class SaveMentorProfile
 {
-    public function __construct(private MentorProfileCompleteness $completeness) {}
+    public function __construct(private MentorProfileCompleteness $completeness, private MentorMailDelivery $mail) {}
 
     public function execute(User $actor, array $data, int $credentialVersion): MentorProfile
     {
         return DB::transaction(function () use ($actor, $data, $credentialVersion) {
-            $user = User::whereKey($actor->id)->lockForUpdate()->firstOrFail();
+            // Lock all potential recipients with the owner, in ID order, before the profile.
+            // Never discover/lock administrators later while already holding the profile lock.
+            $users = User::where(fn ($query) => $query->whereKey($actor->id)
+                ->orWhere(fn ($admins) => $admins->where('role', UserRole::Administrator->value)->where('status', AccountStatus::Active->value)))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $user = $users->get($actor->id);
+            abort_unless($user, 404);
             abort_unless($user->isActive() && $user->role === UserRole::Mentor && $credentialVersion === $user->credential_version, 403);
             $profile = $user->mentorProfile()->lockForUpdate()->firstOrFail();
             $normalized = $this->completeness->normalize($data);
@@ -88,6 +95,7 @@ class SaveMentorProfile
                 $profile->content_version++;
             }
             $profile->completed_at = $this->completeness->isComplete($profile) ? ($profile->completed_at ?? now()) : null;
+            $enteredPending = false;
             if ($profile->completed_at && app(EmailVerificationPolicy::class)->allowsMentorSubmission($user)
                 && $profile->public_consent_at && ! $profile->consent_withdrawn_at && ! $profile->hidden_at
                 && $profile->joining_path === MentorJoiningPath::SelfRegistration->value
@@ -95,10 +103,19 @@ class SaveMentorProfile
                 $profile->approval_status = MentorApprovalStatus::Pending;
                 $profile->review_cycle++;
                 $profile->submitted_at = now();
+                $profile->review_message = null;
+                // A no-content-change resubmission must still invalidate earlier review snapshots.
+                if (! $profile->isDirty('content_version')) {
+                    $profile->content_version++;
+                }
+                $enteredPending = true;
             }
             $profile->save();
             $user->name = $profile->full_name ?? '';
             $user->save();
+            if ($enteredPending) {
+                $this->mail->pending($profile, $users->filter(fn (User $recipient) => $recipient->isAdministrator()));
+            }
 
             return $profile;
         });
