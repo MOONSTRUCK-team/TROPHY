@@ -1,15 +1,23 @@
 <?php
 
 use App\Actions\Accounts\RegisterAccount;
+use App\Jobs\SendMentorMail;
+use App\Mail\MentorReviewOutcomeMail;
 use App\Models\MentorInvitation;
+use App\Models\MentorProfile;
 use App\Models\User;
 use App\Services\Mentors\AcceptMentorInvitation;
 use App\Services\Mentors\ActivateMentorAccount;
 use App\Services\Mentors\CreateMentorAccount;
 use App\Services\Mentors\ManageMentorInvitation;
+use App\Services\Mentors\ManageMentorVisibility;
+use App\Services\Mentors\ReviewMentorProfile;
+use App\Services\Mentors\SaveMentorProfile;
+use App\Services\Mentors\SetMentorConsent;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -29,6 +37,7 @@ if (! $app->environment('testing') || DB::connection()->getDatabaseName() !== 't
 }
 DB::statement("SET lock_timeout = '5s'");
 DB::statement("SET statement_timeout = '10s'");
+DB::statement("SET TIME ZONE 'UTC'");
 $data = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
 $index = $argv[2];
 $operation = match ($data['mode']) {
@@ -39,6 +48,12 @@ $operation = match ($data['mode']) {
     'cancel-redeem' => $index === '1' ? 'redeem' : 'cancel',
     'regenerate-redeem' => $index === '1' ? 'redeem' : 'regenerate',
     'registration-redeem' => $index === '1' ? 'redeem' : 'registration',
+    'save-decision' => $index === '1' ? 'save' : 'approve',
+    'two-decisions' => $index === '1' ? 'approve' : 'reject',
+    'withdraw-save' => $index === '1' ? 'withdraw' : 'save',
+    'hide-renew' => $index === '1' ? 'hide' : 'renew',
+    'parallel-availability', 'double-completion' => 'save',
+    'duplicate-worker' => 'mail',
     default => throw new LogicException('Unsupported mentor race mode.'),
 };
 file_put_contents($argv[1].'.ready'.$index, 'ready');
@@ -50,7 +65,38 @@ while (! file_exists($argv[1].'.go')) {
     usleep(10000);
 }
 try {
-    if ($operation === 'redeem') {
+    $sent = 0;
+    if (in_array($operation, ['save', 'withdraw', 'renew', 'approve', 'reject', 'hide', 'mail'], true)) {
+        $mentor = User::findOrFail($data['user_id']);
+        $profile = MentorProfile::findOrFail($data['profile_id']);
+        if ($operation === 'save') {
+            Auth::login($mentor);
+            $changes = $data['save_data'] ?? ['biography' => 'Concurrent edited biography'];
+            if ($data['mode'] === 'parallel-availability') {
+                $changes = ['availability' => $index === '1' ? 'limited' : 'not_accepting_requests'];
+            }
+            app(SaveMentorProfile::class)->execute($mentor, $changes, $mentor->credential_version);
+        } elseif (in_array($operation, ['withdraw', 'renew'], true)) {
+            app(SetMentorConsent::class)->execute($mentor, ['consent' => $operation === 'renew',
+                'content_version' => $data['content_version'], 'consent_version' => $data['consent_version']], $mentor->credential_version);
+        } elseif ($operation === 'mail') {
+            // Each process has its own mail fake; only the lock winner may submit.
+            Mail::fake();
+            config(['mail.default' => 'smtp']);
+            (new SendMentorMail($data['attempt_id']))->handle();
+            $sent = Mail::sent(MentorReviewOutcomeMail::class)->count();
+        } else {
+            $admin = User::findOrFail($data['admin_id']);
+            Auth::login($admin);
+            if ($operation === 'hide') {
+                app(ManageMentorVisibility::class)->hide($admin, $profile, $data['content_version'], 1, 'Concurrent administrator restriction');
+            } elseif ($operation === 'reject') {
+                app(ReviewMentorProfile::class)->reject($admin, $profile, $data['content_version'], 1, 'Concurrent rejection');
+            } else {
+                app(ReviewMentorProfile::class)->approve($admin, $profile, $data['content_version'], 1);
+            }
+        }
+    } elseif ($operation === 'redeem') {
         app(AcceptMentorInvitation::class)->execute($data['invitation_id'], $data['token'], $data['generation'], null, null,
             ['password' => 'Concurrent-mentor-password-123', 'password_confirmation' => 'Concurrent-mentor-password-123', 'privacy' => '1']);
     } elseif ($operation === 'activate') {
@@ -67,7 +113,7 @@ try {
         app(ManageMentorInvitation::class)->$operation(User::findOrFail($data['admin_id']),
             MentorInvitation::findOrFail($data['invitation_id']), $data['generation'], 1, true);
     }
-    echo json_encode(['operation' => $operation, 'outcome' => 'success', 'worker' => $index], JSON_THROW_ON_ERROR);
+    echo json_encode(['operation' => $operation, 'outcome' => 'success', 'worker' => $index, 'sent' => $sent], JSON_THROW_ON_ERROR);
 } catch (ValidationException $exception) {
     echo json_encode(['operation' => $operation, 'outcome' => 'denied'], JSON_THROW_ON_ERROR);
 } catch (HttpException $exception) {

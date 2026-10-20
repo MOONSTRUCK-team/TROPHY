@@ -12,6 +12,8 @@ use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\User;
 use App\Services\Accounts\ManualPasswordRecovery;
+use App\Services\Mentors\CreateMentorAccount;
+use App\Services\Mentors\ManageMentorInvitation;
 use App\Services\Mentors\MentorMailDelivery;
 use App\Services\Mentors\ReviewMentorProfile;
 use App\Services\Mentors\SaveMentorProfile;
@@ -19,8 +21,10 @@ use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class MentorMailDeliveryTest extends TestCase
@@ -35,10 +39,24 @@ class MentorMailDeliveryTest extends TestCase
         config(['mail.default' => 'array']);
     }
 
-    private function pendingProfile(): MentorProfile
+    protected function tearDown(): void
+    {
+        try {
+            if ($this->app && DB::connection()->getDatabaseName() === 'trophy_testing') {
+                DB::table('mentor_mail_attempts')->delete();
+                foreach (DB::table('admin_action_logs')->whereNotNull('invitation_id')->orderByDesc('id')->pluck('id') as $id) {
+                    DB::table('admin_action_logs')->where('id', $id)->delete();
+                }
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
+
+    private function pendingProfile(?string $email = null): MentorProfile
     {
         $mentor = app(RegisterAccount::class)->execute([
-            'role' => 'mentor', 'email' => fake()->unique()->safeEmail(), 'password' => 'a-long-password-123',
+            'role' => 'mentor', 'email' => $email ?? fake()->unique()->safeEmail(), 'password' => 'a-long-password-123',
         ]);
         $mentor->forceFill(['email_verified_at' => now()])->save();
         $data = ['full_name' => '<script>alert("mentor")</script>', 'organization' => 'Outcome lab',
@@ -65,9 +83,172 @@ class MentorMailDeliveryTest extends TestCase
 
     private function runWorker(): void
     {
+        if (config('mail.default') === 'capture') {
+            foreach (MentorMailAttempt::where('status', 'queued')->pluck('recipient') as $recipient) {
+                $this->assertTrue(str_ends_with($recipient, '.test'), 'Local SMTP may only receive reserved .test identities.');
+            }
+            foreach (DB::table('jobs')->get() as $job) {
+                $payload = json_decode($job->payload, true, flags: JSON_THROW_ON_ERROR);
+                $this->assertSame('account-mail', $job->queue);
+                $this->assertSame(SendMentorMail::class, $payload['data']['commandName']);
+                $this->assertTrue(! str_contains($payload['data']['command'], 'O:'), 'Persisted mentor jobs must be encrypted.');
+            }
+        }
         $this->assertSame(0, Artisan::call('queue:work', [
             'connection' => 'database', '--queue' => 'account-mail', '--once' => true, '--sleep' => 0,
         ]));
+    }
+
+    public function test_real_database_workers_submit_all_six_typed_events_to_owned_local_smtp_and_cancel_stale_jobs(): void
+    {
+        $this->assertSame('pgsql', DB::connection()->getDriverName());
+        $this->assertSame('trophy_testing', DB::selectOne('select current_database() as name')->name);
+        $this->assertSame(0, DB::transactionLevel(), 'SMTP fixtures must commit before after-commit dispatch.');
+        DB::statement("SET TIME ZONE 'UTC'");
+        $run = bin2hex(random_bytes(8));
+        $admin = User::factory()->create(['role' => 'administrator', 'email' => 'admin-'.$run.'@example.test']);
+        $this->actingAs($admin)->withSession(['credential_version' => 1]);
+        // The existing sink binds only loopback and refuses every non-.test recipient.
+        // A busy port must fail this test; never silently reuse another process's sink.
+        $sink = new Process(['node', base_path('scripts/smtp-capture.cjs')], base_path());
+        $sink->setTimeout(10);
+        $expected = [];
+        $attemptIds = [];
+        $staleIds = [];
+        $sink->start();
+        try {
+            $ready = $sink->waitUntil(fn ($type, $output) => str_contains($sink->getOutput(), 'Local SMTP capture at 127.0.0.1:2525'));
+            $this->assertTrue($ready && $sink->isRunning(), 'Owned local SMTP sink failed to start.');
+            $sink->setTimeout(60);
+            config(['mail.default' => 'capture', 'mail.from.address' => 'trophy-'.$run.'@example.test']);
+            app('mail.manager')->purge('capture');
+
+            $profile = $this->pendingProfile('pending-'.$run.'@example.test');
+            $pending = MentorMailAttempt::where('event_type', 'pending_review')->sole();
+            $attemptIds[] = $pending->id;
+            $expected[] = [$admin->email, 'A TROPHY mentor profile awaits review', 'awaiting review', url('/admin/mentor-reviews')];
+            $this->runWorker();
+            $this->assertSame('submitted', $pending->fresh()->status);
+            $this->assertSame('pending', $profile->fresh()->approval_status->value);
+
+            foreach (['approve' => 'approval', 'requestChanges' => 'changes_requested', 'reject' => 'rejection'] as $action => $event) {
+                if ($action !== 'approve') {
+                    $profile = $this->pendingProfile($event.'-'.$run.'@example.test');
+                    $staleIds[] = MentorMailAttempt::where('mentor_profile_id', $profile->id)->where('event_type', 'pending_review')->sole()->id;
+                }
+                $this->actingAs($admin)->withSession(['credential_version' => 1]);
+                if ($action === 'approve') {
+                    app(ReviewMentorProfile::class)->approve($admin, $profile, $profile->content_version, 1, 'INTERNAL SMTP SECRET');
+                } else {
+                    app(ReviewMentorProfile::class)->$action($admin, $profile, $profile->content_version, 1,
+                        '<script>Owned mentor explanation</script>', 'INTERNAL SMTP SECRET');
+                }
+                $attempt = MentorMailAttempt::where('mentor_profile_id', $profile->id)->where('event_type', $event)->sole();
+                $attemptIds[] = $attempt->id;
+                $expected[] = [$profile->user->email, match ($event) {
+                    'approval' => 'Your TROPHY mentor profile is approved',
+                    'changes_requested' => 'Changes requested for your TROPHY mentor profile',
+                    'rejection' => 'Your TROPHY mentor profile review decision',
+                }, $event === 'approval' ? 'has been approved' : '&lt;script&gt;Owned mentor explanation&lt;/script&gt;', route('account.mentor')];
+                if ($action !== 'approve') {
+                    $this->runWorker(); // Obsolete pending-review job cancels at the worker boundary.
+                }
+                $this->runWorker();
+                // A separately persisted duplicate job must not produce a second MIME capture.
+                dispatch((new SendMentorMail($attempt->id))->onConnection('database')->onQueue('account-mail'));
+                $this->runWorker();
+                $this->assertSame('submitted', $attempt->fresh()->status);
+                $this->assertNotNull($attempt->fresh()->submitted_at);
+                $this->assertNull($attempt->fresh()->failed_at);
+                $this->assertNull($attempt->fresh()->cancelled_at);
+                $this->assertSame(match ($event) {
+                    'approval' => 'approved', 'changes_requested' => 'changes_requested', 'rejection' => 'rejected',
+                }, $profile->fresh()->approval_status->value);
+            }
+
+            foreach (['invitation', 'activation'] as $event) {
+                $this->actingAs($admin)->withSession(['credential_version' => 1]);
+                $email = $event.'-'.$run.'@example.test';
+                $invitation = $event === 'invitation'
+                    ? app(ManageMentorInvitation::class)->issue($admin, $email, '<script>Owned mentor</script>', 1, 'INTERNAL SMTP SECRET')
+                    : app(CreateMentorAccount::class)->execute($admin, ['full_name' => '<script>Owned mentor</script>', 'email' => $email,
+                        'internal_notes' => 'INTERNAL SMTP SECRET'], 1);
+                $attempt = MentorMailAttempt::where('invitation_id', $invitation->id)->sole();
+                $job = DB::table('jobs')->sole();
+                $decoded = json_decode($job->payload, true, flags: JSON_THROW_ON_ERROR);
+                $this->assertSame('account-mail', $job->queue);
+                $this->assertSame(SendMentorMail::class, $decoded['data']['commandName']);
+                $this->assertTrue(! str_contains($decoded['data']['command'], 'O:'), 'Mentor job must be encrypted.');
+                $queued = unserialize(Crypt::decrypt($decoded['data']['command']));
+                $this->assertTrue(! str_contains($job->payload, $queued->invitationToken), 'Bearer proof must be encrypted.');
+                $this->assertTrue(! str_contains($job->payload, $email), 'Recipient must be encrypted.');
+                $url = route($event === 'invitation' ? 'mentor-invitations.show' : 'mentor-activations.show', [
+                    'id' => $invitation->id, 'generation' => 1, 'token' => $queued->invitationToken]);
+                $expected[] = [$email, $event === 'invitation' ? 'Your TROPHY mentor invitation' : 'Activate your TROPHY mentor account',
+                    '&lt;script&gt;Owned mentor&lt;/script&gt;', e($url)];
+                $attemptIds[] = $attempt->id;
+                $this->runWorker();
+                $this->assertSame('submitted', $attempt->fresh()->status);
+                $this->assertNull($invitation->fresh()->accepted_at);
+                $this->assertNull($invitation->fresh()->activated_at);
+                if ($event === 'invitation') {
+                    $this->get('/admin/mentor-invitations')->assertOk()->assertSee('Submitted')->assertDontSee('Email delivered');
+                }
+                if ($event === 'activation') {
+                    $createdProfile = User::findOrFail($invitation->target_user_id)->mentorProfile;
+                    $this->assertNull($createdProfile->public_consent_at);
+                    $this->assertNull($createdProfile->approved_at);
+                }
+                // Cancellation before a queued resend is consumed must suppress the secret link.
+                $next = app(ManageMentorInvitation::class)->regenerate($admin, $invitation->fresh(), 1, 1, true);
+                $stale = MentorMailAttempt::where('invitation_id', $invitation->id)->where('generation', 2)->sole();
+                app(ManageMentorInvitation::class)->cancel($admin, $next, 2, 1, true);
+                $staleIds[] = $stale->id;
+                $this->runWorker();
+            }
+
+            $this->assertDatabaseCount('jobs', 0);
+            $this->assertDatabaseCount('failed_jobs', 0);
+            $this->assertCount(6, $attemptIds);
+            $this->assertSame(6, MentorMailAttempt::whereIn('id', $attemptIds)->where('status', 'submitted')->count());
+            $this->assertSame(count($staleIds), MentorMailAttempt::whereIn('id', $staleIds)->where('status', 'cancelled')->count());
+            $files = $this->ownedCaptureFiles($sink);
+            $this->assertCount(6, $files, 'Exactly six current events must reach the owned SMTP sink.');
+            $messages = array_map(fn ($file) => quoted_printable_decode(file_get_contents($file)), $files);
+            foreach ($expected as [$recipient, $subject, $body, $link]) {
+                $matches = array_filter($messages, fn ($mime) => str_contains($mime, $recipient) && str_contains($mime, 'Subject: '.$subject));
+                $this->assertCount(1, $matches, 'Each typed event must have one owned recipient and subject.');
+                $mime = array_values($matches)[0];
+                // Boolean assertions keep MIME bodies and credential links out of failure reports.
+                $this->assertTrue(str_contains($mime, $body), 'Expected escaped, typed body missing.');
+                $this->assertTrue(str_contains($mime, $link), 'Expected owned link missing.');
+                $this->assertTrue(str_contains($mime, 'text/html'), 'Expected rendered HTML MIME body.');
+                foreach (['INTERNAL SMTP SECRET', 'private-only@example.test', '<script>', 'delivered to your inbox'] as $secret) {
+                    $this->assertTrue(! str_contains($mime, $secret), 'Private data or false delivery claim in SMTP message.');
+                }
+            }
+            $this->actingAs($admin)->withSession(['credential_version' => 1])->get('/admin/mentor-invitations')
+                ->assertOk()->assertSee('Cancelled')->assertSee('Email submission does not confirm delivery or acceptance.')
+                ->assertDontSee('Email delivered');
+        } finally {
+            if ($sink->isRunning()) {
+                $sink->stop(1);
+            }
+            // The sink emits only random filenames. Never glob/delete another run's capture.
+            foreach ($this->ownedCaptureFiles($sink) as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+            app('mail.manager')->purge('capture');
+        }
+    }
+
+    private function ownedCaptureFiles(Process $sink): array
+    {
+        preg_match_all('/^Captured ([0-9]+-[a-f0-9-]+\.eml)$/m', $sink->getOutput(), $matches);
+
+        return array_map(fn ($name) => storage_path('app/private/mail-capture/'.$name), array_unique($matches[1]));
     }
 
     public function test_pending_transition_notifies_current_active_admins_once_per_cycle_and_not_for_edits(): void
