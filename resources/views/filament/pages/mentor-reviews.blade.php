@@ -1,7 +1,8 @@
 <x-filament-panels::page>
+    <div class="mentor-admin-content">
     <p>Record the result of external vetting after reviewing the complete profile below. Decisions apply to the displayed version.</p>
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
-    <x-form-feedback />
+    <x-form-feedback :field-ids="['mentorMessage' => 'review-mentor-message', 'internalNote' => 'internal-review-note']" />
     <section aria-labelledby="pending-reviews-heading" class="assistance-output">
         <h2 id="pending-reviews-heading">Pending review</h2>
         <p wire:loading wire:target="reviewProfile">Loading profiles…</p>
@@ -16,27 +17,6 @@
                             <dt>Full name</dt><dd>{{ $profile->full_name }}</dd>
                             <dt>Organization</dt><dd>{{ $profile->organization }}</dd>
                             <dt>Review status</dt><dd>Pending review</dd>
-                            <dt>Last update</dt><dd><time datetime="{{ $profile->updated_at->toIso8601String() }}">{{ $profile->updated_at->toDateTimeString() }} {{ $profile->updated_at->timezoneName }}</time></dd>
-                        </dl>
-                        <x-filament::button color="gray" wire:click="reviewProfile({{ $profile->id }})" wire:loading.attr="disabled" wire:target="reviewProfile">Review profile</x-filament::button>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
-    <section aria-labelledby="other-mentor-profiles-heading" class="assistance-output">
-        <h2 id="other-mentor-profiles-heading">Other mentor profiles</h2>
-        <p>Open approved, rejected or draft profiles to manage administrator restrictions or explicitly reopen a rejected review.</p>
-        @if($otherProfiles->isEmpty())
-            <p>No other mentor profiles.</p>
-        @else
-            <ul>
-                @foreach($otherProfiles as $profile)
-                    <li wire:key="other-review-{{ $profile->id }}">
-                        <dl>
-                            <dt>Full name</dt><dd>{{ $profile->full_name ?: 'Incomplete mentor profile' }}</dd>
-                            <dt>Organization</dt><dd>{{ $profile->organization ?: 'Not provided' }}</dd>
-                            <dt>Review status</dt><dd>{{ str_replace('_', ' ', $profile->approval_status->value) }}</dd>
                             <dt>Last update</dt><dd><time datetime="{{ $profile->updated_at->toIso8601String() }}">{{ $profile->updated_at->toDateTimeString() }} {{ $profile->updated_at->timezoneName }}</time></dd>
                         </dl>
                         <x-filament::button color="gray" wire:click="reviewProfile({{ $profile->id }})" wire:loading.attr="disabled" wire:target="reviewProfile">Review profile</x-filament::button>
@@ -137,4 +117,26 @@
             @endif
         </section>
     @endif
+    <section aria-labelledby="other-mentor-profiles-heading" class="assistance-output">
+        <h2 id="other-mentor-profiles-heading">Other mentor profiles</h2>
+        <p>Open approved, rejected or draft profiles to manage administrator restrictions or explicitly reopen a rejected review.</p>
+        @if($otherProfiles->isEmpty())
+            <p>No other mentor profiles.</p>
+        @else
+            <ul>
+                @foreach($otherProfiles as $profile)
+                    <li wire:key="other-review-{{ $profile->id }}">
+                        <dl>
+                            <dt>Full name</dt><dd>{{ $profile->full_name ?: 'Incomplete mentor profile' }}</dd>
+                            <dt>Organization</dt><dd>{{ $profile->organization ?: 'Not provided' }}</dd>
+                            <dt>Review status</dt><dd>{{ str_replace('_', ' ', $profile->approval_status->value) }}</dd>
+                            <dt>Last update</dt><dd><time datetime="{{ $profile->updated_at->toIso8601String() }}">{{ $profile->updated_at->toDateTimeString() }} {{ $profile->updated_at->timezoneName }}</time></dd>
+                        </dl>
+                        <x-filament::button color="gray" wire:click="reviewProfile({{ $profile->id }})" wire:loading.attr="disabled" wire:target="reviewProfile">Review profile</x-filament::button>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+    </div>
 </x-filament-panels::page>

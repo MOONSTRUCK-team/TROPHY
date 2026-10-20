@@ -30,6 +30,7 @@ class MentorTaxonomies extends Page
     {
         abort_unless(static::canAccess(), 403);
         $this->statusMessage = null;
+        $this->resetValidation();
         app(ManageMentorTaxonomy::class)->save(auth()->user(), $this->catalog, $this->categoryId, $this->name, (int) session('credential_version'));
         $this->name = '';
         $this->categoryId = null;

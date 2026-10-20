@@ -1,7 +1,8 @@
 <x-filament-panels::page>
+    <div class="mentor-admin-content">
     <p>Invite a mentor using a fixed email. Invitations are single use and expire 14 days after issue. An invitation does not create an account, verify email or record public-display consent.</p>
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
-    <x-form-feedback />
+    <x-form-feedback :field-ids="['fullName' => 'invitation-full-name', 'email' => 'invitation-email', 'internalNote' => 'invitation-note']" />
     <form wire:submit="issue" class="account-form">
         <div>
             <label for="invitation-full-name">Full name</label>
@@ -44,9 +45,11 @@
                         </dl>
                         @if(!$invitation->accepted_at && !$invitation->cancelled_at && !$invitation->activated_at)
                             <p>Resending or regenerating invalidates every previous link. The newest link is valid for 14 days. Cancellation prevents unused-link redemption and preserves any existing account.</p>
+                            <div class="mentor-admin-actions">
                             <x-filament::button type="button" wire:click="resend({{ $invitation->id }}, {{ $invitation->generation }}, true)" wire:confirm="Resend invitation to {{ $invitation->email }}? Every previous link stops working; the new link is valid for 14 days." wire:loading.attr="disabled">Resend invitation</x-filament::button>
                             <x-filament::button type="button" wire:click="regenerate({{ $invitation->id }}, {{ $invitation->generation }}, true)" wire:confirm="Regenerate and email a new invitation to {{ $invitation->email }}? Every previous link stops working; the new link is valid for 14 days." wire:loading.attr="disabled">Regenerate invitation link</x-filament::button>
                             <x-filament::button type="button" color="gray" wire:click="cancel({{ $invitation->id }}, {{ $invitation->generation }}, true)" wire:confirm="Cancel invitation to {{ $invitation->email }}? Its unused links will stop working." wire:loading.attr="disabled">Cancel invitation</x-filament::button>
+                            </div>
                             <p wire:loading wire:target="resend,regenerate,cancel" role="status">Updating invitation…</p>
                         @endif
                     </li>
@@ -54,4 +57,5 @@
             </ul>
         @endif
     </section>
+    </div>
 </x-filament-panels::page>

@@ -237,7 +237,7 @@ class MentorActivationTest extends TestCase
         $this->assertGuest();
         $this->assertSame($invitation->id, session(MentorActivationDestination::SESSION));
         $this->assertStringNotContainsString($token, serialize(session()->all()));
-        $this->get('/mentor-activations/'.$invitation->id)->assertOk()->assertSee('Activate account')->assertDontSee($token);
+        $this->get('/mentor-activations/'.$invitation->id)->assertOk()->assertSee('Activate mentor account')->assertDontSee($token);
         $this->post('/mentor-activations/'.$invitation->id, $this->activationData())->assertRedirect(route('account.mentor'));
         $this->assertAuthenticatedAs(User::findOrFail($invitation->target_user_id));
         $this->assertNotNull($invitation->fresh()->activated_at);
@@ -421,7 +421,7 @@ class MentorActivationTest extends TestCase
         $token = $this->queuedJob()->invitationToken;
         Auth::logout();
         $response = $this->get($this->landingUrl($invitation, $token))->assertOk()
-            ->assertSee('Activate account')->assertSee('name="privacy"', false)->assertDontSee('name="token"', false)->assertDontSee($token);
+            ->assertSee('Activate mentor account')->assertSee('name="privacy"', false)->assertDontSee('name="token"', false)->assertDontSee($token);
         $this->withCookie(MentorActivationDestination::COOKIE, $response->getCookie(MentorActivationDestination::COOKIE)->getValue());
         $this->withSession([MentorActivationDestination::SESSION => 999999]);
         $this->post('/mentor-activations/'.$invitation->id, $this->activationData())->assertStatus(410);

@@ -2,10 +2,9 @@
     <section class="account-panel" aria-labelledby="activation-heading">
         @if(!$invitation)
             <h1 id="activation-heading">This link is unavailable</h1>
-            <p>This activation link is invalid or no longer available. Use the newest activation email or contact the administrator.</p>
-            <p><a href="{{ route('login') }}">Log in</a> if you already have an account.</p>
+            <p>It may have expired, been replaced, been cancelled or already been used. If you have completed setup, <a href="{{ route('login') }}">log in</a>. Otherwise, contact the administrator for a new link.</p>
         @else
-            <x-form-feedback />
+            <x-form-feedback :field-ids="['password' => 'activation-password', 'password_confirmation' => 'activation-password-confirmation', 'privacy' => 'activation-privacy']" />
             <h1 id="activation-heading">Your mentor activation</h1>
             <p>Hello {{ $invitation->full_name }}. An administrator has created your private mentor draft.</p>
             <dl>
@@ -31,7 +30,7 @@
                         <span>I accept the <a href="{{ route('privacy') }}">privacy terms</a>. This is separate from public-display consent.</span>
                     </label>
                     @error('privacy')<p id="activation-privacy-error" class="field-error">{{ $message }}</p>@enderror
-                    <button class="button" type="submit">Activate account</button>
+                    <button class="button" type="submit">Activate mentor account</button>
                 </form>
             @endif
         @endif

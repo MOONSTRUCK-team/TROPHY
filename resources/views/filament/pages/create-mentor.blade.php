@@ -1,7 +1,15 @@
 <x-filament-panels::page>
+    <div class="mentor-admin-content">
     <p>Start with a full name and fixed email. Additional profile fields are optional. The mentor chooses their own password, checks and completes their profile, and gives separate public-display consent. Creation leaves the account Invited and private.</p>
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
-    <x-form-feedback />
+    <x-form-feedback :field-ids="[
+        'fullName' => 'create-mentor-name', 'email' => 'create-mentor-email', 'internalNote' => 'create-mentor-note',
+        'profile.organization' => 'create-mentor-organization', 'profile.job_title' => 'create-mentor-job_title',
+        'profile.biography' => 'create-mentor-biography', 'profile.expertise_areas' => 'create-mentor-expertise_areas',
+        'profile.industry_domains' => 'create-mentor-industry_domains', 'profile.support_types' => 'create-mentor-support_types',
+        'profile.contact_email' => 'create-mentor-contact_email', 'profile.contact_phone' => 'create-mentor-contact_phone',
+        'profile.availability' => 'create-mentor-availability',
+    ]" />
     <form wire:submit="create" class="account-form">
         <div>
             <label for="create-mentor-name">Full name</label>
@@ -33,11 +41,12 @@
             @foreach(['expertise_areas' => ['Expertise areas', $expertiseChoices], 'industry_domains' => ['Industry / domain', $industryChoices], 'support_types' => ['Support offered', $supportChoices]] as $field => [$label, $choices])
                 <div>
                     <label for="create-mentor-{{ $field }}">{{ $label }}</label>
-                    <select id="create-mentor-{{ $field }}" wire:model="profile.{{ $field }}" multiple aria-describedby="create-mentor-{{ $field }}-error" @error('profile.'.$field) aria-invalid="true" @enderror>
+                    <select id="create-mentor-{{ $field }}" wire:model="profile.{{ $field }}" multiple aria-describedby="create-mentor-{{ $field }}-error" @if($errors->has('profile.'.$field) || $errors->has('profile.'.$field.'.*')) aria-invalid="true" @endif>
                         @foreach($choices as $choice)<option value="{{ $choice->id }}">{{ $choice->name }}</option>@endforeach
                     </select>
-                    @error('profile.'.$field)<p id="create-mentor-{{ $field }}-error" class="field-error">{{ $message }}</p>@enderror
-                    @error('profile.'.$field.'.*')<p class="field-error">{{ $message }}</p>@enderror
+                    @if($errors->has('profile.'.$field) || $errors->has('profile.'.$field.'.*'))
+                        <p id="create-mentor-{{ $field }}-error" class="field-error">{{ $errors->first('profile.'.$field) ?: $errors->first('profile.'.$field.'.*') }}</p>
+                    @endif
                 </div>
             @endforeach
         </fieldset>
@@ -84,13 +93,16 @@
                 </dl>
                 @if(!$activation->activated_at && !$activation->accepted_at && !$activation->cancelled_at)
                     <p>Regenerate or resend creates a new 14-day link and invalidates all previous links.</p>
+                    <div class="mentor-admin-actions">
                     <x-filament::button type="button" wire:click="regenerate({{ $activation->id }}, {{ $activation->generation }}, true)" wire:confirm="Regenerate activation for {{ $activation->email }}? All previous links will become invalid." wire:loading.attr="disabled">Regenerate activation</x-filament::button>
                     <x-filament::button type="button" wire:click="resend({{ $activation->id }}, {{ $activation->generation }}, true)" wire:confirm="Resend activation to {{ $activation->email }}? All previous links will become invalid." wire:loading.attr="disabled">Resend activation</x-filament::button>
                     <x-filament::button type="button" color="danger" wire:click="cancel({{ $activation->id }}, {{ $activation->generation }}, true)" wire:confirm="Cancel activation for {{ $activation->email }}? Its unused links will stop working." wire:loading.attr="disabled">Cancel activation</x-filament::button>
+                    </div>
                 @endif
             </article>
         @empty
             <h3>No activations yet.</h3><p>Create a mentor with a name and email to send an activation link.</p>
         @endforelse
     </section>
+    </div>
 </x-filament-panels::page>

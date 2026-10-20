@@ -6,3 +6,83 @@
 .assistance-form label {font-weight:600;}
 .assistance-output {max-width:700px;overflow-wrap:anywhere;}
 .assistance-output textarea {width:100%;min-height:96px;border:1px solid #8b929b;border-radius:8px;padding:16px;}
+
+/* Phase 3 custom content; the Filament navigation and page shell keep their theme. */
+.mentor-admin-content {
+    display: grid;
+    gap: 24px;
+    min-width: 0;
+    color: #2F3742;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.mentor-admin-content :where(section, form, fieldset, dl, dd, li, article) { min-width: 0; }
+.mentor-admin-content :where(h2, h3, legend) {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+.mentor-admin-content :where(h2, h3) { margin: 0 0 16px; }
+.mentor-admin-content :where(label, dt) {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+.mentor-admin-content :where(p, dd) { font-size: 16px; font-weight: 400; line-height: 1.6; }
+.mentor-admin-content :where(section, article) > p { margin: 16px 0; }
+.mentor-admin-content dl { margin: 16px 0; }
+.mentor-admin-content dt { margin-top: 16px; }
+.mentor-admin-content dt:first-child { margin-top: 0; }
+.mentor-admin-content dd { margin: 8px 0 0; }
+.mentor-admin-content dd ul { padding-left: 24px; list-style: disc; }
+.mentor-admin-content :where(section > ul, section > ol) { display: grid; gap: 24px; }
+.mentor-admin-content :where(section > ul > li, section > ol > li, .completion-notice) {
+    padding: 24px;
+    border: 1px solid #E5E4E8;
+    border-radius: 8px;
+    background: #FFFFFF;
+}
+.mentor-admin-content .completion-notice + .completion-notice { margin-top: 24px; }
+.mentor-admin-content .assistance-form { padding: 32px; border: 1px solid #E5E4E8; border-radius: 8px; }
+.mentor-admin-content .account-form { display: grid; gap: 16px; max-width: 700px; margin: 24px 0; }
+.mentor-admin-content .account-form > div:not(.mentor-admin-actions) { display: grid; gap: 8px; }
+.mentor-admin-content .account-form fieldset { display: grid; gap: 16px; padding: 0; margin: 8px 0; }
+.mentor-admin-content .account-form fieldset > div { display: grid; gap: 8px; }
+.mentor-admin-content .account-form legend { margin-bottom: 16px; }
+.mentor-admin-content :where(input:not([type=hidden]):not([type=checkbox]), select, textarea) {
+    width: 100%;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 8px 16px;
+    border: 1px solid #8b929b;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #2F3742;
+    font: inherit;
+}
+.mentor-admin-content textarea { min-height: 96px; resize: vertical; }
+.mentor-admin-content button {
+    min-height: 44px;
+    min-width: 44px;
+    height: auto;
+    max-width: 100%;
+    padding: 8px 16px;
+    white-space: normal;
+}
+.mentor-admin-content button span { white-space: normal; overflow-wrap: anywhere; }
+.mentor-admin-content .account-form > button { justify-self: start; }
+.mentor-admin-content .mentor-admin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.mentor-admin-content :where(input, select, textarea, button, a, [tabindex]):focus-visible {
+    outline: 3px solid #A52667;
+    outline-offset: 4px;
+}
+.mentor-admin-content .form-errors { border-left: 4px solid #A52667; padding: 16px; background: #FAF9FB; }
+.mentor-admin-content .form-errors ul { padding-left: 24px; list-style: disc; }
+.mentor-admin-content .form-errors a { color: #A52667; text-decoration: underline; }
+.mentor-admin-content .field-error { color: #A52667; font-size: 14px; font-weight: 400; line-height: 1.5; }
+.mentor-admin-content [role=status] { padding: 16px; background: #FAF9FB; border-radius: 8px; }
+@media (max-width: 620px) {
+    .mentor-admin-content .assistance-form { padding: 24px; }
+}

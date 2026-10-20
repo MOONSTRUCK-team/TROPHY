@@ -40,6 +40,16 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await page.waitForFunction(() => !Array.from(document.querySelectorAll('[wire\\:loading]'))
       .some(element => getComputedStyle(element).display !== 'none' && element.getClientRects().length));
   };
+  const errorFocus = async (page, fieldId) => {
+    await page.waitForFunction(() => document.activeElement?.classList.contains('form-errors'));
+    const summary = page.locator('.form-errors');
+    await summary.getByText('Please correct the following fields.', { exact: true }).waitFor();
+    const link = summary.locator(`a[href="#${fieldId}"]`).first();
+    await link.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#'+fieldId).evaluate(element => element === document.activeElement), true, `Error link focuses ${fieldId}`);
+    assert.deepEqual(await summary.locator('a').evaluateAll(anchors => anchors.filter(anchor => !document.getElementById(anchor.hash.slice(1))).map(anchor => anchor.hash)), [], 'Every summary link has a real field destination');
+  };
   const login = async (page, email, admin = false) => {
     await page.goto(base + (admin ? '/admin/login' : '/login'));
     await page.locator('input[type=email]').fill(email);
@@ -54,6 +64,15 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${name}: document overflow at ${width}`);
       assert.equal(await page.locator('main').count(), 1, `${name}: main landmark`);
       assert.equal(await page.locator('h1').count(), 1, `${name}: one page heading`);
+      const smallTargets = await page.locator('.mentor-admin-content input:not([type=hidden]), .mentor-admin-content select, .mentor-admin-content textarea, .mentor-admin-content button').evaluateAll(nodes => nodes.filter(node => {
+        const rect = node.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+      }).map(node => node.id || node.textContent.trim()));
+      assert.deepEqual(smallTargets, [], `${name}: custom admin controls have 44px targets at ${width}`);
+      const headings = await page.locator('.mentor-admin-content h2').evaluateAll(nodes => nodes.map(node => {
+        const style = getComputedStyle(node); return [style.fontSize, style.fontWeight];
+      }));
+      assert.equal(headings.every(([size, weight]) => size === '24px' && weight === '600'), true, `${name}: custom admin heading roles`);
       for (const selector of elements) {
         const clipped = await page.locator(selector).evaluateAll(nodes => nodes.some(node => {
           const style = getComputedStyle(node);
@@ -145,6 +164,11 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await wire(admin, button(admin, 'Save category'));
     await admin.locator('#category-name-error').waitFor();
     assert.equal(await admin.locator('#category-name').getAttribute('aria-invalid'), 'true');
+    await errorFocus(admin, 'category-name');
+    // Repeating the same invalid action updates an existing summary, rather than mounting a new one.
+    await admin.locator('form.account-form').evaluate(form => { form.noValidate = true; });
+    await wire(admin, button(admin, 'Save category'));
+    await errorFocus(admin, 'category-name');
     await admin.locator('#category-name').fill(data.prefix + ' Browser category');
     let release;
     const blocked = new Promise(resolve => { release = resolve; });
@@ -165,6 +189,8 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await saving;
     await admin.unroute(livewireRoute, delay);
     await text(admin, 'Category saved.');
+    assert.equal(await admin.locator('.form-errors').count(), 0, 'Successful action clears validation feedback');
+    assert.equal(await button(admin, 'Save category').isEnabled(), true, 'Successful action remains available');
     const category = admin.locator('li').filter({ hasText: data.prefix + ' Browser category' });
     assert.equal(await category.count(), 1);
     await snapshot(admin, 'one-category');
@@ -212,6 +238,7 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await stale.locator('#organization').fill('Unsaved reference organization');
     await native(stale, 'Save profile');
     await text(stale, 'Reload your profile before saving again');
+    assert.equal(await stale.locator('.form-errors a[href="#profile"]').count(), 0, 'Global stale conflict is not a dead field link');
     assert.equal(await stale.locator('#organization').inputValue(), 'Unsaved reference organization');
     await stale.getByRole('link', { name: 'Reload profile', exact: true }).waitFor();
     await snapshot(stale, 'stale-profile');
@@ -227,6 +254,7 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await wire(admin, button(admin, 'Request changes'));
     await admin.locator('#review-mentor-message-error').waitFor();
     assert.equal(await admin.locator('#review-mentor-message').getAttribute('aria-invalid'), 'true');
+    await errorFocus(admin, 'review-mentor-message');
     await admin.locator('#review-mentor-message').fill('Please clarify your mentoring goals. '+ 'Long explanation '.repeat(75));
     await admin.locator('#internal-review-note').fill('PRIVATE INTERNAL '+data.prefix);
     await wire(admin, button(admin, 'Request changes'));
@@ -314,6 +342,7 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await fresh.locator('#invitation-password-confirmation').fill('different');
     await native(fresh, 'Create mentor account');
     await fresh.locator('.form-errors').waitFor();
+    await errorFocus(fresh, 'invitation-password');
     assert.equal(await fresh.locator('#invitation-password').inputValue(), '');
     assert.equal(await fresh.locator('#invitation-password-confirmation').inputValue(), '');
     await snapshot(fresh, 'invitation-error');
@@ -330,7 +359,13 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await snapshot(fresh, 'invited-partial-profile');
 
     const existing = await pageFor();
-    await credential(existing, 'existing');
+    await login(existing, data.draft);
+    await existing.goto(base + data.links.existing);
+    await text(existing, 'You are signed in with a different account');
+    assert.equal(await existing.locator('input[type=password]').count(), 0);
+    await snapshot(existing, 'wrong-identity-invitation');
+    await native(existing, 'Sign out');
+    assert.equal(new URL(existing.url()).search, '', 'Invitation continuation has no bearer query');
     await text(existing, 'Log in to accept invitation');
     assert.equal(await existing.locator('input[type=password]').count(), 0);
     await snapshot(existing, 'existing-invitation');
@@ -344,19 +379,29 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await text(existing, 'Invitation accepted.');
     const wrong = await pageFor();
     await login(wrong, data.draft);
-    // Issue another existing credential via the administrator surface below for wrong-identity proof.
+    // A different signed-in mentor must be able to sign out and continue the valid activation.
     await wrong.goto(base + data.links.activation);
     await text(wrong, 'Sign out');
     assert.equal(await wrong.locator('input[type=password]').count(), 0);
     await snapshot(wrong, 'wrong-identity');
-
-    const activation = await pageFor();
-    await credential(activation, 'activation');
+    await native(wrong, 'Sign out');
+    assert.equal(new URL(wrong.url()).search, '', 'Activation continuation has no bearer query');
+    await text(wrong, 'Your mentor activation');
+    // Continue from the logout redirect with its proof, without reopening the credential URL.
+    const activation = wrong;
     await snapshot(activation, 'activation');
+    await activation.locator('form.account-form').evaluate(form => { form.noValidate = true; });
+    await activation.locator('#activation-password').fill('short');
+    await activation.locator('#activation-password-confirmation').fill('different');
+    await native(activation, 'Activate mentor account');
+    await errorFocus(activation, 'activation-password');
+    assert.equal(await activation.locator('#activation-password').inputValue(), '');
+    assert.equal(await activation.locator('#activation-password-confirmation').inputValue(), '');
+    await snapshot(activation, 'activation-validation');
     await activation.locator('#activation-password').fill(data.password);
     await activation.locator('#activation-password-confirmation').fill(data.password);
     await activation.locator('#activation-privacy').check();
-    await native(activation, 'Activate account');
+    await native(activation, 'Activate mentor account');
     await text(activation, 'An administrator started your private profile.');
     assert.equal(await activation.locator('#organization').inputValue(), 'Supplied organization');
     assert.equal(await activation.locator('#mentor_checked').isChecked(), false);
@@ -375,6 +420,7 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
       const response = await terminal.goto(base + data.links[suffix]);
       assert.equal(response.status(), 410, `${suffix}: unavailable credential`);
       await terminal.getByRole('heading', { name: 'This link is unavailable', exact: true }).waitFor();
+      await text(terminal, 'It may have expired, been replaced, been cancelled or already been used.');
       assert.equal(await terminal.locator('input[type=password], button[type=submit]').count(), 0);
       assert.equal((await terminal.content()).includes(data.prefix), false, 'Terminal credential discloses recipient');
       await snapshot(terminal, 'terminal-'+suffix);
@@ -392,6 +438,7 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await admin.locator('#invitation-email').fill(data.prefix+'-issued@example.test');
     await wire(admin, button(admin, 'Send invitation'));
     await admin.locator('#invitation-email-error').waitFor();
+    await errorFocus(admin, 'invitation-email');
     await text(admin, 'Use its explicit resend action');
     refresh('links');
     const row = admin.locator('#invitation-'+data.records.issued);
@@ -417,6 +464,13 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     assert.equal(await admin.locator('input[type=password], input[name*=consent]').count(), 0);
     await admin.locator('#create-mentor-name').fill('Minimal created mentor');
     await admin.locator('#create-mentor-email').fill(data.prefix+'-created@example.test');
+    await admin.locator('#create-mentor-biography').evaluate(element => element.removeAttribute('maxlength'));
+    await admin.locator('#create-mentor-biography').fill('x'.repeat(3001));
+    await wire(admin, button(admin, 'Create mentor and send activation'));
+    await admin.locator('#create-mentor-biography-error').waitFor();
+    await errorFocus(admin, 'create-mentor-biography');
+    await snapshot(admin, 'nested-create-validation');
+    await admin.locator('#create-mentor-biography').fill('');
     await wire(admin, button(admin, 'Create mentor and send activation'));
     await text(admin, 'The account is Invited');
     const created = profileState(data.prefix+'-created@example.test');
