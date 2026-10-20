@@ -6,6 +6,7 @@ use App\Actions\Accounts\RegisterAccount;
 use App\Enums\MentorApprovalStatus;
 use App\Jobs\SendMentorMail;
 use App\Mail\MentorReviewOutcomeMail;
+use App\Mail\MentorPendingReviewMail;
 use App\Models\AdminActionLog;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
@@ -67,6 +68,192 @@ class MentorMailDeliveryTest extends TestCase
         $this->assertSame(0, Artisan::call('queue:work', [
             'connection' => 'database', '--queue' => 'account-mail', '--once' => true, '--sleep' => 0,
         ]));
+    }
+
+    public function test_pending_transition_notifies_current_active_admins_once_per_cycle_and_not_for_edits(): void
+    {
+        $admins = collect([
+            User::factory()->create(['role' => 'administrator']),
+            User::factory()->create(['role' => 'administrator']),
+        ]);
+        User::factory()->create(['role' => 'administrator', 'status' => 'inactive']);
+        User::factory()->create(['role' => 'administrator', 'status' => 'suspended']);
+        User::factory()->create(['role' => 'student']);
+        $profile = $this->pendingProfile();
+        $attempts = MentorMailAttempt::where('event_type', 'pending_review')->get();
+        $this->assertCount(2, $attempts);
+        $this->assertSame($admins->pluck('email')->sort()->values()->all(), $attempts->pluck('recipient')->sort()->values()->all());
+        $this->assertSame(1, $attempts->pluck('event_key')->unique()->count());
+        foreach ($attempts as $attempt) {
+            $this->assertSame($profile->id, $attempt->mentor_profile_id);
+            $this->assertSame($profile->review_cycle, $attempt->review_cycle);
+            $this->assertSame($profile->review_cycle, $attempt->generation);
+            $this->assertSame('queued', $attempt->status);
+        }
+        $this->assertDatabaseCount('jobs', 2);
+        app(SaveMentorProfile::class)->execute($profile->user, ['biography' => 'Edited while pending.'], 1);
+        app(SaveMentorProfile::class)->execute($profile->user, [], 1);
+        $this->assertSame(2, MentorMailAttempt::where('event_type', 'pending_review')->count());
+        $this->assertDatabaseCount('jobs', 2);
+        $admin = $admins->first();
+        $this->actingAs($admin)->withSession(['credential_version' => 1]);
+        $profile->refresh();
+        app(ReviewMentorProfile::class)->requestChanges($admin, $profile, $profile->content_version, 1, 'Clarify support.');
+        app(SaveMentorProfile::class)->execute($profile->user, ['biography' => 'Clarified and complete.'], 1);
+        $next = MentorMailAttempt::where('event_type', 'pending_review')->where('review_cycle', $profile->review_cycle + 1)->get();
+        $this->assertCount(2, $next);
+        $this->assertNotSame($attempts->first()->event_key, $next->first()->event_key);
+    }
+
+    public function test_pending_notification_commits_after_profile_and_rollback_dispatches_nothing(): void
+    {
+        User::factory()->create(['role' => 'administrator']);
+        DB::beginTransaction();
+        $this->pendingProfile();
+        $this->assertSame(1, MentorMailAttempt::where('event_type', 'pending_review')->count());
+        $this->assertDatabaseCount('jobs', 0);
+        DB::rollBack();
+        $this->assertDatabaseCount('mentor_mail_attempts', 0);
+        $this->assertDatabaseCount('mentor_profiles', 0);
+        $this->assertDatabaseCount('jobs', 0);
+    }
+
+    public function test_pending_encrypted_worker_targets_private_admin_page_and_deduplicates_delivery(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $profile = $this->pendingProfile();
+        $attempt = MentorMailAttempt::where('event_type', 'pending_review')->sole();
+        $payload = DB::table('jobs')->sole()->payload;
+        $decoded = json_decode($payload, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(SendMentorMail::class, $decoded['data']['commandName']);
+        $this->assertStringNotContainsString('O:', $decoded['data']['command']);
+        $this->assertStringNotContainsString($admin->email, $payload);
+        Mail::fake();
+        config(['mail.default' => 'smtp']);
+        $this->runWorker();
+        $this->assertSame('submitted', $attempt->fresh()->status);
+        Mail::assertSent(MentorPendingReviewMail::class, function ($mail) use ($admin) {
+            $html = $mail->render();
+            $this->assertTrue($mail->hasTo($admin->email));
+            $this->assertStringContainsString(url('/admin/mentor-reviews'), $html);
+            $this->assertStringContainsString('&lt;script&gt;', $html);
+            $this->assertStringNotContainsString('<script>', $html);
+            $this->assertStringNotContainsString('private-only@example.test', $html);
+
+            return true;
+        });
+        (new SendMentorMail($attempt->id))->handle();
+        (new SendMentorMail($attempt->id))->failed(new \RuntimeException('late duplicate'));
+        Mail::assertSentCount(1);
+        $this->assertSame('submitted', $attempt->fresh()->status);
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->fresh()->approval_status);
+    }
+
+    public function test_stale_pending_recipient_owner_event_and_generation_cancel_without_delivery(): void
+    {
+        Mail::fake();
+        foreach (['admin_email', 'admin_inactive', 'admin_role', 'admin_credentials', 'owner_inactive', 'owner_role', 'owner_unverified', 'cycle', 'generation', 'decision', 'event_key'] as $obsolete) {
+            // Isolate each intended recipient; earlier admins must not create extra attempts.
+            User::where('role', 'administrator')->update(['status' => 'inactive']);
+            $admin = User::factory()->create(['role' => 'administrator']);
+            $profile = $this->pendingProfile();
+            $attempt = MentorMailAttempt::where('mentor_profile_id', $profile->id)->where('event_type', 'pending_review')->sole();
+            match ($obsolete) {
+                'admin_email' => $admin->forceFill(['email' => fake()->unique()->safeEmail()])->save(),
+                'admin_inactive' => $admin->forceFill(['status' => 'inactive'])->save(),
+                'admin_role' => $admin->forceFill(['role' => 'student'])->save(),
+                'admin_credentials' => $admin->forceFill(['credential_version' => 2])->save(),
+                'owner_inactive' => $profile->user->forceFill(['status' => 'inactive'])->save(),
+                'owner_role' => $profile->user->forceFill(['role' => 'student'])->save(),
+                'owner_unverified' => $profile->user->forceFill(['email_verified_at' => null])->save(),
+                'cycle' => $profile->forceFill(['review_cycle' => $profile->review_cycle + 1])->save(),
+                'generation' => $attempt->update(['generation' => $attempt->generation + 1]),
+                'decision' => $profile->forceFill(['approval_status' => 'rejected'])->save(),
+                'event_key' => $attempt->update(['event_key' => 'forged-pending-event']),
+            };
+            (new SendMentorMail($attempt->id))->handle();
+            $this->assertSame('cancelled', $attempt->fresh()->status, $obsolete);
+            $this->assertNotNull($attempt->fresh()->cancelled_at, $obsolete);
+        }
+        Mail::assertNothingSent();
+    }
+
+    public function test_changes_and_rejection_outcomes_use_typed_escaped_private_mail_and_deduplicate_events(): void
+    {
+        Mail::fake();
+        config(['mail.default' => 'smtp']);
+        foreach (['requestChanges' => 'changes_requested', 'reject' => 'rejection'] as $action => $event) {
+            User::where('role', 'administrator')->update(['status' => 'inactive']);
+            $profile = $this->pendingProfile();
+            $admin = User::factory()->create(['role' => 'administrator']);
+            $this->actingAs($admin)->withSession(['credential_version' => 1]);
+            $message = '<script>Mentor-facing '.$event.' explanation</script>';
+            app(ReviewMentorProfile::class)->$action($admin, $profile, $profile->content_version, 1, $message, 'INTERNAL OUTCOME SECRET');
+            $audit = AdminActionLog::where('target_user_id', $profile->user_id)->sole();
+            $attempt = MentorMailAttempt::where('audit_id', $audit->id)->sole();
+            $this->assertSame($event, $attempt->event_type);
+            $again = app(MentorMailDelivery::class)->outcome($profile->fresh(), $audit);
+            $this->assertSame($attempt->id, $again->id);
+            (new SendMentorMail($attempt->id))->handle();
+            (new SendMentorMail($attempt->id))->handle();
+            $this->assertSame('submitted', $attempt->fresh()->status);
+            Mail::assertSent(MentorReviewOutcomeMail::class, function ($mail) use ($profile, $message) {
+                if (! $mail->hasTo($profile->user->email)) {
+                    return false;
+                }
+                $html = $mail->render();
+                $this->assertStringContainsString(e($message), $html);
+                $this->assertStringNotContainsString($message, $html);
+                foreach (['INTERNAL OUTCOME SECRET', 'private-only@example.test'] as $private) {
+                    $this->assertStringNotContainsString($private, $html);
+                }
+
+                return true;
+            });
+        }
+        Mail::assertSentCount(2);
+    }
+
+    public function test_stale_changes_outcome_cancels_after_resubmission_and_rejection_after_reopen(): void
+    {
+        Mail::fake();
+        foreach (['requestChanges', 'reject'] as $action) {
+            User::where('role', 'administrator')->update(['status' => 'inactive']);
+            $profile = $this->pendingProfile();
+            $admin = User::factory()->create(['role' => 'administrator']);
+            $this->actingAs($admin)->withSession(['credential_version' => 1]);
+            app(ReviewMentorProfile::class)->$action($admin, $profile, $profile->content_version, 1, 'Explanation');
+            $attempt = MentorMailAttempt::where('mentor_profile_id', $profile->id)->whereIn('event_type', ['rejection', 'changes_requested'])->sole();
+            $profile->refresh();
+            if ($action === 'reject') {
+                app(ReviewMentorProfile::class)->reopen($admin, $profile, $profile->content_version, 1);
+            } else {
+                app(SaveMentorProfile::class)->execute($profile->user, ['biography' => 'Revised biography'], 1);
+            }
+            (new SendMentorMail($attempt->id))->handle();
+            $this->assertSame('cancelled', $attempt->fresh()->status);
+        }
+        Mail::assertNothingSent();
+    }
+
+    public function test_pending_transport_failure_keeps_pending_profile_and_sanitizes_diagnostics(): void
+    {
+        User::factory()->create(['role' => 'administrator']);
+        $profile = $this->pendingProfile();
+        $attempt = MentorMailAttempt::where('event_type', 'pending_review')->sole();
+        config(['mail.default' => 'smtp']);
+        Mail::shouldReceive('mailer')->andThrow(new \RuntimeException('smtp://secret:password@provider'));
+        try {
+            (new SendMentorMail($attempt->id))->handle();
+            $this->fail('Pending email transport failure remains retryable.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Mentor email submission failed.', $e->getMessage());
+            $this->assertNull($e->getPrevious());
+        }
+        (new SendMentorMail($attempt->id))->failed(new \RuntimeException('private provider diagnostics'));
+        $this->assertSame('failed', $attempt->fresh()->status);
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->fresh()->approval_status);
+        $this->assertNotNull($profile->fresh()->submitted_at);
     }
 
     public function test_outcome_attempt_commits_before_encrypted_job_and_rollback_dispatches_nothing(): void
