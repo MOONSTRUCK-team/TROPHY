@@ -13,6 +13,7 @@ use App\Models\MentorMailAttempt;
 use App\Models\User;
 use App\Services\Mentors\ManageMentorInvitation;
 use App\Services\Mentors\MentorMailDelivery;
+use App\Services\Mentors\MentorPublication;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -20,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
@@ -96,6 +98,91 @@ class MentorInvitationTest extends TestCase
         $payload = json_decode(DB::table('jobs')->orderByDesc('id')->first()->payload, true, flags: JSON_THROW_ON_ERROR);
 
         return unserialize(Crypt::decrypt($payload['data']['command']));
+    }
+
+    public function test_new_recipient_accepts_once_into_a_fixed_identity_hidden_partial_mentor_draft(): void
+    {
+        [$invitation, $token] = $this->invitation(['email' => 'new.mentor@example.test', 'full_name' => 'Invited Mentor']);
+        $password = 'New-mentor-password-123';
+        $data = ['token' => $token, 'generation' => 1, 'password' => $password,
+            'password_confirmation' => $password, 'privacy' => '1',
+            // Request identity and privileged profile state cannot override the invitation.
+            'email' => 'attacker@example.test', 'role' => 'administrator', 'approval_status' => 'approved'];
+
+        $this->post('/mentor-invitations/'.$invitation->id, $data)
+            ->assertRedirect(route('account.mentor'))->assertSessionHasNoErrors();
+
+        $mentor = User::where('email', $invitation->email)->sole();
+        $this->assertSame('mentor', $mentor->role->value);
+        $this->assertTrue($mentor->isActive());
+        $this->assertTrue(Hash::check($password, $mentor->password));
+        $this->assertTrue($mentor->hasVerifiedEmail());
+        $this->assertNotNull($mentor->privacy_accepted_at);
+        $this->assertAuthenticatedAs($mentor);
+        $profile = $mentor->mentorProfile()->sole();
+        $this->assertSame('invitation', $profile->joining_path);
+        $this->assertSame($invitation->authorizing_admin_id, $profile->authorizing_admin_id);
+        $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status);
+        $this->assertNull($profile->public_consent_at);
+        $this->assertNull($profile->approved_at);
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+        $this->assertNotNull($invitation->fresh()->accepted_at);
+        $this->assertSame($mentor->id, $invitation->fresh()->target_user_id);
+        $this->assertSame($profile->id, $invitation->fresh()->mentor_profile_id);
+        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('mentor_profiles', 1);
+        $this->assertDatabaseMissing('users', ['email' => 'attacker@example.test']);
+        $this->assertStringNotContainsString($token, serialize(session()->all()));
+
+        $before = $mentor->fresh()->getRawOriginal();
+        $this->post('/mentor-invitations/'.$invitation->id, $data)->assertStatus(410);
+        $this->assertSame($before, $mentor->fresh()->getRawOriginal());
+        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('mentor_profiles', 1);
+    }
+
+    public function test_existing_mentor_acceptance_preserves_password_role_credentials_and_approved_history(): void
+    {
+        $mentor = app(RegisterAccount::class)->execute(['role' => 'mentor', 'email' => 'accepted.existing@example.test', 'password' => 'Existing-password-123']);
+        $mentor->forceFill(['email_verified_at' => now()])->save();
+        $profile = $mentor->mentorProfile;
+        $profile->forceFill(['approval_status' => 'approved', 'approved_at' => now(), 'hidden_at' => now()])->save();
+        [$invitation, $token] = $this->invitation(['email' => $mentor->email, 'target_user_id' => $mentor->id, 'mentor_profile_id' => $profile->id]);
+        $before = $mentor->fresh()->getRawOriginal();
+        $approvedAt = $profile->approved_at->toISOString();
+        $hiddenAt = $profile->hidden_at->toISOString();
+
+        $this->actingAs($mentor)->withSession(['credential_version' => $mentor->credential_version])
+            ->post('/mentor-invitations/'.$invitation->id, ['token' => $token, 'generation' => 1,
+                'password' => 'Injected-reset-password-123', 'role' => 'administrator'])
+            ->assertRedirect(route('account.mentor'))->assertSessionHasNoErrors();
+
+        $this->assertSame($before, $mentor->fresh()->getRawOriginal());
+        $this->assertSame(MentorApprovalStatus::Approved, $profile->fresh()->approval_status);
+        $this->assertSame($approvedAt, $profile->fresh()->approved_at->toISOString());
+        $this->assertSame($hiddenAt, $profile->fresh()->hidden_at->toISOString());
+        $this->assertNull($profile->fresh()->public_consent_at);
+        $this->assertNotNull($invitation->fresh()->accepted_at);
+        $this->assertDatabaseCount('mentor_profiles', 1);
+        $this->assertDatabaseCount('users', 2);
+    }
+
+    public function test_existing_mentor_login_resumes_only_the_validated_invitation_without_storing_bearer_secret(): void
+    {
+        $mentor = app(RegisterAccount::class)->execute(['role' => 'mentor', 'email' => 'resume@example.test', 'password' => 'Existing-password-123']);
+        [$invitation, $token] = $this->invitation(['email' => $mentor->email, 'target_user_id' => $mentor->id]);
+        $this->get($this->landingUrl($invitation, $token))->assertOk();
+        $this->assertStringNotContainsString($token, serialize(session()->all()));
+
+        $this->post(route('login.store'), ['email' => strtoupper($mentor->email), 'password' => 'Existing-password-123',
+            'redirect' => 'https://attacker.example.test', 'invitation_id' => 999999])
+            ->assertRedirect('/mentor-invitations/'.$invitation->id);
+
+        $this->assertStringNotContainsString($token, serialize(session()->all()));
+        $this->get('/mentor-invitations/'.$invitation->id)->assertOk()->assertSee('Accept invitation')
+            ->assertDontSee('type="password"', false);
+        $this->assertNull($invitation->fresh()->accepted_at);
+        $this->assertFalse($mentor->fresh()->hasVerifiedEmail());
     }
 
     public function test_valid_fixed_recipient_landing_gives_new_account_guidance_without_mutation(): void
