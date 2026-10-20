@@ -16,11 +16,11 @@ created: "2026-10-19"
 | Framework | Existing PHPUnit 12 / Laravel 13, PostgreSQL |
 | Config | phpunit.xml, tests/TestCase.php |
 | Test database | trophy_testing only; never migrate/reset development trophy for tests |
-| Runtime | PHP 8.4 and Node 22; shell defaults must not be assumed |
-| Quick run | /opt/homebrew/opt/php@8.4/bin/php vendor/bin/phpunit --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete tests/Feature/MentorProfileTest.php |
-| Full suite | /opt/homebrew/opt/php@8.4/bin/php vendor/bin/phpunit --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete |
+| Runtime | PHP 8.5.11, PostgreSQL 18.6 and Node 22; verify selected runtime before execution |
+| Quick run | php vendor/bin/phpunit --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete tests/Feature/MentorProfileTest.php |
+| Full suite | php vendor/bin/phpunit --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete |
 | Other checks | vendor/bin/pint --test; npm run build; git diff --check |
-| Baseline | Full executed suite245 tests/4498 assertions; after browser feedback fix128 relevant tests/2184 assertions passed |
+| Baseline | Historical execution: 245 tests/4498 assertions, then 128 relevant tests/2184 assertions after browser feedback. Runtime-upgrade record: 257 tests/5185 assertions; 41 browser criteria at 390/768/1280. |
 
 ## Sampling Rate
 
@@ -77,6 +77,14 @@ Grouped form readability, focus/error announcements, status/review-conflict guid
 - [x] Required PostgreSQL races, local SMTP and browser checks passed during execution.
 
 Audit: all13 requirements map to passing behavioral tests; all13 task rows now have executed evidence. No automated coverage gap was found. Plan10 records245 tests/4498 assertions,14 real process races and all6 typed events through real local SMTP; Plan11 records41 UI criteria at390/768/1280 and128 follow-up PHP tests/2184 assertions. Human UAT concerns readability/wording/experience, independently of automated coverage. Six flagged edge-classification rows remain documented in EDGE-COVERAGE; no human classification is invented.
+
+## Runtime and UAT evidence refresh — 2026-10-20
+
+The required `verify:post` validation hook rechecked all 12 PLAN/SUMMARY scopes, the 13 task rows, existing behavioral test targets and isolated test configuration. No missing automated target or new coverage gap was found. Historical PLAN commands naming PHP 8.4 describe their original execution; the current commands above use the PHP 8.5 runtime selected by the shell or an explicit executable.
+
+The existing private record `storage/app/private/runtime-upgrade-20261020T120218Z/upgrade-result.json` reports PHP 8.5.11/PostgreSQL 18.6, 257 tests/5185 assertions and 41 browser criteria at 390/768/1280, with the development snapshot preserved after tests. Its browser `coverage.json` was read from private run `trophy-phase3-HI7VHR`. These are reused execution results, not tests rerun by this auditor. The parent owns the final regression after the light-mode change.
+
+`03-UAT.md` now records 14 explicit manual passes plus six automated passes, no issues/pending/blocked items, and the user's acceptance of the stated boundaries with no additional scenarios. This supersedes the earlier pending human edge-classification note above. Admin navigation/status clarity is explicitly scheduled as Phase 04's first work; it introduces no unresolved Phase 03 validation gap. Required hooks ran inline with the inherited session model; no unsupported model override, new tests or implementation edits were needed.
 
 ## Validation Audit 2026-10-20
 

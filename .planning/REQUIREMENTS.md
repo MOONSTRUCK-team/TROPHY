@@ -48,22 +48,22 @@ User-confirmed restoration on 2026-10-12 supersedes the 2026-10-09 live-email/ti
 
 ### Mentor profiles and onboarding
 
-- [ ] **MENT-01** (Must): Mentors can complete and edit name, organization, job title, biography, expertise areas, domains, support types, required private contact email, optional private phone and availability. Source: PDF §§3.5, 5. User override: 2026-10-09.
-- [ ] **MENT-02** (Must): Mentors can select available, limited or not accepting requests; the last setting hides the request button. Source: PDF §3.5.
-- [ ] **MENT-03** (Must): Publish only approved mentors with recorded public-display consent; all unapproved or nonconsenting profiles remain hidden. Source: PDF §§3.5–3.6, 4.
-- [ ] **MENT-04** (Must): A self-registering mentor verifies account email, completes the profile, gives consent and submits for pending external review; pending profiles remain hidden and the mentor sees status. Source: PDF §4.1; restored 2026-10-12.
-- [ ] **MENT-05** (Must): Administrators record external vetting results by approving/rejecting self-registered mentors, with optional internal note, actor and timestamp; the platform does not perform vetting. Source: PDF §§3.6, 4.1.
-- [ ] **MENT-06** (Must): Admins invite an expert using name, fixed email and optional note; email a personal single-use registration link valid for 14 days. Source: PDF §§3.6, 4.2; restored 2026-10-12.
-- [ ] **MENT-07** (Must): An invited expert sets a password, completes the mentor profile and consents; automatically approve the profile and record the inviting administrator as approver. Source: PDF §4.2.
-- [ ] **MENT-08** (Must): Track invitation queued/submitted/failed delivery separately from accepted/expired/cancelled lifecycle; resend/regenerate including expired links invalidates the previous token; cancellation blocks redemption. Submission is not inbox receipt. Source: PDF §§3.6, 4.2; restored 2026-10-12.
-- [ ] **MENT-09** (Must): Admins create a mentor account/profile and email a secure single-use 14-day activation link; the mentor sets a password, reviews/corrects data and consents before publication. Resend/regenerate expired links and invalidate old tokens. Source: PDF §§3.6, 4.3; restored 2026-10-12.
-- [ ] **MENT-10** (Must): Admins can hide any mentor profile at any time. Source: PDF §3.6.
-- [ ] **MENT-11** (Should): Admins can request changes to a self-registered profile rather than reject it. Source: PDF §3.6.
+- [x] **MENT-01** (Must): Mentors can complete and edit name, organization, job title, biography, expertise areas, domains, support types, required private contact email, optional private phone and availability. Source: PDF §§3.5, 5. User override: 2026-10-09.
+- [x] **MENT-02** (Must): Mentors can select available, limited or not accepting requests; the last setting hides the request button. Source: PDF §3.5.
+- [x] **MENT-03** (Must): Publish only approved mentors with recorded public-display consent; all unapproved or nonconsenting profiles remain hidden. Source: PDF §§3.5–3.6, 4.
+- [x] **MENT-04** (Must): A self-registering mentor verifies account email, completes the profile, gives consent and submits for pending external review; pending profiles remain hidden and the mentor sees status. Source: PDF §4.1; restored 2026-10-12.
+- [x] **MENT-05** (Must): Administrators record external vetting results by approving/rejecting self-registered mentors, with optional internal note, actor and timestamp; the platform does not perform vetting. Source: PDF §§3.6, 4.1.
+- [x] **MENT-06** (Must): Admins invite an expert using name, fixed email and optional note; email a personal single-use registration link valid for 14 days. Source: PDF §§3.6, 4.2; restored 2026-10-12.
+- [x] **MENT-07** (Must): An invited expert sets a password, completes the mentor profile and consents; automatically approve the profile and record the inviting administrator as approver. Source: PDF §4.2.
+- [x] **MENT-08** (Must): Track invitation queued/submitted/failed delivery separately from accepted/expired/cancelled lifecycle; resend/regenerate including expired links invalidates the previous token; cancellation blocks redemption. Submission is not inbox receipt. Source: PDF §§3.6, 4.2; restored 2026-10-12.
+- [x] **MENT-09** (Must): Admins create a mentor account/profile and email a secure single-use 14-day activation link; the mentor sets a password, reviews/corrects data and consents before publication. Resend/regenerate expired links and invalidate old tokens. Source: PDF §§3.6, 4.3; restored 2026-10-12.
+- [x] **MENT-10** (Must): Admins can hide any mentor profile at any time. Source: PDF §3.6.
+- [x] **MENT-11** (Should): Admins can request changes to a self-registered profile rather than reject it. Source: PDF §3.6.
 
 ### Mentor notifications
 
-- [ ] **MAIL-01** (Must): Email self-registered mentors approval/rejection decisions; private platform status remains available. Source: PDF §§3.9, 4.1; restored 2026-10-12.
-- [ ] **MAIL-02** (Must): Email administrators when a self-registered mentor awaits approval; private administration views remain. Source: PDF §§3.9, 4.1; user clarification; restored 2026-10-12.
+- [x] **MAIL-01** (Must): Email self-registered mentors approval/rejection decisions; private platform status remains available. Source: PDF §§3.9, 4.1; restored 2026-10-12.
+- [x] **MAIL-02** (Must): Email administrators when a self-registered mentor awaits approval; private administration views remain. Source: PDF §§3.9, 4.1; user clarification; restored 2026-10-12.
 
 ### Mentor discovery
 
@@ -160,19 +160,19 @@ Each planned requirement has one owning phase. Cross-cutting privacy and credent
 | PROF-02 | Phase 2 | Must | Complete |
 | PROF-03 | Phase 2 | Must | Complete |
 | PROF-04 | Phase 2 | Should | Complete |
-| MENT-01 | Phase 3 | Must | Pending |
-| MENT-02 | Phase 3 | Must | Pending |
-| MENT-03 | Phase 3 | Must | Pending |
-| MENT-04 | Phase 3 | Must | Pending |
-| MENT-05 | Phase 3 | Must | Pending |
-| MENT-06 | Phase 3 | Must | Pending |
-| MENT-07 | Phase 3 | Must | Pending |
-| MENT-08 | Phase 3 | Must | Pending |
-| MENT-09 | Phase 3 | Must | Pending |
-| MENT-10 | Phase 3 | Must | Pending |
-| MENT-11 | Phase 3 | Should | Pending |
-| MAIL-01 | Phase 3 | Must | Pending |
-| MAIL-02 | Phase 3 | Must | Pending |
+| MENT-01 | Phase 3 | Must | Complete |
+| MENT-02 | Phase 3 | Must | Complete |
+| MENT-03 | Phase 3 | Must | Complete |
+| MENT-04 | Phase 3 | Must | Complete |
+| MENT-05 | Phase 3 | Must | Complete |
+| MENT-06 | Phase 3 | Must | Complete |
+| MENT-07 | Phase 3 | Must | Complete |
+| MENT-08 | Phase 3 | Must | Complete |
+| MENT-09 | Phase 3 | Must | Complete |
+| MENT-10 | Phase 3 | Must | Complete |
+| MENT-11 | Phase 3 | Should | Complete |
+| MAIL-01 | Phase 3 | Must | Complete |
+| MAIL-02 | Phase 3 | Must | Complete |
 | DISC-01 | Phase 4 | Must | Pending |
 | DISC-02 | Phase 4 | Must | Pending |
 | DISC-03 | Phase 4 | Must | Pending |

@@ -24,7 +24,7 @@ Private owner/admin commands; credential email/anonymous redemption; public allo
 |---|---|---|---|---|---|---|---|
 | T-03-01 | Elevation of privilege | SaveMentorProfile | high | mitigate | Reload active owner/current session under User/profile locks; guard lifecycle fields; test cross-owner denial. | SaveMentorProfile.php; MentorProfileTest | closed |
 | T-03-02 | Information disclosure | mentor account page | high | mitigate | Private middleware and owner-only profile load; no public serialization. | MentorProfileController.php; PrivateAccountResponse; MentorProfileTest | closed |
-| T-03-SC | Tampering | package installs | high | mitigate | No new package install; preserve lockfiles. | No dependency install; composer/npm lockfiles unchanged by Phase03 | closed |
+| T-03-SC | Tampering | package installs | high | mitigate | No new package install; preserve lockfiles. | Original Phase03 slices added no dependencies. Separately authorized runtime commit 9a0064d raises PHP platform to ^8.5; composer.lock package names, versions and source references are unchanged. Browser tooling still resolves installed packages only. | closed |
 | T-03-03 | Tampering | profile taxonomy sync | medium | mitigate | Validate active IDs, unique pivots and sync in locked transaction. | SaveMentorProfile.php taxonomy shared locks and unique pivots; MentorProfileTest | closed |
 | T-03-04 | Elevation of privilege | MentorTaxonomies | high | mitigate | Fresh active-admin authorization in page and service mutations. | ManageMentorTaxonomy.php fresh administrator check; MentorProfileTest | closed |
 | T-03-05 | Tampering | consent/save race | high | mitigate | Owner locks and expected versions; explicit race coverage in Plan 10. | SetMentorConsent.php/SaveMentorProfile.php versions; MentorConcurrencyTest | closed |
@@ -69,4 +69,20 @@ Full server regression245 tests/4498 assertions passed; after shared feedback UI
 - [x] threats_open:0 confirmed.
 - [x] status:verified.
 
-Approval: verified controls; human experience review remains pending.
+Approval: verified controls. Human experience acceptance is recorded in 03-UAT.md (14 manual passes, six automated passes); the separate admin-clarity improvement is scheduled first in Phase 04.
+
+## Runtime and UAT evidence refresh — 2026-10-20
+
+The active `verify:post` security hook remains ASVS L1 with an authored plan-time register: 25 unique threats, 25 closed, zero blocking open. The workflow's L1 short-circuit applies; no L2/L3 audit or new threat scan is claimed. Existing closed dispositions and the no-accepted-risks ledger are preserved.
+
+Source checks retain locked owner/admin/version boundaries, recipient/purpose/generation checks, encrypted after-commit jobs, explicit public projection, and the fixture's environment/config/actual-database checks for `trophy_testing`. The runtime runner's only change is resolving `TROPHY_PHP` or `php`; its test-database guard, private artifacts and redacted diagnostics remain. `026b997` changes panel theme configuration only and preserves authentication, active-account, credential-version and private-response middleware.
+
+The runtime-upgrade record `storage/app/private/runtime-upgrade-20261020T120218Z/upgrade-result.json` reports PHP 8.5.11/PostgreSQL 18.6, 257 tests/5185 assertions, 41 responsive browser criteria and a preserved development snapshot. These are reused results; the parent owns final regression after the light-mode change. The platform/lock diff has no added package or changed package version/reference; the phpdotenv source/dist repository URL changes with its existing version/reference retained. This audit installed nothing and sent no external email.
+
+## Security Audit 2026-10-20
+
+| Metric | Count |
+|---|---|
+| Threats found | 25 |
+| Closed | 25 |
+| Open | 0 |

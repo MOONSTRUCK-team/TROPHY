@@ -2,7 +2,7 @@
 
 ## Scope restoration — 2026-10-12
 
-The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Account verification/recovery and authorized Mailgun sandbox receipt/redemption are verified in completed Phase 2.1. Mentor/request email and timers remain future phase work; production sender/DNS/EU evidence remains Phase 6. Follow the restored scope rather than older no-email criteria.
+The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Account verification/recovery and authorized Mailgun sandbox receipt/redemption are verified in completed Phase 2.1. Mentor onboarding and decision email are validated in Phase 3; request email and timers remain Phase 4 work; production sender/DNS/EU evidence remains Phase 6. Follow the restored scope rather than older no-email criteria.
 
 ## What This Is
 
@@ -23,6 +23,9 @@ Students and startups can find a trusted mentor and reach them through an accept
 
 ### Validated
 
+- ✓ Mentor profile completion, self-registration, invitation and administrator-created onboarding; recorded review decisions, independent public consent and hiding — Phase 3.
+- ✓ Mentor invitation/activation/review and administrator pending-review mail with durable private status — Phase 3; local SMTP evidence, not production inbox readiness.
+
 - ✓ Secure individual accounts and editable requester profiles — Phase 2; account verification, configurable queued SMTP and self-service 60-minute recovery with audited 48-hour fallback — Phase 2.1.
 - ✓ Authorized Mailgun US sandbox verification/recovery inbox receipts and credential redemption — Phase 2.1; production sender/domain/DNS/EU evidence remains Phase 6.
 
@@ -36,10 +39,9 @@ Phase 1 goal verification passed on 2026-10-09: 20 tests/94 assertions, build/pl
 ### Active
 
 - [ ] Actual published mentor/opportunity directory workflows using the validated TROPHY homepage/shared shell.
-- [ ] Mentor profile completion and onboarding; student/startup profiles and account access are validated in Phases 2/2.1.
-- [ ] Self-registration, invitation and administrator-created mentor onboarding; external vetting recorded by admins and public consent enforced.
 - [ ] Mentorship requests with mentor accept/decline, cancellation and accepted-only private contact cards. Restore 7-day unanswered-request reminders and 14-day automatic expiry in Phase 4.
-- [ ] Mentor onboarding/decision and request/contact notifications, retaining private platform status. Account confirmation/recovery and audited admin fallback are validated in Phase 2.1.
+- [ ] Request/contact notifications and private platform status — Phase 4; account mail is validated in Phase 2.1 and mentor mail in Phase 3.
+- [ ] Clarify admin navigation, mentor workflows, status explanations and next actions as the first work of Phase 4; retain the light-only admin theme.
 - [ ] Opportunities, user moderation, filter taxonomies and required operational reports with date filters/CSV.
 - [ ] Responsive and accessible user journeys, performance/privacy verification and documented production handover.
 
@@ -80,6 +82,9 @@ Accounts belong to individuals; startup details are attached to the representati
 | Laravel/Filament/Livewire/Tailwind/PostgreSQL architecture | PDF's maintainability proposal | Confirmed during Phase 1 |
 | Allowlist public fields and disable sample fixtures in production | Avoid exposing private contact/message data or invented activity | Verified in Phase 1 |
 | Separate reserved-recipient loopback probes from application notifications | Preserve useful queue/scheduler evidence without external sends | Verified in Phase 1 |
+| Keep mentor consent, review approval, administrator hiding and mail status independent | Preserve mentor control and honest operator status | Verified in Phase 3 |
+| PHP 8.5 and PostgreSQL 18; database-backed cache, sessions and queues without Redis | User runtime upgrade and deployment preference | Verified in Phase 3 final regression |
+| Improve admin-panel clarity first in Phase 4; use light theme only for now | Explicit user feedback during Phase 3 UAT | Scheduled; light-only theme implemented |
 
 No accepted ADRs were supplied; none of the proposed technical choices are ADR-locked. User-confirmed scope decisions take precedence over conflicting source priorities.
 
@@ -87,4 +92,4 @@ No accepted ADRs were supplied; none of the proposed technical choices are ADR-l
 
 Resolve during appropriate phase planning: exact framework versions/providers, refined fields/indexes, request-message retention, active-user/report date definitions, performance baseline, languages/localization and rendered reference design details. Do not infer an extra role, feature or numerical target from missing information.
 
-*Last updated: 2026-10-19 after Phase 2.1 completion; Phase 3 is next.*
+*Last updated: 2026-10-20 after Phase 3 completion; Phase 4 is next.*

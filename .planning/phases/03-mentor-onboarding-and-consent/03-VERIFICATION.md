@@ -1,64 +1,73 @@
 ---
 phase: 03-mentor-onboarding-and-consent
-verified: 2026-10-20T11:17:53Z
-status: human_needed
-score: 62/63 must-haves verified
-covered_files: [".planning/phases/03-mentor-onboarding-and-consent/03-01-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-01-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-02-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-02-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-03-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-03-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-04-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-04-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-05-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-05-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-06-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-06-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-07-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-07-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-08-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-08-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-09-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-09-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-10-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-10-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-11-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-11-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-12-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-12-SUMMARY.md","app/Actions/Accounts/RegisterAccount.php","app/Enums/MentorApprovalStatus.php","app/Enums/MentorAvailability.php","app/Enums/MentorJoiningPath.php","app/Filament/Pages/CreateMentor.php","app/Filament/Pages/MentorInvitations.php","app/Filament/Pages/MentorReviews.php","app/Filament/Pages/MentorTaxonomies.php","app/Http/Controllers/AccountController.php","app/Http/Controllers/Auth/LoginController.php","app/Http/Controllers/MentorActivationController.php","app/Http/Controllers/MentorInvitationController.php","app/Http/Controllers/MentorProfileController.php","app/Http/Middleware/PrivateAccountResponse.php","app/Http/Requests/AcceptMentorInvitationRequest.php","app/Http/Requests/ActivateMentorAccountRequest.php","app/Http/Requests/SaveMentorProfileRequest.php","app/Http/Requests/SetMentorConsentRequest.php","app/Jobs/SendMentorMail.php","app/Mail/MentorActivationMail.php","app/Mail/MentorInvitationMail.php","app/Mail/MentorPendingReviewMail.php","app/Mail/MentorReviewOutcomeMail.php","app/Models/AdminActionLog.php","app/Models/ExpertiseArea.php","app/Models/MentorInvitation.php","app/Models/MentorMailAttempt.php","app/Models/MentorProfile.php","app/Models/SupportType.php","app/Models/User.php","app/Providers/AppServiceProvider.php","app/Providers/Filament/AdminPanelProvider.php","app/Services/Accounts/EmailVerificationPolicy.php","app/Services/Mentors/AcceptMentorInvitation.php","app/Services/Mentors/ActivateMentorAccount.php","app/Services/Mentors/CreateMentorAccount.php","app/Services/Mentors/ManageMentorInvitation.php","app/Services/Mentors/ManageMentorTaxonomy.php","app/Services/Mentors/ManageMentorVisibility.php","app/Services/Mentors/MentorMailDelivery.php","app/Services/Mentors/MentorProfileCompleteness.php","app/Services/Mentors/MentorPublication.php","app/Services/Mentors/MentorRecipientLock.php","app/Services/Mentors/ReviewMentorProfile.php","app/Services/Mentors/SaveMentorProfile.php","app/Services/Mentors/SetMentorConsent.php","app/Support/MentorActivationDestination.php","app/Support/MentorInvitationDestination.php","bootstrap/app.php","config/database.php","database/migrations/2026_10_19_030001_create_mentor_profiles_and_taxonomies.php","database/migrations/2026_10_19_030002_create_mentor_credentials_mail_and_audit_fields.php","database/seeders/MentorTaxonomySeeder.php","docs/account-operations.md","docs/data-model.md","docs/email-operations.md","docs/wireframes.md","phpunit.xml","resources/css/app.css","resources/js/app.js","resources/views/account/mentor-profile.blade.php","resources/views/components/form-feedback.blade.php","resources/views/filament/pages/create-mentor.blade.php","resources/views/filament/pages/mentor-invitations.blade.php","resources/views/filament/pages/mentor-reviews.blade.php","resources/views/filament/pages/mentor-taxonomies.blade.php","resources/views/mail/mentor-activation.blade.php","resources/views/mail/mentor-invitation.blade.php","resources/views/mail/mentor-pending-review.blade.php","resources/views/mail/mentor-review-outcome.blade.php","resources/views/mentors/activation.blade.php","resources/views/mentors/invitation.blade.php","routes/web.php","scripts/smtp-capture.cjs","tests/Browser/phase-three-acceptance.cjs","tests/Browser/run-phase-three-acceptance.cjs","tests/Feature/AccountAccessTest.php","tests/Feature/MentorActivationTest.php","tests/Feature/MentorConcurrencyTest.php","tests/Feature/MentorInvitationTest.php","tests/Feature/MentorMailDeliveryTest.php","tests/Feature/MentorProfileTest.php","tests/Feature/MentorPublicationTest.php","tests/Feature/MentorReviewTest.php","tests/Feature/PhaseThreeAcceptanceTest.php","tests/Feature/PhaseTwoAcceptanceTest.php","tests/Support/mentor-browser-fixture.php","tests/Support/mentor-race-worker.php","tests/TestCase.php"]
-covered_digest: "v3:sha256:c3db57c984ccd739e6c0c1283c05a6059f9fd351fe8f635bee59a13faeee9b20"
+verified: 2026-10-20T16:28:44Z
+status: passed
+score: 63/63 must-haves verified
+covered_files: [".planning/phases/03-mentor-onboarding-and-consent/03-01-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-01-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-02-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-02-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-03-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-03-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-04-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-04-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-05-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-05-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-06-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-06-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-07-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-07-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-08-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-08-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-09-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-09-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-10-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-10-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-11-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-11-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-12-PLAN.md",".planning/phases/03-mentor-onboarding-and-consent/03-12-SUMMARY.md",".planning/phases/03-mentor-onboarding-and-consent/03-EDGE-COVERAGE.json",".planning/phases/03-mentor-onboarding-and-consent/03-REGRESSION.md",".planning/phases/03-mentor-onboarding-and-consent/03-REVIEW-DISPOSITION.md",".planning/phases/03-mentor-onboarding-and-consent/03-REVIEW.md",".planning/phases/03-mentor-onboarding-and-consent/03-SECURITY.md",".planning/phases/03-mentor-onboarding-and-consent/03-UAT.md",".planning/phases/03-mentor-onboarding-and-consent/03-UI-COVERAGE.json",".planning/phases/03-mentor-onboarding-and-consent/03-UI-REVIEW.md",".planning/phases/03-mentor-onboarding-and-consent/03-VALIDATION.md","app/Actions/Accounts/RegisterAccount.php","app/Enums/MentorApprovalStatus.php","app/Enums/MentorAvailability.php","app/Enums/MentorJoiningPath.php","app/Filament/Pages/CreateMentor.php","app/Filament/Pages/MentorInvitations.php","app/Filament/Pages/MentorReviews.php","app/Filament/Pages/MentorTaxonomies.php","app/Http/Controllers/AccountController.php","app/Http/Controllers/Auth/LoginController.php","app/Http/Controllers/MentorActivationController.php","app/Http/Controllers/MentorInvitationController.php","app/Http/Controllers/MentorProfileController.php","app/Http/Middleware/PrivateAccountResponse.php","app/Http/Requests/AcceptMentorInvitationRequest.php","app/Http/Requests/ActivateMentorAccountRequest.php","app/Http/Requests/SaveMentorProfileRequest.php","app/Http/Requests/SetMentorConsentRequest.php","app/Jobs/SendMentorMail.php","app/Mail/MentorActivationMail.php","app/Mail/MentorInvitationMail.php","app/Mail/MentorPendingReviewMail.php","app/Mail/MentorReviewOutcomeMail.php","app/Models/AdminActionLog.php","app/Models/ExpertiseArea.php","app/Models/MentorInvitation.php","app/Models/MentorMailAttempt.php","app/Models/MentorProfile.php","app/Models/SupportType.php","app/Models/User.php","app/Providers/AppServiceProvider.php","app/Providers/Filament/AdminPanelProvider.php","app/Services/Accounts/EmailVerificationPolicy.php","app/Services/Mentors/AcceptMentorInvitation.php","app/Services/Mentors/ActivateMentorAccount.php","app/Services/Mentors/CreateMentorAccount.php","app/Services/Mentors/ManageMentorInvitation.php","app/Services/Mentors/ManageMentorTaxonomy.php","app/Services/Mentors/ManageMentorVisibility.php","app/Services/Mentors/MentorMailDelivery.php","app/Services/Mentors/MentorProfileCompleteness.php","app/Services/Mentors/MentorPublication.php","app/Services/Mentors/MentorRecipientLock.php","app/Services/Mentors/ReviewMentorProfile.php","app/Services/Mentors/SaveMentorProfile.php","app/Services/Mentors/SetMentorConsent.php","app/Support/MentorActivationDestination.php","app/Support/MentorInvitationDestination.php","bootstrap/app.php","composer.json","composer.lock","config/database.php","database/migrations/2026_10_19_030001_create_mentor_profiles_and_taxonomies.php","database/migrations/2026_10_19_030002_create_mentor_credentials_mail_and_audit_fields.php","database/seeders/MentorTaxonomySeeder.php","docs/account-operations.md","docs/data-model.md","docs/email-operations.md","docs/wireframes.md","phpunit.xml","resources/css/app.css","resources/css/filament/admin/theme.css","resources/js/app.js","resources/views/account/mentor-profile.blade.php","resources/views/components/form-feedback.blade.php","resources/views/filament/pages/create-mentor.blade.php","resources/views/filament/pages/mentor-invitations.blade.php","resources/views/filament/pages/mentor-reviews.blade.php","resources/views/filament/pages/mentor-taxonomies.blade.php","resources/views/mail/mentor-activation.blade.php","resources/views/mail/mentor-invitation.blade.php","resources/views/mail/mentor-pending-review.blade.php","resources/views/mail/mentor-review-outcome.blade.php","resources/views/mentors/activation.blade.php","resources/views/mentors/invitation.blade.php","routes/web.php","scripts/smtp-capture.cjs","storage/logs/phase03-final-browser.log","storage/logs/phase03-final-regression.log","tests/Browser/phase-email-acceptance.cjs","tests/Browser/phase-three-acceptance.cjs","tests/Browser/run-phase-three-acceptance.cjs","tests/Feature/AccountAccessTest.php","tests/Feature/MentorActivationTest.php","tests/Feature/MentorConcurrencyTest.php","tests/Feature/MentorInvitationTest.php","tests/Feature/MentorMailDeliveryTest.php","tests/Feature/MentorProfileTest.php","tests/Feature/MentorPublicationTest.php","tests/Feature/MentorReviewTest.php","tests/Feature/PhaseThreeAcceptanceTest.php","tests/Feature/PhaseTwoAcceptanceTest.php","tests/Support/mentor-browser-fixture.php","tests/Support/mentor-race-worker.php","tests/TestCase.php"]
+covered_digest: "v3:sha256:79a42a4dac5a136e4ad01c987474989c3048f1653e815b25791b27033adf4cdf"
 behavior_unverified: 0
 overrides_applied: 0
 decision_coverage:
   honored: 16
   total: 16
   not_honored: []
-flagged_prohibitions: 3
+flagged_prohibitions: 0
+resolved_prohibitions: 3
+re_verification:
+  previous_status: human_needed
+  previous_score: 62/63
+  gaps_closed:
+    - "P11.8: čitljivost i formulacije potvrđene kroz UAT 12."
+    - "Najave čitača ekrana i tastatura potvrđene kroz UAT 13."
+    - "Tri zabrane i šest neklasifikovanih pitanja prihvaćeni kroz UAT 14."
+  gaps_remaining: []
+  regressions: []
 prohibitions:
   - statement: "The mentor flow must not create a second account identity, change an existing account role, or infer a role switch from profile data."
-    status: unverified
-    flagged: true
+    status: resolved
+    flagged: false
+    resolution: "Explicit user acceptance recorded in 03-UAT.md checkpoint 14, supported by source and negative behavioral assertions; no override applied."
     evidence: "Normalized unique identity, fixed-role service guards, existing-account preservation and PostgreSQL race tests."
   - statement: "Public mentor data must not expose private contact fields, internal/mentor invitation notes, audit metadata or credential material."
-    status: unverified
-    flagged: true
+    status: resolved
+    flagged: false
+    resolution: "Explicit user acceptance recorded in 03-UAT.md checkpoint 14, supported by source and negative behavioral assertions; no override applied."
     evidence: "Explicit public projection allowlist plus negative projection, HTTP, email and browser assertions."
   - statement: "Approval, invitation or activation must not manufacture current public-display consent or email-verification evidence."
-    status: unverified
-    flagged: true
+    status: resolved
+    flagged: false
+    resolution: "Explicit user acceptance recorded in 03-UAT.md checkpoint 14, supported by source and negative behavioral assertions; no override applied."
     evidence: "Issuance/create negative assertions; only bound token redemption verifies email; mentor-owned consent/check gates."
 deferred:
   - truth: "The public directory consumes mentor publication/availability and hides the request button for not-accepting mentors."
     addressed_in: "Phase 4"
     evidence: "Phase 4 Success Criteria 1–2 explicitly deliver directory/cards/profiles and require not-accepting mentors to show no request button."
-human_verification:
-  - test: "Readability, consent and recovery wording at 390/768/1280"
-    expected: "A mentor and administrator can comfortably read realistic long biographies, category labels, automatic-review wording, consent consequences, rejection/reopen, hide explanations and stale reload guidance; explain the next action without assistance."
-    why_human: "Plan 03-11 explicitly defers end-of-phase experience UAT. Browser clipping/overflow assertions and the 24/24 UI audit do not establish human comprehension or comfortable reading."
-  - test: "Assistive announcement quality for native and repeated Livewire validation"
-    expected: "With a screen reader and keyboard, trigger profile, invitation, activation and repeated taxonomy/create/review validation; each summary and field error is announced intelligibly, focus reaches the intended input and recovery remains understandable."
-    why_human: "DOM focus, matching IDs, 44px targets and role attributes are tested; auditory announcement timing and usefulness were not observed by a human."
-  - test: "Resolve the flagged safety judgments and unspecified edge prompts"
-    expected: "Record accept/decline for each evidenced prohibition: (1) no duplicate identity/role conversion, (2) no public private-data leakage, (3) no manufactured consent/email proof. For each unclassified MENT-04/05/08/10 and MAIL-01/02 prompt, name any additional intended scenario or acknowledge that none is intended."
-    why_human: "These are unresolved planning judgments, not a request to repeat the passing security/race/mail tests. The plans explicitly retain flagged prohibitions; the six edge rows specify no scenario. Human intent/acceptance cannot be inferred from source or automated coverage."
 ---
 
 # Phase 3: Mentor onboarding and consent Verification Report
 
 **Phase Goal:** Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent.  
-**Verified:** 2026-10-20T11:17:53Z  
-**Status:** human_needed  
-**Re-verification:** No — initial verification; no previous Phase 03 VERIFICATION.md existed.
+**Verified:** 2026-10-20T16:28:44Z
+**Status:** passed
+**Re-verification:** Da — osvežavanje prethodnog human_needed izveštaja nakon završenog UAT-a i izmena runtime-a/administratorske teme.
 
-The implementation supports the phase goal. No failed implementation truth, missing/stub artifact, broken semantic link or blocking debt marker was found. Human review remains for experience quality, six unspecified edge-classification prompts and three explicitly flagged prohibitions. These are visible warnings, not invented implementation gaps or accepted overrides.
+Cilj faze je postignut. Svih 63 pozitivnih kriterijuma imaju dokaze u implementaciji i izvršenim proverama; nema blokatora, nepovezanih obaveznih artefakata ili nerešenih ljudskih provera. Tri negativne granice razrešene su izričitim korisničkim prihvatanjem u UAT 14 uz postojeće negativne testove.
 
 ## Verification Basis
 
-Read all 12 PLAN/SUMMARY files, ROADMAP/REQUIREMENTS, CONTEXT D-01–D-16, RESEARCH, VALIDATION, SECURITY, code review/disposition, UI review, execution audit and edge coverage. No root AGENTS.md or project skill directory was present. No additional project skill instruction was discovered.
+Pročitani su svih 12 PLAN i svih 12 SUMMARY dokumenata, prethodni izveštaj, ROADMAP/REQUIREMENTS, CONTEXT, UAT i osveženi REGRESSION, VALIDATION, SECURITY, UI-REVIEW, REVIEW i REVIEW-DISPOSITION. Nema korenskog AGENTS.md ni projektnih direktorijuma veština. SUMMARY tvrdnje korišćene su samo kao mapa opsega; provereni su servisi, kontroleri/rute, Filament akcije, izvori podataka i odgovarajuće bihevioralne tvrdnje testova.
 
-Code and assertions were inspected independently of summary claims. The orchestrator explicitly prohibited database, browser, server, test and Git operations during this verification, and supplied its completed final run against immutable implementation HEAD `167d285`. Accordingly this verifier did not rerun tests or launch services. Behavioral PASS evidence below is attributed to that actual final run, corroborated by inspected test bodies and fresh private `coverage.json`, rather than treating SUMMARY narration as execution evidence. Read-only GSD artifact/link/decision/fingerprint/status queries were run directly.
+Ovaj verifikator nije pokretao testove, bazu, browser ili server i nije menjao aplikaciju. Glavni agent je izvršio konačnu regresiju; direktno su pročitani njegovi logovi `storage/logs/phase03-final-regression.log` i `storage/logs/phase03-final-browser.log`, uz privatni `coverage.json` iz `trophy-phase3-mzGmpI`. Log regresije beleži **257 testova, 5203 tvrdnje, 74.989 sekundi**, PASS; glavni agent potvrđuje izlaz 0. Izvršavanje koristi **PHP 8.5.11**, PostgreSQL i izolovanu `trophy_testing` bazu. Uključeni su prethodni foundation/account/email testovi, stvarne PostgreSQL trke i sopstveni lokalni SMTP.
 
-Final supplied evidence: **257 tests, 5,167 assertions, 90.214 seconds**, with empty/skipped/incomplete failures enabled; repository Pint, production build and diff checks passed. This includes all six typed mentor events through real persisted encrypted database jobs/local SMTP and all 17 process-race methods (the two catalog methods each loop over three catalogs). Expanded browser smoke/full passed all 41 criteria at 390/768/1280, zero uncaught JavaScript errors/overflow, real error focus/field links, 44px custom targets and actual wrong-account continuation.
+Browser log beleži uspešan smoke, svih **41 kriterijum na 390/768/1280**, nula neuhvaćenih JavaScript grešaka i završeno gašenje servera/čišćenje podataka tog izvršavanja. Privatni artefakti: `/var/folders/70/rhvchhqs5s382w41b1sgdl3c0000gn/T/trophy-phase3-mzGmpI`. Composer strict/platform-lock, ceo Pint, produkcioni build i diff-check su PASS prema završnom izvršavanju glavnog agenta; nisu ponovljeni ovde.
 
-Fresh private browser evidence: `/var/folders/70/rhvchhqs5s382w41b1sgdl3c0000gn/T/trophy-phase3-0daQuY`. Its `coverage.json` was read directly: widths [390,768,1280], checked 41, with explicit remaining human readability/announcement UAT. No inbox delivery, production readiness or human approval is claimed.
+`03-UAT.md` zasebno beleži **14 izričitih ručnih prolaza i šest automatizovanih prolaza**, bez otvorenih stavki. UAT 12 razrešava čitljivost/formulacije, UAT 13 tastaturu i čitač ekrana, a UAT 14 tri zabrane i odsustvo dodatnih nameravanih scenarija za MENT-04/05/08/10 i MAIL-01/02. Automatizovani prolazi nisu pripisani ljudskom posmatranju. Ovo ne dokazuje prijem u spoljašnji inbox niti produkcionu spremnost pošiljaoca.
+
+Direktno su ponovljeni isključivo read-only GSD upiti: artefakti svih planova, ključne veze, odluke, fingerprint i status. Pozitivni automatski nalazi veza i PHP heuristički promašaji razdvojeni su u tabeli ispod.
+
+### Runtime i administratorska tema
+
+`composer.json` zahteva PHP `^8.5`; osveženi regresioni dokaz koristi stvarni 8.5.11. Browser pokretač prosleđuje `TROPHY_PHP` ili `php` preko niza argumenata uz očuvane testing/DB provere i finally čišćenje. `AdminPanelProvider::panel` registruje iste četiri mentorski relevantne stranice i zaštitne middleware-e, uz `darkMode(false)`, `themeSwitcher(false)`, `defaultThemeMode(ThemeMode::Light)`. Završna browser regresija sledi te izmene.
 
 ## Goal Achievement
 
@@ -122,8 +131,8 @@ The five roadmap criteria are retained verbatim. The 58 plan statements are addi
 | P11.5 | UI consideration partial: Valid partial drafts persist with named missing-field links; administrator-created profiles require mentor checking; incomplete approved candidates persist no changes and identify unsaved fields. | ✓ VERIFIED | Browser partial draft, admin-created check and approved-incomplete rollback; named missing links and persisted fixture inspection. |
 | P11.6 | UI consideration overflow: Content wraps or grows vertically; any wide admin table scrolls within its labelled region; navigation remains usable and the document has no horizontal overflow at 390, 768 and 1280 pixels. | ✓ VERIFIED | Browser snapshot helper checks scrollWidth at all three widths and clipped controls; fresh responsive captures and final run passed. |
 | P11.7 | UI consideration zero-one-many: Zero records show the named empty or complete state, one renders one semantic item, and many render stable ordered items with pagination when needed, without blank bullets or fabricated counts. | ✓ VERIFIED | Browser empty/one/many state assertions and ordered model queries. No pagination is needed for this bounded Phase 3 administration contract. |
-| P11.8 | UI consideration long-text: Server field limits are enforced; textareas grow vertically, emails and URLs wrap, and consent, explanations and action labels remain readable without clipping; secret inputs are never repopulated. | ? UNCERTAIN — WARNING | Server maxlength/rules and browser clipping checks pass; comfortable long-text readability and understandable consent/explanations remain human judgment. |
-| P11.9 | D-02/D-03: browser shows grouped single page, one Save and clear automatic review wording; withdrawal is separate. | ✓ VERIFIED | Blade groups/one Save/separate consent form and explicit automatic-review wording; browser grouped journey. Human wording confidence is separately retained. |
+| P11.8 | UI consideration long-text: Server field limits are enforced; textareas grow vertically, emails and URLs wrap, and consent, explanations and action labels remain readable without clipping; secret inputs are never repopulated. | ✓ VERIFIED | Server limits and secret-input handling are implemented; final browser run covers clipping at all three widths. Explicit human UAT 12 passes long text, consent/explanations and next-action clarity; UAT 13 passes assistive validation. |
+| P11.9 | D-02/D-03: browser shows grouped single page, one Save and clear automatic review wording; withdrawal is separate. | ✓ VERIFIED | Blade groups/one Save/separate consent form and explicit automatic-review wording; browser grouped journey. User UAT 2–6 and 12 explicitly passes the wording and recovery flow. |
 | P11.10 | Invitation distinguishes existing-login from new-password; rejected/hidden/change explanations and expired/cancelled/used screens are explicit/private. | ✓ VERIFIED | Credential views render identity-specific branches and generic unavailable state; browser real wrong-account sign-out/login/accept and activation; private notes absent. |
 | P11.11 | 390/768/1280 journeys have no overflow, keyboard/focus or uncaught JS errors. | ✓ VERIFIED | Browser snapshot, keyboard/menu and pageerror collection assertions; final three-width run reports zero overflow and uncaught JavaScript errors. |
 | P11.12 | Fixture/server refuse non-trophy_testing and clean only run-owned rows/captures. | ✓ VERIFIED | Fixture pre-bootstrap environment gate, resolved current_database guard and random-prefix cleanup; runner/fixture smoke and cleanup passed in supplied run. |
@@ -132,7 +141,7 @@ The five roadmap criteria are retained verbatim. The 58 plan statements are addi
 | P12.2 | Operations name account-mail/default worker, local SMTP and honest queued/submitted/failed/cancelled meanings without inbox or live external-send claims. | ✓ VERIFIED | docs/email-operations.md documents consumed account-mail/default queues, finite retries, local reserved-test SMTP and at-least-once crash limitation; source/job agree. |
 | P12.3 | Docs retain Phase 4 directory/search/requests and Phase 5 general moderation and Phase 6 production domain/DNS/EU obligations. | ✓ VERIFIED | All four docs retain later-phase boundaries; ROADMAP Phase 4 owns actual request CTA and discovery, Phase 5 general moderation, Phase 6 launch proof. |
 
-**Score:** 62/63 positive truths verified; 1 UNCERTAIN quality judgment (P11.8); 0 present-but-behavior-unverified truths. All five roadmap criteria have source, wiring and exercised behavioral support. The uncertain readability component is not promoted to VERIFIED by passing clipping checks.
+**Score:** 63/63 positive truths verified; 0 uncertain, failed or present-but-behavior-unverified truths. P11.8 is now supported by explicit human UAT 12, independently of clipping checks. All five roadmap criteria retain source, semantic wiring and executed behavioral support.
 
 ### Required Artifacts
 
@@ -218,7 +227,7 @@ No stateful command was rerun by this verifier under the explicit task restricti
 
 | Behavior | Command/evidence target | Result | Status |
 | --- | --- | --- | --- |
-| Complete server/account regression | `/opt/homebrew/opt/php@8.4/bin/php vendor/bin/phpunit --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete` | Orchestrator: 257 tests/5167 assertions, 90.214s, exit 0 after fixes | ✓ PASS — supplied executed evidence |
+| Complete server/account regression | `/opt/homebrew/opt/php@8.5/bin/php vendor/bin/phpunit --colors=never --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete` | Orchestrator: 257 tests/5203 assertions, 74.989s, exit 0; final JSON log read directly | ✓ PASS — supplied executed evidence |
 | Three composed paths | PhaseThreeAcceptanceTest three named journey methods | Real registration/login/verification/credential/profile/review/consent/hide paths; explicit final values and IDs | ✓ PASS in final supplied run |
 | Cleanup/order/cancellation invariants | MentorConcurrencyTest 17 methods; mail rollback/dispatch/stale/duplicate methods | Real separate PostgreSQL processes; one-winner state/audit/event/identity assertions; catalog loops preserved | ✓ PASS in final supplied run |
 | All six actual mail events | MentorMailDeliveryTest::test_real_database_workers_submit_all_six_typed_events_to_owned_local_smtp_and_cancel_stale_jobs | Six persisted encrypted account-mail events, owned recipient/subject/body/link and terminal timestamps, stale/duplicate captures suppressed | ✓ PASS in final supplied run |
@@ -232,7 +241,7 @@ No shell probes are declared in the 12 PLAN/SUMMARY files and no conventional sc
 
 ### Requirements Coverage
 
-All **13** Phase 3 IDs appear in PLAN frontmatter and REQUIREMENTS traceability; **0 orphaned requirements**. Pending tracker boxes reflect phase completion awaiting UAT and are not evidence of absent implementation.
+All **13** Phase 3 IDs appear in PLAN frontmatter and REQUIREMENTS traceability; **0 orphaned requirements**. Pending tracker boxes are completion bookkeeping owned by the orchestrator; UAT is complete, and these boxes are not evidence of absent implementation.
 
 | Requirement | Source Plan(s) | Description | Status | Evidence |
 | --- | --- | --- | --- | --- |
@@ -275,7 +284,7 @@ All trackable CONTEXT.md decisions are honored by shipped artifacts. Owner query
 | MentorConcurrencyTest + worker | Cross-cutting transitions | 17 methods; add/rename each cover 3 catalogs | 0 | No | Real process results and final persisted identity/state/audit/job invariants | Sound |
 | MentorMailDeliveryTest | MAIL-01/02 and credential mail | Yes | 0 | No | Real persisted worker and MIME values, rollback/failure/stale/duplicate checks | Sound |
 | PhaseThreeAcceptanceTest | All 13 IDs | 3 composed journeys | 0 | No | Multi-step HTTP/services plus exact final projection/IDs/actor/performer | Sound |
-| Browser runner/journey | Phase 3 UI | 41 criteria × contracted widths | 0 | No | Actual clicks, state, focus/links/targets/overflow/JS plus guarded owned fixture | Sound for measured behavior; human quality open |
+| Browser runner/journey | Phase 3 UI | 41 criteria × contracted widths | 0 | No | Actual clicks, state, focus/links/targets/overflow/JS plus guarded owned fixture | Sound for measured behavior; human quality accepted in UAT 12–13 |
 
 No linked disabled/skipped/incomplete markers were found in the 83-file scope. Fixture writers supply run-owned inputs and lifecycle states; they do not regenerate expected-output oracle files. The tests assert independent named values, exact public keys and state invariants. Decrypting a fixture's own email token is legitimate credential delivery simulation, not a circular expected value. No external parity requirement exists in this phase.
 
@@ -283,20 +292,24 @@ No linked disabled/skipped/incomplete markers were found in the 83-file scope. F
 
 | File | Line | Pattern | Severity | Impact |
 | --- | --- | --- | --- | --- |
-| 03-EDGE-COVERAGE.json | items for six listed IDs | Generic “unclassified — review manually”, no scenario | WARNING | Human classification remains open; cannot infer a failing implementation from an unspecified prompt. |
-| 03-PLAN files | must_haves.prohibitions | Three repeated unverified/flagged negative statements, no tier | WARNING | Source/tests support them, but explicit resolution remains required; no silent green disposition. |
-| 03-11-PLAN.md / UI review | human-check / needs_human_review | Deferred reading/wording/announcement judgment | WARNING | Drives human_needed despite automated functional checks passing. |
-| Required implementation/test scope | N/A | No unreferenced TBD/FIXME/XXX; no TODO/HACK/PLACEHOLDER markers; no stub flow found | None | No blocking anti-pattern. |
+| 03-EDGE-COVERAGE.json | six generic classification rows | Historical unresolved fields | Info — resolved acceptance | UAT 14 confirms no additional intended scenarios for MENT-04/05/08/10 and MAIL-01/02. Original planning ledger retained. |
+| 03-PLAN files | must_haves.prohibitions | Three historically flagged judgments | Info — resolved acceptance | All three are explicitly accepted in UAT 14 and supported by negative assertions; zero flagged prohibitions remain in this verdict. |
+| 03-11-PLAN.md / UI review | deferred human-check | Historical end-of-phase review | Info — completed | UAT 12–13 supplies actual readability and screen-reader/keyboard acceptance. |
+| Required implementation/test scope | N/A | No unreferenced TBD/FIXME/XXX, disabled requirement test or stub flow established | None | No blocking anti-pattern. |
 
-Historical code review CR-01/CR-02/WR-01/WR-02 are fixed and independently closed in the disposition/closure review. Source checks confirm consumed authorizations use immutable user/profile/provenance after verified login-email correction; create/invite share normalized recipient advisory lock; sign-out carries validated ID-only proof context; taxonomy 23505 conflicts become named validation errors after rollback. Final regressions and browser checks include these paths. No regression from those fixes was observed in the inspected evidence.
+Historical code-review findings CR-01/CR-02/WR-01/WR-02 remain fixed; the ledger is preserved. Current source retains identity/profile/issuance-linked consumed authorization after email correction, normalized-recipient transaction advisory locking shared by create/invite, validated ID-only logout continuation and exact taxonomy uniqueness-error translation after rollback. Inspected regression assertions exercise those paths; the parent-run final suite and browser run pass. Incremental runtime/theme review reports zero new findings.
 
-The fresh UI review reports 24/24 with zero open implementation findings and explicitly leaves human quality checks. SECURITY records 25/25 authored ASVS L1 mitigations closed, zero threats open and no accepted risks; this is authored-register evidence, not broader certification.
+SECURITY records 25/25 authored ASVS L1 mitigations closed, zero open threats; VALIDATION is Nyquist-compliant with zero gaps; UI review retains 24/24 and zero implementation findings, with historical human notes satisfied by UAT. These audits are corroborating artifacts, not substitutes for source, test assertions and execution evidence.
 
 ### Prohibitions and Edge Classification
 
-**unverified-prohibition — human review recommended (3).** All three deduplicated prohibitions remain explicitly flagged. Their source/test support is shown in frontmatter and Human Verification; this report does not invent a missing `verification:test` enforcement tier or treat original `status:unverified` as accepted. No override is applied.
+All three deduplicated negative statements are **resolved by explicit human acceptance** in UAT 14, supported by source restrictions, negative projection/identity/consent tests and actual race/mail behavior. No verification tier or automated enforcement was invented, and no override was applied. Their historical flagged PLAN values remain auditable.
 
-EDGE-COVERAGE has 23 unresolved rows: 17 name technical categories (empty/encoding/ordering/adjacency/idempotency/concurrency) and 6 are unclassified. The named technical areas are exercised by empty/one/many, Unicode/normalized identity, immutable ID ordering/equal-time provenance, expiry boundaries and actual process tests. The JSON resolution fields remain unchanged because this verifier owns only VERIFICATION.md. The six unclassified rows have no specified inputs or outcomes; they need human classification, not speculative code changes.
+The EDGE-COVERAGE ledger retains 23 historical rows: 17 named technical categories are covered by empty/one/many, Unicode/normalized identity, ordering/provenance, expiry and real-process tests; six generic prompts have no further intended scenario per explicit UAT 14. This verifier changed only VERIFICATION.md. The resolved human judgment is recorded here without rewriting the historical ledger.
+
+### Advisory (New Scope, Unevidenced)
+
+None. Broader admin navigation/status clarity is a user-requested follow-up scheduled as the first Phase 04 work in ROADMAP and `.planning/todos/pending/2026-10-20-clarify-admin-panel-navigation-and-workflows.md`. The user passed Phase 03 and requested that separate improvement. It is not an unclosed must-have, hidden override or reopened review finding.
 
 ### Deferred Items
 
@@ -308,40 +321,18 @@ No actual failed Phase 3 truth was reclassified as deferred. General moderation/
 
 ### Human Verification Required
 
-#### 1. Readability, consent and recovery wording at 390/768/1280
-
-**Test:** Readability, consent and recovery wording at 390/768/1280
-
-**Expected:** A mentor and administrator can comfortably read realistic long biographies, category labels, automatic-review wording, consent consequences, rejection/reopen, hide explanations and stale reload guidance; explain the next action without assistance.
-
-**Why human:** Plan 03-11 explicitly defers end-of-phase experience UAT. Browser clipping/overflow assertions and the 24/24 UI audit do not establish human comprehension or comfortable reading.
-
-
-#### 2. Assistive announcement quality for native and repeated Livewire validation
-
-**Test:** Assistive announcement quality for native and repeated Livewire validation
-
-**Expected:** With a screen reader and keyboard, trigger profile, invitation, activation and repeated taxonomy/create/review validation; each summary and field error is announced intelligibly, focus reaches the intended input and recovery remains understandable.
-
-**Why human:** DOM focus, matching IDs, 44px targets and role attributes are tested; auditory announcement timing and usefulness were not observed by a human.
-
-
-#### 3. Resolve the flagged safety judgments and unspecified edge prompts
-
-**Test:** Resolve the flagged safety judgments and unspecified edge prompts
-
-**Expected:** Record accept/decline for each evidenced prohibition: (1) no duplicate identity/role conversion, (2) no public private-data leakage, (3) no manufactured consent/email proof. For each unclassified MENT-04/05/08/10 and MAIL-01/02 prompt, name any additional intended scenario or acknowledge that none is intended.
-
-**Why human:** These are unresolved planning judgments, not a request to repeat the passing security/race/mail tests. The plans explicitly retain flagged prohibitions; the six edge rows specify no scenario. Human intent/acceptance cannot be inferred from source or automated coverage.
+Nema preostalih stavki. Trajni UAT dokument beleži svih 14 ručnih provera kao pass: 1–11 pokrivaju stvarne putanje i statusne tokove, 12 čitljivost na tri širine, 13 tastaturu/čitač ekrana, 14 prihvatanje zabrana i dodatne scenarije. Šest dodatnih automatizovanih redova jasno je označeno kao takvo. Ranije odgovorene provere nisu ponovo otvorene.
 
 ### Gaps Summary
 
-No implementation gap was established. All 13 requirement IDs are accounted for, all 27 declared artifact checks pass, all 22 semantic links are wired, dynamic values reach real persisted sources and all behavior-dependent invariants have exercised evidence in the supplied final run. P11.8's reading-quality judgment, the second assistive-announcement experience check, six unspecified edge prompts and three flagged prohibition resolutions remain open human items.
+Nema implementacionih ili ljudskih blokatora. Svih 13 zahteva ima trag do koda i odgovarajućih provera; svih 27 deklaracija artefakata prolazi, svih 22 semantičkih veza je povezano, a dinamički prikazi čitaju stvarne trajne izvore. Svaki bihevioralni kriterijum ima izvršeni dokaz u završnom izvršavanju glavnog agenta; čitljivost i asistivna upotreba imaju zasebno korisničko prihvatanje.
 
-Status follows the ordered decision tree: no failed must-have/blocking implementation finding, but nonempty human verification means **human_needed**, never passed. No source, requirement checkbox, phase completion state or unrelated file was changed. No test, DB/browser/server or Git mutation was performed by this verifier; no commit was created.
+Status po redosledu odluke je **passed**: nema failed kriterijuma, blokirajućeg nalaza ni preostalih human-verification stavki. Phase 04 zadržava javni direktorijum i request dugme, kao i izričito zakazano poboljšanje administratorske jasnoće. Lokalni SMTP dokazuje prihvatanje transporta; produkcioni domen/DNS/EU i spoljašnji inbox ostaju van ovog zaključka.
+
+Fingerprint je dobijen direktnim `query verification.fingerprint` upitom, sa verbatim vrednostima `covered_files` i `covered_digest`. Obuhvata izvorni kod, runtime/lock, UAT, stabilne revizije i konačne lokalne logove; ne vezuje zaključak za promenljive STATE/ROADMAP/REQUIREMENTS/PROJECT dokumente. Nakon upisa izvršen je kanonski `query verification.status` za proveru dozvoljenog i svežeg statusa. Ovaj verifikator nije pokretao testove niti menjao bazu, browser/server, aplikaciju ili Git istoriju.
 
 ---
 
-_Verified: 2026-10-20T11:17:53Z_  
+_Verified: 2026-10-20T16:28:44Z_
 _Verifier: the agent (gsd-verifier)_
 

@@ -93,6 +93,15 @@ findings:
   info: 0
   total: 0
 status: clean
+incremental_reviewed: "2026-10-20"
+incremental_diff_base: 3a6e2db65dc0b2a8ee808e184841c63e9ba5b470
+incremental_head: d79f3e48981d071dbdd96bdf5b9c38ef2440c389
+incremental_files_reviewed: 4
+incremental_files_reviewed_list:
+  - app/Providers/Filament/AdminPanelProvider.php
+  - composer.json
+  - tests/Browser/phase-email-acceptance.cjs
+  - tests/Browser/run-phase-three-acceptance.cjs
 ---
 
 # Phase 03: Code Review Report
@@ -113,6 +122,14 @@ The orchestrator reports the final full suite passed **257 tests / 5167 assertio
 ## Narrative Findings (AI reviewer)
 
 No open findings remain from the focused closure review.
+
+## Incremental runtime/theme review — 2026-10-20
+
+The required `execute:post` hook ran inline at resolved `standard` depth using the inherited session model. The diff base is the last commit touching this report, `3a6e2db65dc0b2a8ee808e184841c63e9ba5b470`; the reviewed head is `d79f3e4`. The four executable/configuration files listed in the incremental frontmatter were read in full. This is an explicit incremental source scope for the runtime/theme changes, preserving the original 83-file report and all four resolved findings. README/architecture/email-operation runtime wording and the Composer lock diff were supporting evidence, not a fresh review of unrelated code. No external reviewer lane or structural pre-pass was requested.
+
+No new BLOCKER or WARNING was established. The panel's theme calls match installed Filament APIs; its base layout forces stored light theme when dark mode is disabled. All pages, authentication guard and persistent active-account/credential/private middleware are retained. The two browser entry points now use the supplied `TROPHY_PHP` or the shell's `php` without command-string interpolation; argument-array process execution and the Phase 03 fixture's actual `trophy_testing` guard remain. The PHP requirement and lock platform both require `^8.5`; lock package names/versions/source references remain unchanged, including phpdotenv's existing reference despite its repository URL update.
+
+The existing private runtime-upgrade record reports PHP 8.5.11/PostgreSQL 18.6, 257 tests/5185 assertions and 41 browser criteria at 390/768/1280 with development data preserved. These are attributed historical execution results, not tests rerun by this reviewer. `03-UAT.md` records 14 explicit human passes plus six automated passes. The theme configuration/Pint check was previously reported by the orchestrator; final regression after the theme change remains parent-owned. The Phase 04 admin-clarity task is a scheduled product improvement, not a reopened historical code finding.
 
 ## Resolved Findings
 

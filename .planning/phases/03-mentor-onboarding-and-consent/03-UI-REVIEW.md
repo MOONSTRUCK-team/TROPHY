@@ -1,11 +1,19 @@
 # Phase 03 — UI Review
 
-**Audited:** 2026-10-20 — fresh re-audit after correction `f950def`
+**Audited:** 2026-10-20 — incremental runtime/theme re-audit through `d79f3e4`; original closure after `f950def` retained below
 **Baseline:** Approved `03-UI-SPEC.md`, `03-UI-COVERAGE.json`, D-01–D-16
 **Screenshots:** captured by the fresh private browser run; existing captures inspected without browser/server relaunch
 **Interaction captures:** off (workflow.ui_interaction_capture is false). Separate Playwright state captures and assertions supply the evidence below; no chrome-devtools capture or video is claimed.
 
 ## Evidence and limits
+
+The required hook was re-audited inline under the session's explicit audit-refresh authorization, not an invented `--auto` choice. Current source inspection covers the sole later UI change in `AdminPanelProvider.php`: `darkMode(false)`, `themeSwitcher(false)` and `defaultThemeMode(ThemeMode::Light)`. Installed Filament's `HasDarkMode` trait and base layout confirm that disabling dark mode also sets stored theme to light and bypasses dark-mode loading; authentication/private middleware are preserved. Current admin CSS and feedback/browser assertion code were rechecked. No new browser/server process or screenshot capture was performed by this auditor.
+
+Runtime-upgrade `coverage.json` in private run `trophy-phase3-HI7VHR` records 41 criteria at 390/768/1280. This auditor visually inspected that run's `review-snapshot-1280.png`, `nested-create-validation-390.png` and `profile-validation-390.png`; these are existing captures from the upgrade, before the final theme-only change. They support retention of the corrected heading/spacing/feedback findings, not a claim of fresh visual execution after `026b997`. The private upgrade result reports PHP 8.5.11/PostgreSQL 18.6 and 257 tests/5185 assertions. Parent-owned regression after the theme change remains the final execution check.
+
+Human UAT is now complete: `03-UAT.md` records all 14 manual checks passed, including readability and screen-reader validation, plus six automated passes. The earlier `needs_human_review` notes below are historical and are satisfied by that explicit user evidence. The user's broader concern about admin navigation, statuses and next actions is recorded and scheduled as Phase 04's first work. The retained 24/24 score measures the approved Phase 03 contract; it does not erase that accepted product improvement or claim general UX perfection.
+
+The following paragraphs preserve the original closure evidence and its original run attribution:
 
 Fresh private directory: `/var/folders/70/rhvchhqs5s382w41b1sgdl3c0000gn/T/trophy-phase3-0daQuY`. Visually inspected `review-snapshot-1280.png`, `activation-validation-390.png`, `nested-create-validation-390.png` and `profile-validation-390.png`. Captures remain outside the repository. This audit creates no screenshots or capture-storage changes. Under explicit orchestrator instruction, the completed fresh run was reused without server detection or recapture.
 
@@ -107,4 +115,4 @@ Earlier private directory `trophy-phase3-aaHleT` documents the prior state. Fres
 - `resources/css/app.css`, `resources/css/filament/admin/theme.css`.
 - Expanded `tests/Browser/phase-three-acceptance.cjs`, fresh private `coverage.json` and four fresh screenshots named above.
 
-**Recommendation count:** 0 open implementation priority fixes; 0 open implementation warnings; 2 human UAT checks (readability/wording and assistive announcement quality). Only this review was edited; no implementation, Git, database, browser or server operation was performed by the re-auditor.
+**Recommendation count:** 0 open Phase 03 implementation priority fixes; 0 open Phase 03 implementation warnings; 0 pending human UAT checks. One broader admin-clarity follow-up is scheduled first in Phase 04. Historical closure and all resolved finding IDs are preserved. The incremental refresh used source, existing private captures/coverage and explicit human UAT; it did not execute tests, capture screenshots or alter implementation.

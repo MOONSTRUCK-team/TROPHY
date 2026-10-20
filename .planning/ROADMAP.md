@@ -13,7 +13,7 @@ Build a curated public mentor/opportunity directory with secure individual accou
 - [x] **Phase 1: Foundation and UI direction** — Users can enter a TROPHY-branded public application, and the approved account/content workflows have a maintainable technical foundation. (completed 2026-10-09)
 - [x] **Phase 2: Accounts and requester profiles** — Students and startup representatives can securely access individual accounts and complete the profiles needed for mentorship. (completed 2026-10-09)
 - [x] **Phase 02.1: Email infrastructure and account email workflows** — Restore queued SMTP, verification and emailed recovery using Mailgun sandbox initially. (completed 2026-10-19)
-- [ ] **Phase 3: Mentor onboarding and consent** — Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent.
+- [x] **Phase 3: Mentor onboarding and consent** — Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent. (completed 2026-10-20)
 - [ ] **Phase 4: Mentor discovery and mentorship requests** — Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and private contact-card workflow.
 - [ ] **Phase 5: Opportunities and administration** — Visitors discover published opportunities while administrators maintain content, users and filter categories.
 - [ ] **Phase 6: Operational reporting and launch** — Administrators can measure platform activity, and the consortium receives a usable, documented production platform.
@@ -111,7 +111,7 @@ Plans:
 4. Admins can track queued/submitted/failed delivery and resend/cancel invitations, hide mentors, and record approval decisions with actor/time; mentors edit profile data including required private contact email/optional phone and choose availability.
 5. Only approved consenting mentors are public; if the conditional change-request feature is delivered, admins can return a profile for changes.
 
-**Plans**: 12/12 plans executed (0 complete)
+**Plans**: 12/12 plans complete (0 complete)
 **Wave 1**
 - [x] 03-01-PLAN.md — Self-registration private draft
 
@@ -219,7 +219,7 @@ Execution order: Phase 1 → 2 → 2.1 → 3 → 4 → 5 → 6.
 | 1. Foundation and UI direction | 3/3 | Complete    | 2026-10-09 |
 | 2. Accounts and requester profiles | 4/4 | Complete    | 2026-10-09 |
 | 2.1. Email infrastructure and account email workflows | 4/4 | Complete | 2026-10-19 |
-| 3. Mentor onboarding and consent | 12/12 | Ready to execute | - |
+| 3. Mentor onboarding and consent | 12/12 | Complete    | 2026-10-20 |
 | 4. Mentor discovery and mentorship requests | 0/TBD | Not started | - |
 | 5. Opportunities and administration | 0/TBD | Not started | - |
 | 6. Operational reporting and launch | 0/TBD | Not started | - |
