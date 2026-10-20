@@ -111,7 +111,7 @@ Plans:
 4. Admins can track queued/submitted/failed delivery and resend/cancel invitations, hide mentors, and record approval decisions with actor/time; mentors edit profile data including required private contact email/optional phone and choose availability.
 5. Only approved consenting mentors are public; if the conditional change-request feature is delivered, admins can return a profile for changes.
 
-**Plans**: 10/12 plans executed (0 complete)
+**Plans**: 11/12 plans executed (0 complete)
 **Wave 1**
 - [x] 03-01-PLAN.md — Self-registration private draft
 
@@ -143,7 +143,7 @@ Plans:
 - [x] 03-10-PLAN.md — Backend, race, queue and SMTP acceptance
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 03-11-PLAN.md — Responsive browser acceptance
+- [x] 03-11-PLAN.md — Responsive browser acceptance
 
 **Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 03-12-PLAN.md — Operational documentation and coverage audit
@@ -215,7 +215,7 @@ Execution order: Phase 1 → 2 → 2.1 → 3 → 4 → 5 → 6.
 | 1. Foundation and UI direction | 3/3 | Complete    | 2026-10-09 |
 | 2. Accounts and requester profiles | 4/4 | Complete    | 2026-10-09 |
 | 2.1. Email infrastructure and account email workflows | 4/4 | Complete | 2026-10-19 |
-| 3. Mentor onboarding and consent | 10/12 | Ready to execute | - |
+| 3. Mentor onboarding and consent | 11/12 | Ready to execute | - |
 | 4. Mentor discovery and mentorship requests | 0/TBD | Not started | - |
 | 5. Opportunities and administration | 0/TBD | Not started | - |
 | 6. Operational reporting and launch | 0/TBD | Not started | - |
