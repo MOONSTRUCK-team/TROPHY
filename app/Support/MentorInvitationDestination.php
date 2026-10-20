@@ -2,7 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\MentorApprovalStatus;
+use App\Enums\UserRole;
 use App\Models\MentorInvitation;
+use App\Models\User;
 use App\Services\Mentors\AcceptMentorInvitation;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
@@ -48,16 +51,32 @@ class MentorInvitationDestination
 
     public function afterLogin(Request $request): ?string
     {
-        $id = $request->session()->get(self::SESSION);
-        $proof = is_int($id) ? $this->proof($request, $id) : null;
-        $invitation = $proof ? MentorInvitation::find($id) : null;
-        if (! $proof || ! AcceptMentorInvitation::validCredential($invitation, $proof['token'], $proof['generation'])) {
+        $id = $this->validatedId($request);
+        if ($id === null) {
             $request->session()->forget(self::SESSION);
 
             return null;
         }
 
         return route('mentor-invitations.show', ['id' => $id]);
+    }
+
+    public function validatedId(Request $request): ?int
+    {
+        $id = $request->session()->get(self::SESSION);
+        $proof = is_int($id) ? $this->proof($request, $id) : null;
+        $invitation = $proof ? MentorInvitation::find($id) : null;
+        if (! $proof || ! AcceptMentorInvitation::validCredential($invitation, $proof['token'], $proof['generation'])) {
+            return null;
+        }
+        $target = User::where('email', $invitation->email)->first();
+        if (($invitation->target_user_id !== null && $target?->id !== $invitation->target_user_id)
+            || ($target && (! $target->isActive() || $target->role !== UserRole::Mentor
+                || $target->mentorProfile?->approval_status === MentorApprovalStatus::Rejected))) {
+            return null;
+        }
+
+        return $id;
     }
 
     public function forget(Request $request): Cookie

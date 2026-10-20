@@ -130,10 +130,24 @@ class SaveMentorProfile
                     $profile->mentor_checked_at = now();
                 }
                 $invitation = MentorInvitation::where('mentor_profile_id', $profile->id)
-                    ->where('target_user_id', $user->id)->where('email', $user->email)
+                    ->where('target_user_id', $user->id)
                     ->where('purpose', $activation ? 'activation' : 'invitation')->where('authorizing_admin_id', $profile->authorizing_admin_id)
                     ->whereNotNull($activation ? 'activated_at' : 'accepted_at')->whereNull('cancelled_at')->orderByDesc('id')->lockForUpdate()->first();
-                if ($invitation && $profile->mentor_checked_at && $profile->completed_at && $user->hasVerifiedEmail()
+                // Consumed authorization binds the individual and profile permanently.
+                // Its historical recipient email need not equal a later identity-checked,
+                // reverified login correction. Unused redemption keeps its fixed-email gate.
+                $issuance = $invitation ? AdminActionLog::where('invitation_id', $invitation->id)
+                    ->where('action', $activation ? 'mentor_activation_issued' : 'mentor_invitation_issued')
+                    ->where('actor_id', $invitation->authorizing_admin_id)->where('performed_by', $invitation->authorizing_admin_id)
+                    ->where(fn ($query) => $activation ? $query->where('target_user_id', $user->id)
+                        : $query->whereNull('target_user_id')->orWhere('target_user_id', $user->id))
+                    ->first() : null;
+                $consumed = $issuance ? AdminActionLog::where('invitation_id', $invitation->id)
+                    ->where('action', $activation ? 'mentor_activation_completed' : 'mentor_invitation_accepted')
+                    ->where('actor_id', $invitation->authorizing_admin_id)->where('performed_by', $user->id)
+                    ->where('target_user_id', $user->id)->where('issuance_id', $issuance->id)
+                    ->where('id', '>', $issuance->id)->first() : null;
+                if ($invitation && $consumed && $profile->mentor_checked_at && $profile->completed_at && $user->hasVerifiedEmail()
                     && $profile->public_consent_at && ! $profile->consent_withdrawn_at
                     && $profile->consent_text_version === MentorProfileCompleteness::CONSENT_TEXT_VERSION && ! $profile->hidden_at
                     && in_array($profile->approval_status, [MentorApprovalStatus::Draft, MentorApprovalStatus::Pending, MentorApprovalStatus::ChangesRequested], true)) {
@@ -146,7 +160,7 @@ class SaveMentorProfile
                         'target_user_id' => $user->id, 'invitation_id' => $invitation->id,
                         'action' => $activation ? 'mentor_activation_approved' : 'mentor_invitation_approved', 'reviewed_content_version' => $profile->content_version,
                         'review_cycle' => $profile->review_cycle, 'created_at' => now(),
-                        'issuance_id' => AdminActionLog::where('invitation_id', $invitation->id)->where('action', $activation ? 'mentor_activation_issued' : 'mentor_invitation_issued')->value('id'),
+                        'issuance_id' => $issuance->id,
                     ]);
                 }
             }

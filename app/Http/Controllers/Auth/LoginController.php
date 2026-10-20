@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\MentorActivationDestination;
 use App\Support\MentorInvitationDestination;
 use App\Support\SafeAccountDestination;
 use Illuminate\Http\Request;
@@ -43,11 +44,27 @@ class LoginController extends Controller
         return redirect()->route('account');
     }
 
-    public function destroy(Request $request)
+    public function destroy(Request $request, MentorInvitationDestination $invitations, MentorActivationDestination $activations)
     {
+        // Read only validated cookie-backed context before invalidating the old session.
+        // Never carry an input/Referer return URL or a bearer into the new session.
+        $invitationId = $invitations->validatedId($request);
+        $activationId = $activations->validatedId($request);
+        $preferInvitation = $invitationId !== null && ($activationId === null
+            || $request->session()->get('_previous.url') === route('mentor-invitations.show', ['id' => $invitationId]));
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        if ($preferInvitation) {
+            $request->session()->put(MentorInvitationDestination::SESSION, $invitationId);
+
+            return redirect()->route('mentor-invitations.show', ['id' => $invitationId]);
+        }
+        if ($activationId !== null) {
+            $request->session()->put(MentorActivationDestination::SESSION, $activationId);
+
+            return redirect()->route('mentor-activations.show', ['id' => $activationId]);
+        }
 
         return redirect()->route('home');
     }

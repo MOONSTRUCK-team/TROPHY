@@ -148,7 +148,8 @@ try {
     }
     echo json_encode(['operation' => $operation, 'outcome' => 'success', 'worker' => $index, 'sent' => $sent], JSON_THROW_ON_ERROR);
 } catch (ValidationException $exception) {
-    echo json_encode(['operation' => $operation, 'outcome' => 'denied', 'fields' => array_keys($exception->errors())], JSON_THROW_ON_ERROR);
+    echo json_encode(['operation' => $operation, 'outcome' => 'denied', 'fields' => array_keys($exception->errors()),
+        'record_guidance' => str_contains($exception->errors()['email'][0] ?? '', '#')], JSON_THROW_ON_ERROR);
 } catch (HttpException $exception) {
     if ($exception->getStatusCode() !== 410) {
         echo get_class($exception);

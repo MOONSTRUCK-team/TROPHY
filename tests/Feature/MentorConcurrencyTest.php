@@ -150,6 +150,7 @@ class MentorConcurrencyTest extends TestCase
         $this->assertSame(['denied', 'success'], $outcomes);
         $denial = collect($results)->sole(fn ($result) => $result['outcome'] === 'denied');
         $this->assertContains('email', $denial['fields']);
+        $this->assertTrue($denial['record_guidance']);
         $credential = MentorInvitation::where('email', 'cross.path@example.test')->sole();
         $this->assertNull($credential->cancelled_at);
         $this->assertNull($credential->accepted_at);

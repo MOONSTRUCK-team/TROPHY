@@ -25,6 +25,7 @@ use App\Services\Mentors\MentorPublication;
 use App\Services\Mentors\SaveMentorProfile;
 use App\Services\Mentors\SetMentorConsent;
 use App\Support\MentorActivationDestination;
+use App\Support\MentorInvitationDestination;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -240,6 +241,78 @@ class MentorActivationTest extends TestCase
         $this->post('/mentor-activations/'.$invitation->id, $this->activationData())->assertRedirect(route('account.mentor'));
         $this->assertAuthenticatedAs(User::findOrFail($invitation->target_user_id));
         $this->assertNotNull($invitation->fresh()->activated_at);
+    }
+
+    public function test_activation_signout_discards_tampered_expired_stale_and_identity_mismatched_proof(): void
+    {
+        foreach (['tampered', 'expired', 'generation', 'cancelled', 'purpose', 'session_id', 'identity', 'credentials'] as $invalid) {
+            $invitation = $this->createMentor();
+            $token = $this->queuedJob()->invitationToken;
+            $wrong = User::factory()->create();
+            $this->actingAs($wrong)->withSession(['credential_version' => $wrong->credential_version]);
+            $landing = $this->get($this->landingUrl($invitation, $token))->assertOk();
+            $this->withCookie(MentorActivationDestination::COOKIE, $invalid === 'tampered' ? 'tampered-proof' : $landing->getCookie(MentorActivationDestination::COOKIE)->getValue());
+            match ($invalid) {
+                'expired' => $this->travel(61)->minutes(),
+                'generation' => $invitation->forceFill(['generation' => 2])->save(),
+                'cancelled' => $invitation->forceFill(['cancelled_at' => now()])->save(),
+                'purpose' => DB::table('mentor_invitations')->where('id', $invitation->id)->update(['purpose' => 'invitation']),
+                'session_id' => $this->withSession([MentorActivationDestination::SESSION => 999999]),
+                'identity' => User::whereKey($invitation->target_user_id)->update(['email' => fake()->unique()->safeEmail()]),
+                'credentials' => User::whereKey($invitation->target_user_id)->update(['credential_version' => 99]),
+                default => null,
+            };
+            $this->post('/logout', ['return' => 'https://attacker.example/collect', 'activation_id' => $invitation->id])->assertRedirect(route('home'));
+            $this->assertGuest();
+            $this->assertNull(session(MentorActivationDestination::SESSION), $invalid);
+            $this->assertNull(session('credential_version'));
+            $this->assertStringNotContainsString($token, serialize(session()->all()));
+            $this->assertNull($invitation->fresh()->activated_at);
+            $this->get('/mentor-activations/'.$invitation->id)->assertStatus(410);
+        }
+    }
+
+    public function test_signout_resumes_last_clean_landing_when_both_valid_onboarding_cookies_exist(): void
+    {
+        $activation = $this->createMentor();
+        $activationToken = $this->queuedJob()->invitationToken;
+        $invitation = app(ManageMentorInvitation::class)->issue(auth()->user(), 'other.onboarding@example.test', 'Other mentor', 1);
+        $invitationToken = $this->queuedJob()->invitationToken;
+        $wrong = User::factory()->create();
+        $this->actingAs($wrong)->withSession(['credential_version' => 1]);
+        $first = $this->get($this->landingUrl($activation, $activationToken))->assertOk();
+        $this->withCookie(MentorActivationDestination::COOKIE, $first->getCookie(MentorActivationDestination::COOKIE)->getValue());
+        $second = $this->get('/mentor-invitations/'.$invitation->id.'?'.http_build_query(['token' => $invitationToken, 'generation' => 1]))->assertOk();
+        $this->withCookie(MentorInvitationDestination::COOKIE, $second->getCookie(MentorInvitationDestination::COOKIE)->getValue());
+        $this->post('/logout')->assertRedirect('/mentor-invitations/'.$invitation->id);
+        $this->assertGuest();
+        $this->assertSame($invitation->id, session(MentorInvitationDestination::SESSION));
+        $this->assertNull(session(MentorActivationDestination::SESSION));
+        $this->assertStringNotContainsString($activationToken, serialize(session()->all()));
+        $this->assertStringNotContainsString($invitationToken, serialize(session()->all()));
+        $this->get('/mentor-invitations/'.$invitation->id)->assertOk();
+    }
+
+    public function test_consumed_activation_completion_refuses_missing_or_mismatched_issuance_provenance(): void
+    {
+        foreach (['issuance', 'performer', 'target', 'invitation'] as $invalid) {
+            $invitation = $this->createMentor();
+            $mentor = $this->activate($invitation);
+            $event = AdminActionLog::where('invitation_id', $invitation->id)->where('action', 'mentor_activation_completed')->sole();
+            DB::table('admin_action_logs')->where('id', $event->id)->update(match ($invalid) {
+                'issuance' => ['issuance_id' => null],
+                'performer' => ['performed_by' => $invitation->authorizing_admin_id],
+                'target' => ['target_user_id' => $invitation->authorizing_admin_id],
+                'invitation' => ['invitation_id' => null],
+            });
+            $this->put('/account/mentor-profile', $this->completeData() + ['mentor_checked' => true, 'public_display_consent' => true])->assertSessionHasNoErrors();
+            $profile = $mentor->mentorProfile()->sole();
+            $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status, $invalid);
+            $this->assertNull($profile->approved_by);
+            $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+            // Restore fixture subject so the existing child-before-parent cleanup can find it.
+            DB::table('admin_action_logs')->where('id', $event->id)->update(['invitation_id' => $invitation->id]);
+        }
     }
 
     public function test_activate_password_confirmation_and_privacy_validation_roll_back_without_leaking_secrets(): void

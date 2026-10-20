@@ -22,6 +22,7 @@ use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -262,6 +263,48 @@ class MentorInvitationTest extends TestCase
         $this->post('/mentor-invitations/'.$invitation->id)->assertRedirect(route('account.mentor'));
         $this->assertNotNull($invitation->fresh()->accepted_at);
         $this->assertAuthenticatedAs($mentor);
+    }
+
+    public function test_invitation_signout_discards_tampered_expired_stale_and_purpose_mismatched_proof(): void
+    {
+        foreach (['tampered', 'expired', 'generation', 'cancelled', 'purpose', 'session_id'] as $invalid) {
+            $invitation = $this->issue();
+            $token = $this->queuedJob()->invitationToken;
+            $wrong = User::factory()->create();
+            $this->actingAs($wrong)->withSession(['credential_version' => $wrong->credential_version]);
+            $landing = $this->get($this->landingUrl($invitation, $token))->assertOk();
+            $this->withCookie(MentorInvitationDestination::COOKIE, $invalid === 'tampered' ? 'tampered-proof' : $landing->getCookie(MentorInvitationDestination::COOKIE)->getValue());
+            match ($invalid) {
+                'expired' => $this->travel(61)->minutes(),
+                'generation' => $invitation->forceFill(['generation' => 2])->save(),
+                'cancelled' => $invitation->forceFill(['cancelled_at' => now()])->save(),
+                'purpose' => DB::table('mentor_invitations')->where('id', $invitation->id)->update(['purpose' => 'activation']),
+                'session_id' => $this->withSession([MentorInvitationDestination::SESSION => 999999]),
+                default => null,
+            };
+            $this->post('/logout', ['return' => 'https://attacker.example/collect', 'invitation_id' => $invitation->id])->assertRedirect(route('home'));
+            $this->assertGuest();
+            $this->assertNull(session(MentorInvitationDestination::SESSION), $invalid);
+            $this->assertNull(session('credential_version'));
+            $this->assertStringNotContainsString($token, serialize(session()->all()));
+            $this->assertNull($invitation->fresh()->accepted_at);
+            $this->get('/mentor-invitations/'.$invitation->id)->assertStatus(410);
+        }
+    }
+
+    public function test_consumed_invitation_completion_refuses_missing_consumption_issuance_link(): void
+    {
+        $invitation = $this->issue();
+        $token = $this->queuedJob()->invitationToken;
+        Auth::logout();
+        $this->post('/mentor-invitations/'.$invitation->id, $this->acceptanceData($token))->assertRedirect(route('account.mentor'));
+        $mentor = User::where('email', $invitation->email)->sole();
+        DB::table('admin_action_logs')->where('action', 'mentor_invitation_accepted')->update(['issuance_id' => null]);
+        $this->put(route('account.mentor.save'), $this->completeInvitationData() + ['public_display_consent' => true])->assertSessionHasNoErrors();
+        $profile = $mentor->mentorProfile()->sole();
+        $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status);
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+        $this->assertNull($profile->approved_by);
     }
 
     public function test_partial_acceptance_can_finish_after_login_with_original_inviter_and_mentor_performer_once(): void

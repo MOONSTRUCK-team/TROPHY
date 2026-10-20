@@ -25,6 +25,7 @@ class CreateMentorAccount
         $data['email'] = is_string($data['email'] ?? null) ? strtolower($data['email']) : ($data['email'] ?? null);
         try {
             return DB::transaction(function () use ($actor, $data, $credentialVersion) {
+                MentorRecipientLock::acquire(is_string($data['email'] ?? null) ? $data['email'] : '');
                 $admin = User::whereKey($actor->id)->lockForUpdate()->first();
                 abort_unless($admin?->isAdministrator() && $admin->credential_version === $credentialVersion, 403);
                 $rules = $this->completeness->rules();

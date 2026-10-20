@@ -76,6 +76,7 @@ class ManageMentorInvitation
         $note = $note !== null ? trim($note) : null;
         try {
             return DB::transaction(function () use ($actor, $email, $fullName, $credentialVersion, $note) {
+                MentorRecipientLock::acquire($email);
                 // Match review/Save lock order: all participating users, then profile, invitation, attempt.
                 $users = User::where(fn ($query) => $query->whereKey($actor->id)->orWhere('email', $email))
                     ->orderBy('id')->lockForUpdate()->get();
@@ -87,6 +88,13 @@ class ManageMentorInvitation
                 ])->validate();
                 $target = $users->firstWhere('email', $email);
                 if ($target && (! $target->isActive() || $target->role !== UserRole::Mentor)) {
+                    if ($target->status === AccountStatus::Invited && $target->role === UserRole::Mentor) {
+                        $activationId = MentorInvitation::where('email', $email)->where('purpose', 'activation')
+                            ->whereNull('accepted_at')->whereNull('activated_at')->whereNull('cancelled_at')->value('id');
+                        if ($activationId) {
+                            throw ValidationException::withMessages(['email' => 'An activation already exists (#'.$activationId.'). Open its record to resend or regenerate the link.']);
+                        }
+                    }
                     throw ValidationException::withMessages(['email' => 'This email belongs to an inactive or non-mentor account. Invitations cannot change its role or reactivate it.']);
                 }
                 $profile = $target ? MentorProfile::where('user_id', $target->id)->lockForUpdate()->first() : null;
