@@ -51,10 +51,24 @@ async function main() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trophy-phase3-'));
   fs.chmodSync(dir, 0o700);
   const fixturePath = path.join(dir, 'fixture.json');
+  const routerPath = path.join(dir, 'router.php');
+  fs.writeFileSync(routerPath, `<?php
+if (getenv('APP_ENV') !== 'testing' || getenv('DB_DATABASE') !== 'trophy_testing') { http_response_code(500); exit; }
+$root = getenv('TROPHY_BROWSER_ROOT');
+$uri = urldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/');
+if ($uri !== '/' && is_file($root.'/public'.$uri)) { return false; }
+define('LARAVEL_START', microtime(true));
+require $root.'/vendor/autoload.php';
+$app = require $root.'/bootstrap/app.php';
+$app->make(\\Illuminate\\Contracts\\Http\\Kernel::class)->bootstrap();
+$app->make(\\Illuminate\\Foundation\\Vite::class)->useHotFile(getenv('TROPHY_BROWSER_HOT_FILE'));
+$app->handleRequest(\\Illuminate\\Http\\Request::capture());
+`, { mode: 0o600 });
   const php = process.env.TROPHY_PHP || '/opt/homebrew/opt/php@8.4/bin/php';
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const env = { ...process.env, APP_ENV: 'testing', DB_CONNECTION: 'pgsql', DB_DATABASE: 'trophy_testing', DB_URL: '',
+    TROPHY_BROWSER_ROOT: root, TROPHY_BROWSER_HOT_FILE: path.join(dir, 'unused-vite-hot'),
     APP_URL: base, APP_DEBUG: 'false', APP_CONFIG_CACHE: path.join(dir, 'no-config-cache.php'),
     MAIL_MAILER: 'array', QUEUE_CONNECTION: 'database', CACHE_STORE: 'array', SESSION_DRIVER: 'database',
     SESSION_COOKIE: `trophy_browser_${port}`, SESSION_SECURE_COOKIE: 'false', BCRYPT_ROUNDS: '4', LOG_CHANNEL: 'stderr' };
@@ -75,7 +89,7 @@ async function main() {
   try {
     await Promise.race([interrupted, (async () => {
     fixture('create'); // Verifies the actual connected database before the server starts.
-    server = spawn(php, ['-S', `127.0.0.1:${port}`, '-t', path.join(root, 'public'), path.join(root, 'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')],
+    server = spawn(php, ['-S', `127.0.0.1:${port}`, '-t', path.join(root, 'public'), routerPath],
       { cwd: path.join(root, 'public'), env, stdio: ['ignore', 'ignore', 'pipe'] });
     let serverError = '';
     server.stderr.on('data', chunk => { serverError = (serverError + redact(chunk)).slice(-2000); });

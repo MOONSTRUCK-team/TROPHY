@@ -2,6 +2,9 @@
     <section class="account-panel">
         <p class="eyebrow">YOUR MENTOR ACCOUNT</p>
         <h1>Mentor profile</h1>
+        @if($errors->has('profile'))
+            <p><a href="{{ route('account.mentor') }}">Reload profile</a> to review the latest saved information before trying again. Reloading discards your unsaved input.</p>
+        @endif
         <x-form-feedback />
         @if($errors->any() && $profile->approval_status === \App\Enums\MentorApprovalStatus::Approved && !$errors->has('consent') && !$errors->has('profile'))
             <p role="alert">Your changes were not saved. Complete the following fields to update an approved profile. Your previously saved profile is unchanged. You can still withdraw public-display consent below.</p>

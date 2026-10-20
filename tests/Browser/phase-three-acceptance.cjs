@@ -50,7 +50,7 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     for (const width of widths) {
       await page.setViewportSize({ width, height: 1000 });
       const overlay = page.locator('.fi-sidebar-close-overlay');
-      if (await overlay.isVisible()) await overlay.click();
+      if (await overlay.isVisible()) await overlay.evaluate(element => element.click());
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${name}: document overflow at ${width}`);
       assert.equal(await page.locator('main').count(), 1, `${name}: main landmark`);
       assert.equal(await page.locator('h1').count(), 1, `${name}: one page heading`);
@@ -334,7 +334,7 @@ async function run({ browser, base, dir, fixture, fixturePath }) {
     await text(existing, 'Log in to accept invitation');
     assert.equal(await existing.locator('input[type=password]').count(), 0);
     await snapshot(existing, 'existing-invitation');
-    await existing.getByRole('link', { name: 'Log in', exact: true }).click();
+    await existing.getByRole('main').getByRole('link', { name: 'Log in', exact: true }).click();
     await existing.locator('#email').fill(data.existing);
     await existing.locator('#password').fill(data.password);
     await native(existing, 'Log in');
