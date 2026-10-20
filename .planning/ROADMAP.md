@@ -163,7 +163,11 @@ Plans:
 4. Emails and private platform views notify mentors of new requests and requesters of acceptance/decline. Acceptance emails share counterpart contacts; accepted requests also show each participant the counterpart's current required email and optional phone in a private card; access requires both accounts active and is denied after either account is deactivated/suspended. Other users and other request states cannot access the contacts; declined requesters can return to discovery.
 5. Send one reminder to the mentor after 7 unanswered days and automatically expire pending requests after 14 days, with requester expiry email and persisted history (REQ-07). Timer transitions are atomic/idempotent and never affect already accepted/declined/cancelled requests. Optional decline notes and clear/reapply filter controls are verified if delivered. The 14-day invitation/activation security expiry remains.
 
-**Plans**: TBD
+**First planned work — admin panel clarity (user priority, 2026-10-20):**
+
+Before implementing discovery/request screens, improve the existing administrator experience: clear navigation and page purposes; distinguish invitation, account creation, review and category management; explain lifecycle, review, visibility and mail statuses; make next actions and confirmations clear. Preserve authorization, consent and credential safeguards and the light-only theme. Confirm the revised workflows in human UAT. Source: Phase 03 UAT test 4; task: `.planning/todos/pending/2026-10-20-clarify-admin-panel-navigation-and-workflows.md`.
+
+**Plans**: TBD — schedule admin panel clarity as the first plan.
 **UI hint**: yes
 
 ### Phase 5: Opportunities and administration

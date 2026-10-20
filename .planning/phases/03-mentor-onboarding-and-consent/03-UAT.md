@@ -123,6 +123,7 @@ blocked: 0
   idea: "Clarify admin navigation, mentor workflows, statuses and next actions; user finds the admin UI unintuitive and unclear."
   deferred_at: 2026-10-20
   task: .planning/todos/pending/2026-10-20-clarify-admin-panel-navigation-and-workflows.md
+  scheduled_in: "Phase 04, first planned work, per user decision"
   immediate_change: "Admin panel uses light mode only with the theme switcher hidden; loaded panel configuration and Pint verified."
 
 ## Human acceptance evidence
