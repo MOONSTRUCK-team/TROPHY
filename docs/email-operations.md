@@ -4,7 +4,7 @@ Phase 2.1 implements registration confirmation/resend and self-service password 
 
 ## Development
 
-Start persistent PostgreSQL separately: `brew services start postgresql@17`. Configure private `.env` for trophy on port 5432 (or your actual service). `composer dev` starts the application, asset server, logs and account-mail/default queue listener; it does not start/create/reset PostgreSQL. Use PHP 8.4 and Node 22 on PATH.
+Start persistent PostgreSQL separately: `brew services start postgresql@18`. Configure private `.env` for trophy on port 5432 (or your actual service). `composer dev` starts the application, asset server, logs and account-mail/default queue listener; it does not start/create/reset PostgreSQL. Use PHP 8.5 and Node 22 on PATH.
 
 APP_URL must match the actual application URL, normally http://127.0.0.1:8000. After SMTP/URL changes run `php artisan config:clear`, `php artisan queue:restart` and restart `composer dev` so its listener and child workers load the configuration.
 

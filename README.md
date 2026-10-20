@@ -4,9 +4,9 @@ An English-first mentor and opportunity application. Phase 1 provides the runtim
 
 ## Local setup
 
-Prerequisites: PHP 8.4+ with PDO PostgreSQL, Composer 2, PostgreSQL 17 and Node 22.12+ with npm. Dependency versions are pinned in `composer.lock` and `package-lock.json`. On macOS: `brew install php@8.4 composer postgresql@17 node@22`. Put `/opt/homebrew/opt/php@8.4/bin`, `/opt/homebrew/opt/postgresql@17/bin` and `/opt/homebrew/opt/node@22/bin` first on PATH when using these keg-only packages.
+Prerequisites: PHP 8.5+ with PDO PostgreSQL, Composer 2, PostgreSQL 18 and Node 22.12+ with npm. Dependency versions are pinned in `composer.lock` and `package-lock.json`. On macOS: `brew install php@8.5 composer postgresql@18 node@22`. Put `/opt/homebrew/opt/php@8.5/bin`, `/opt/homebrew/opt/postgresql@18/bin` and `/opt/homebrew/opt/node@22/bin` first on PATH when using these keg-only packages.
 
-Start your persistent local PostgreSQL server (`brew services start postgresql@17` on Homebrew), then create **two separate databases** owned by your local development role:
+Start your persistent local PostgreSQL server (`brew services start postgresql@18` on Homebrew), then create **two separate databases** owned by your local development role:
 
 ```sh
 createdb trophy
@@ -21,7 +21,7 @@ npm run build
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Open http://127.0.0.1:8000. During development, `npm run dev` refreshes assets. Do not expose the development server publicly. `.env` is private and ignored; `.env.example` contains no credentials. Account/profile tables are migrated too; the [data model](docs/data-model.md) specifies the domain. `composer dev` starts app/assets/logs and the account-mail/default worker; PostgreSQL must already be running. Keep APP_URL matched to port 8000.
+Open http://127.0.0.1:8000. During development, `npm run dev` refreshes assets. Browser runners use `php` from your PATH; set `TROPHY_PHP` to override the executable explicitly. Do not expose the development server publicly. `.env` is private and ignored; `.env.example` contains no credentials. Account/profile tables are migrated too; the [data model](docs/data-model.md) specifies the domain. `composer dev` starts app/assets/logs and the account-mail/default worker; PostgreSQL must already be running. Keep APP_URL matched to port 8000.
 
 ## Checks
 

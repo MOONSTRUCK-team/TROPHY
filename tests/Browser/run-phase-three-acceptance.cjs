@@ -64,7 +64,7 @@ $app->make(\\Illuminate\\Contracts\\Http\\Kernel::class)->bootstrap();
 $app->make(\\Illuminate\\Foundation\\Vite::class)->useHotFile(getenv('TROPHY_BROWSER_HOT_FILE'));
 $app->handleRequest(\\Illuminate\\Http\\Request::capture());
 `, { mode: 0o600 });
-  const php = process.env.TROPHY_PHP || '/opt/homebrew/opt/php@8.4/bin/php';
+  const php = process.env.TROPHY_PHP || 'php';
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const env = { ...process.env, APP_ENV: 'testing', DB_CONNECTION: 'pgsql', DB_DATABASE: 'trophy_testing', DB_URL: '',
