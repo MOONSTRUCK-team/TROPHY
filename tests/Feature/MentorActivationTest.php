@@ -107,6 +107,60 @@ class MentorActivationTest extends TestCase
         return '/mentor-activations/'.$invitation->id.'?'.http_build_query(['token' => $token, 'generation' => $generation]);
     }
 
+    public function test_recipient_can_activate_once_with_first_password_without_check_consent_or_approval(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $invitation = $this->createMentor(['email' => 'activation.recipient@example.test']);
+        $token = $this->queuedJob()->invitationToken;
+        $mentor = User::findOrFail($invitation->target_user_id);
+        $creatorBefore = User::findOrFail($invitation->authorizing_admin_id)->getRawOriginal();
+        Auth::logout();
+        $landing = $this->get($this->landingUrl($invitation, $token))->assertOk();
+        $this->withCookie(MentorActivationDestination::COOKIE, $landing->getCookie(MentorActivationDestination::COOKIE)->getValue());
+        $password = 'Mentor-chosen-first-password-123';
+
+        // The existing landing URL currently supports GET only. The intended RED
+        // is HTTP 405 versus this successful submission redirect, not a missing class.
+        $this->post('/mentor-activations/'.$invitation->id, [
+            'password' => $password, 'password_confirmation' => $password, 'privacy' => '1',
+            'email' => 'attacker@example.test', 'role' => 'administrator', 'status' => 'suspended',
+            'public_display_consent' => true, 'mentor_checked' => true, 'approval_status' => 'approved',
+        ])->assertRedirect(route('account.mentor'))->assertSessionHasNoErrors()
+            ->assertHeaderContains('Cache-Control', 'no-store')->assertHeader('Referrer-Policy', 'no-referrer');
+
+        $mentor->refresh();
+        $profile = $mentor->mentorProfile()->sole();
+        $this->assertAuthenticatedAs($mentor);
+        $this->assertSame(AccountStatus::Active, $mentor->status);
+        $this->assertSame('mentor', $mentor->role->value);
+        $this->assertSame('activation.recipient@example.test', $mentor->email);
+        $this->assertTrue(Hash::check($password, $mentor->password));
+        $this->assertTrue($mentor->hasVerifiedEmail());
+        $this->assertNotNull($mentor->privacy_accepted_at);
+        $this->assertNotNull($mentor->privacy_terms_version);
+        $this->assertSame($mentor->credential_version, session('credential_version'));
+        $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status);
+        foreach (['mentor_checked_at', 'public_consent_at', 'consent_text_version', 'approved_at', 'approved_by'] as $field) {
+            $this->assertNull($profile->$field, $field);
+        }
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+        $this->assertNotNull($invitation->fresh()->activated_at);
+        $this->assertNull($invitation->fresh()->accepted_at);
+        $this->assertSame($creatorBefore, User::findOrFail($invitation->authorizing_admin_id)->getRawOriginal());
+        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('mentor_profiles', 1);
+        $this->assertDatabaseMissing('users', ['email' => 'attacker@example.test']);
+        $this->assertStringNotContainsString($token, serialize(session()->all()));
+        $this->assertStringNotContainsString($password, serialize(session()->all()));
+
+        $before = $mentor->getRawOriginal();
+        $this->post('/mentor-activations/'.$invitation->id, [
+            'token' => $token, 'generation' => 1, 'password' => 'Replacement-password-123',
+            'password_confirmation' => 'Replacement-password-123', 'privacy' => '1',
+        ])->assertStatus(410);
+        $this->assertSame($before, $mentor->fresh()->getRawOriginal());
+    }
+
     public function test_name_email_only_create_saves_one_invited_hidden_mentor_and_digest_bound_fourteen_day_activation(): void
     {
         $this->travelTo(now()->startOfSecond());
