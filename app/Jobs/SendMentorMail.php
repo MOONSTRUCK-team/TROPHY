@@ -5,9 +5,11 @@ namespace App\Jobs;
 use App\Enums\MentorApprovalStatus;
 use App\Enums\MentorJoiningPath;
 use App\Enums\UserRole;
+use App\Mail\MentorInvitationMail;
 use App\Mail\MentorPendingReviewMail;
 use App\Mail\MentorReviewOutcomeMail;
 use App\Models\AdminActionLog;
+use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\User;
@@ -15,6 +17,7 @@ use App\Services\Mentors\MentorMailDelivery;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
@@ -28,7 +31,7 @@ class SendMentorMail implements ShouldBeEncrypted, ShouldQueue
 
     public array $backoff = [10, 30];
 
-    public function __construct(public string $attemptId)
+    public function __construct(public string $attemptId, #[\SensitiveParameter] public ?string $invitationToken = null)
     {
         $this->afterCommit();
     }
@@ -39,6 +42,11 @@ class SendMentorMail implements ShouldBeEncrypted, ShouldQueue
             DB::transaction(function () {
                 $snapshot = MentorMailAttempt::find($this->attemptId);
                 if (! $snapshot) {
+                    return;
+                }
+                if ($snapshot->event_type === 'invitation') {
+                    $this->sendInvitation($snapshot);
+
                     return;
                 }
                 $ownerId = MentorProfile::whereKey($snapshot->mentor_profile_id)->value('user_id');
@@ -71,17 +79,64 @@ class SendMentorMail implements ShouldBeEncrypted, ShouldQueue
 
                     return;
                 }
-                $mailer = config('mail.default');
-                if (! in_array(config("mail.mailers.$mailer.transport"), ['smtp', 'ses', 'ses-v2', 'postmark', 'resend', 'mailgun'], true)) {
-                    throw new \RuntimeException('Mentor mail requires a delivery transport.');
-                }
-                Mail::mailer($mailer)->to($attempt->recipient)->send($mail);
-                $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
+                $this->submit($attempt, $mail);
             });
         } catch (\Throwable) {
             // Provider exceptions may include credentials, addresses or message bodies. Never chain them.
             throw new \RuntimeException('Mentor email submission failed.');
         }
+    }
+
+    private function sendInvitation(MentorMailAttempt $snapshot): void
+    {
+        $identity = MentorInvitation::find($snapshot->invitation_id);
+        // Recipient can be absent at issue time. Re-query the fixed email at delivery time and
+        // acquire any users before profile/invitation/attempt, matching the lifecycle lock order.
+        $users = User::where(fn ($query) => $query->where('email', $identity?->email ?? $snapshot->recipient)
+            ->orWhere('id', $identity?->target_user_id ?? $snapshot->user_id))
+            ->orderBy('id')->lockForUpdate()->get();
+        $recipient = $users->firstWhere('email', $identity?->email ?? $snapshot->recipient);
+        $profile = $recipient ? MentorProfile::where('user_id', $recipient->id)->lockForUpdate()->first() : null;
+        $invitation = MentorInvitation::whereKey($snapshot->invitation_id)->lockForUpdate()->first();
+        $attempt = MentorMailAttempt::whereKey($this->attemptId)->lockForUpdate()->first();
+        if (! $attempt || $attempt->status !== 'queued') {
+            return;
+        }
+        $audit = $invitation ? AdminActionLog::whereKey($attempt->audit_id)->where('invitation_id', $invitation->id)
+            ->where('actor_id', $invitation->authorizing_admin_id)->where('action', 'mentor_invitation_issued')->first() : null;
+        if (! $invitation || ! $audit || $attempt->invitation_id !== $snapshot->invitation_id
+            || $attempt->event_type !== 'invitation' || $invitation->purpose !== 'invitation'
+            || $attempt->recipient !== $invitation->email || $attempt->event_key !== MentorMailDelivery::invitationEventKey($invitation)
+            || $attempt->generation !== $invitation->generation || $attempt->review_cycle !== null
+            || $attempt->user_id !== $invitation->target_user_id || $attempt->mentor_profile_id !== $invitation->mentor_profile_id
+            || $invitation->accepted_at || $invitation->activated_at || $invitation->cancelled_at || $invitation->expires_at->lte(now())
+            || ! is_string($this->invitationToken) || ! preg_match('/\A[a-f0-9]{64}\z/', $this->invitationToken)
+            || ! hash_equals($invitation->token_hash, hash('sha256', $this->invitationToken))
+            || ($invitation->target_user_id !== null && ($recipient?->id !== $invitation->target_user_id
+                || $attempt->credential_version !== $recipient?->credential_version))
+            || ($invitation->target_user_id === null && $attempt->credential_version !== null)
+            || ($invitation->mentor_profile_id !== null && $profile?->id !== $invitation->mentor_profile_id)
+            || ($recipient && (! $recipient->isActive() || $recipient->role !== UserRole::Mentor
+                || $profile?->approval_status === MentorApprovalStatus::Rejected))) {
+            $attempt->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+
+            return;
+        }
+        $url = route('mentor-invitations.show', [
+            'id' => $invitation->id, 'generation' => $invitation->generation, 'token' => $this->invitationToken,
+        ]);
+        $this->submit($attempt, new MentorInvitationMail($invitation->full_name, $invitation->email, $url,
+            $invitation->expires_at->toDateTimeString().' '.$invitation->expires_at->timezoneName));
+    }
+
+    private function submit(MentorMailAttempt $attempt, Mailable $mail): void
+    {
+        $mailer = config('mail.default');
+        if (! in_array(config("mail.mailers.$mailer.transport"), ['smtp', 'ses', 'ses-v2', 'postmark', 'resend', 'mailgun'], true)) {
+            throw new \RuntimeException('Mentor mail requires a delivery transport.');
+        }
+        Mail::mailer($mailer)->to($attempt->recipient)->send($mail);
+        $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
     }
 
     private function outcomeMail(MentorMailAttempt $attempt, ?User $user, ?MentorProfile $profile, MentorApprovalStatus $status, string $action, string $outcome): ?MentorReviewOutcomeMail

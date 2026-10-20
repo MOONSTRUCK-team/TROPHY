@@ -7,6 +7,7 @@ use App\Enums\MentorJoiningPath;
 use App\Enums\UserRole;
 use App\Jobs\SendMentorMail;
 use App\Models\AdminActionLog;
+use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\User;
@@ -15,6 +16,39 @@ use Illuminate\Support\Facades\DB;
 
 class MentorMailDelivery
 {
+    public function invitation(MentorInvitation $invitation, AdminActionLog $audit, #[\SensitiveParameter] string $token): MentorMailAttempt
+    {
+        return DB::transaction(function () use ($invitation, $audit, $token) {
+            $current = MentorInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
+            $event = AdminActionLog::whereKey($audit->id)->where('invitation_id', $current->id)
+                ->where('actor_id', $current->authorizing_admin_id)->where('action', 'mentor_invitation_issued')->firstOrFail();
+            if ($current->purpose !== 'invitation' || $current->accepted_at || $current->activated_at
+                || $current->cancelled_at || $current->expires_at->lte(now())
+                || ! hash_equals($current->token_hash, hash('sha256', $token))) {
+                throw new \InvalidArgumentException('Unsupported invitation mail event.');
+            }
+            $attempt = MentorMailAttempt::firstOrCreate([
+                'event_key' => self::invitationEventKey($current), 'recipient' => $current->email,
+            ], [
+                'user_id' => $current->target_user_id, 'mentor_profile_id' => $current->mentor_profile_id,
+                'invitation_id' => $current->id, 'audit_id' => $event->id, 'event_type' => 'invitation',
+                'generation' => $current->generation, 'credential_version' => $current->target_user_id
+                    ? User::whereKey($current->target_user_id)->value('credential_version') : null,
+                'status' => 'queued',
+            ]);
+            if ($attempt->wasRecentlyCreated) {
+                $this->dispatchAfterCommit($attempt, $token);
+            }
+
+            return $attempt;
+        });
+    }
+
+    public static function invitationEventKey(MentorInvitation $invitation): string
+    {
+        return 'invitation:'.$invitation->id.':'.$invitation->generation;
+    }
+
     public function outcome(MentorProfile $profile, AdminActionLog $decision): MentorMailAttempt
     {
         return DB::transaction(function () use ($profile, $decision) {
@@ -76,11 +110,11 @@ class MentorMailDelivery
         return 'pending:'.$profile->id.':'.$profile->review_cycle;
     }
 
-    private function dispatchAfterCommit(MentorMailAttempt $attempt): void
+    private function dispatchAfterCommit(MentorMailAttempt $attempt, #[\SensitiveParameter] ?string $invitationToken = null): void
     {
-        DB::afterCommit(function () use ($attempt) {
+        DB::afterCommit(function () use ($attempt, $invitationToken) {
             try {
-                SendMentorMail::dispatch($attempt->id)->onConnection('database')->onQueue('account-mail');
+                SendMentorMail::dispatch($attempt->id, $invitationToken)->onConnection('database')->onQueue('account-mail');
             } catch (\Throwable) {
                 MentorMailAttempt::whereKey($attempt->id)->where('status', 'queued')
                     ->update(['status' => 'failed', 'failed_at' => now()]);
