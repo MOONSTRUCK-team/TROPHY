@@ -1,89 +1,110 @@
 # Phase 03 — UI Review
 
-**Audited:** 2026-10-20
+**Audited:** 2026-10-20 — fresh re-audit after correction `f950def`
 **Baseline:** Approved `03-UI-SPEC.md`, `03-UI-COVERAGE.json`, D-01–D-16
-**Screenshots:** captured by the completed Plan 03-11 private browser run; existing captures inspected, no new browser/server launched
-**Interaction captures:** off (workflow.ui_interaction_capture is false). Separate Plan 03-11 Playwright state captures and browser assertions supply the interaction evidence described below; no chrome-devtools capture or video is claimed.
+**Screenshots:** captured by the fresh private browser run; existing captures inspected without browser/server relaunch
+**Interaction captures:** off (workflow.ui_interaction_capture is false). Separate Playwright state captures and assertions supply the evidence below; no chrome-devtools capture or video is claimed.
 
 ## Evidence and limits
 
-Private evidence directory: `/var/folders/70/rhvchhqs5s382w41b1sgdl3c0000gn/T/trophy-phase3-aaHleT`. Inspected `profile-validation-390.png`, `review-snapshot-1280.png`, `activation-390.png`, and `keyboard-navigation-390.png` using the image viewer. Captures remain outside the repository; this audit creates no screenshot files and therefore performs no capture-storage mutation. The owning run already stopped its isolated server and cleaned its fixtures. Server detection and recapture were deliberately omitted under the orchestrator's explicit instruction to reuse the fresh completed run.
+Fresh private directory: `/var/folders/70/rhvchhqs5s382w41b1sgdl3c0000gn/T/trophy-phase3-0daQuY`. Visually inspected `review-snapshot-1280.png`, `activation-validation-390.png`, `nested-create-validation-390.png` and `profile-validation-390.png`. Captures remain outside the repository. This audit creates no screenshots or capture-storage changes. Under explicit orchestrator instruction, the completed fresh run was reused without server detection or recapture.
 
-`coverage.json` records all 41 criteria at 390/768/1280. The execution summary records zero document overflow and uncaught JavaScript errors, 128 relevant PHP tests/2184 assertions after the feedback fix, and an earlier full 245-test/4498-assertion regression. Those are existing execution results, not tests rerun by this auditor. Passing state coverage does not establish conformance of custom admin typography/spacing or every error-summary anchor.
+Fresh `coverage.json` records all 41 criteria at 390/768/1280. Expanded browser assertions check actual summary focus, keyboard field-link activation, real destinations for every summary anchor, repeated Livewire validation, computed admin heading roles and measured 44px targets. The owning run reports zero document overflow and uncaught JavaScript errors, passing wrong-account continuations, and a final full regression of **257 tests/5167 assertions**. These are existing execution results, not tests rerun by this auditor.
 
 ## Pillar Scores
 
 | Pillar | Score | Key Finding |
 |--------|-------|-------------|
-| 1. Copywriting | 3/4 | Clear privacy/state guidance; several literal contract labels differ. |
-| 2. Visuals | 2/4 | Account screens have hierarchy; custom admin records/detail are visually undifferentiated. |
-| 3. Color | 4/4 | Existing palette and restrained accent use are preserved; statuses are textual. |
-| 4. Typography | 2/4 | Public account roles match; custom admin headings/field labels lack the prescribed roles. |
-| 5. Spacing | 2/4 | Account scale matches; admin form/list elements do not receive equivalent spacing rules. |
-| 6. Experience Design | 2/4 | Core journeys pass; prefixed-field summary links and Livewire error-focus coverage remain incomplete. |
+| 1. Copywriting | 4/4 | Prior literal discrepancies corrected; privacy and recovery are explicit. |
+| 2. Visuals | 4/4 | Clear admin hierarchy; selected review precedes other records. |
+| 3. Color | 4/4 | Restrained inherited palette with textual status labels. |
+| 4. Typography | 4/4 | Scoped custom admin roles now match the contract. |
+| 5. Spacing | 4/4 | Token-based admin form/record spacing and responsive padding. |
+| 6. Experience Design | 4/4 | Recovery links, repeated-error focus and targets have actual browser assertions. |
 
-**Overall: 15/24**
+**Overall: 24/24**
 
-No task-completion BLOCKER was established. The notable presentation and recovery defects below are WARNINGs; the passing functional evidence is retained without raising their pillar scores.
+**Open implementation findings:** 0 BLOCKER, 0 WARNING. The prior 15/24 review's findings are resolved below. Scores reflect source, visible results and targeted assertions; component existence or broad test success alone was not treated as closure. This is an audit of the evidenced contract, not screen-reader certification or human product sign-off.
 
 ## Top 3 Priority Fixes
 
-1. **WARNING — Connect every error summary to the actual field and focus it after Livewire validation.** Raw keys generate nonexistent anchors on credential/admin forms; new Livewire validation does not trigger either listener in app.js. Supply explicit field-ID mappings and focus the new summary after an unsuccessful Livewire update. Verify keyboard activation of password, taxonomy-name and nested profile errors, plus focus after the actual admin save failure.
-2. **WARNING — Apply the account typography roles to custom admin content.** Add scoped 24px/600 section headings, 16px/400 body text, and 14px/600 field labels, leaving Filament shell typography intact. This makes long review snapshots distinguishable from their labels and queue sections.
-3. **WARNING — Add admin record and form spacing using the approved scale.** Add 16px between related fields, 24px between records/sections, and explicit wrapping action groups. Share or reproduce the relevant account-form styles in the admin theme; using their class names alone does not load public CSS.
+No implementation priority fixes remain. Correction `f950def` closed the three prior work items:
+
+1. **Resolved — Summary mapping and Livewire focus:** explicit field maps, nested-key resolution and component lifecycle handling replace broken anchors and navigation-only focus.
+2. **Resolved — Custom admin typography/hierarchy:** scoped heading/label/value roles and selected-review order create a clear scan path.
+3. **Resolved — Admin spacing/targets:** approved spacing, neutral record boundaries, responsive padding and 44px controls replace the compact unseparated presentation.
 
 ## Detailed Findings
 
-### Pillar 1: Copywriting (3/4)
+### Pillar 1: Copywriting (4/4)
 
-- **WARNING C1:** `resources/views/mentors/activation.blade.php:34` says **Activate account**, while the contract requires **Activate mentor account**. The screen establishes the context, so this is a minor consistency issue. Replace the label with the contracted text.
-- **WARNING C2:** `resources/views/components/form-feedback.blade.php:4` says **Please check the following:** instead of **Please correct the following fields.** Both are intelligible; use the approved string for consistency.
-- **WARNING C3:** Unavailable-link bodies in `resources/views/mentors/activation.blade.php:5` and `resources/views/mentors/invitation.blade.php:5` omit the contract's explicit expired/replaced/cancelled/used explanation. The separate Log in link and administrator guidance preserve recovery. Use the approved generic body without exposing the underlying terminal state.
-- Profile, invitation and review views explicitly distinguish private contacts, public consent, administrator hiding, saved progress, and mail transport. Named Save profile, Request changes and internal-note labels avoid ambiguous actions. Generic Cancel in a named confirmation is appropriate and is not treated as a defect.
+- **PASS; C1 resolved:** `resources/views/mentors/activation.blade.php:33` now says **Activate mentor account**. The fresh activation-validation capture shows the corrected CTA.
+- **PASS; C2 resolved:** `resources/views/components/form-feedback.blade.php:32` now says **Please correct the following fields.**, visible in fresh account/admin validation captures.
+- **PASS; C3 resolved:** Both credential views at line 5 explain expired/replaced/cancelled/used possibilities, offer Log in and direct unfinished recipients to an administrator without exposing the actual terminal state.
+- Retained copy distinguishes public consent from privacy acceptance, private contacts from professional information, and saved state from mail submission. Named actions remain clear; no new actionable copy defect was found.
 
-### Pillar 2: Visuals (2/4)
+### Pillar 2: Visuals (4/4)
 
-- **WARNING V1:** `review-snapshot-1280.png` shows Pending review, Other mentor profiles, the selected review heading, field names and values with nearly identical visual emphasis. The main Filament h1 is prominent, but the task-specific detail lacks a clear scan path. `resources/views/filament/pages/mentor-reviews.blade.php:6,28,50,63,124` supplies semantic headings/dl structure without corresponding custom presentation. Use scoped heading and label styling in `resources/css/filament/admin/theme.css`.
-- **WARNING V2:** The selected review detail follows all other profile records (`mentor-reviews.blade.php:27–49`), pushing the actual decision surface far below the queue in the long-record capture. Consider presenting the selected snapshot before Other mentor profiles or providing a focus/scroll destination when Review profile loads it. Keep all snapshot data visible.
-- Account captures have a distinct heading, bounded panel, status surface, visible validation focus and a clear primary Save/activation action. No icon-only task action or clipped consent explanation was observed in the inspected captures.
+- **PASS; V1 resolved:** `resources/css/filament/admin/theme.css:11–48` and `.mentor-admin-content` wrappers distinguish section headings, field labels, values and bounded records. `review-snapshot-1280.png` visibly separates Pending review, selected detail, Decision history and Other mentor profiles.
+- **PASS; V2 resolved:** `resources/views/filament/pages/mentor-reviews.blade.php:28` places selected detail before Other mentor profiles at line 120. The fresh capture confirms unrelated records no longer displace the active review.
+- Account captures retain the bounded panel, prominent page heading, explicit feedback and clear primary action. Long biography/taxonomy data remain visible. Viewer scaling is not used as a rendered font-size measurement.
 
 ### Pillar 3: Color (4/4)
 
-- **PASS:** `resources/css/app.css:5,24–25,92–98,109` retains white, #FAF9FB, #C3317D, #A52667 and the existing neutral tokens. The account captures show predominantly white/neutral surfaces, with accent confined to actions, links, brand and error/focus emphasis. This supports the intended visual balance; no pixel-exact 60/30/10 measurement is claimed.
-- **PASS:** The review capture has one pink Approve action, neutral secondary actions and installed Filament danger treatment for Reject. This is permitted by the explicit inherited Filament semantics exception. Consent/review/restriction states are also written in words (`mentor-reviews.blade.php:51–61`). No phase palette expansion or decorative accent overuse was found. Tailwind primary-class counting is inapplicable to these Blade/native-control pages; the screenshot's four decision actions comprise one primary, two neutral and one danger action.
+- **PASS:** `resources/css/app.css:5,24–25,92–98,109` retains white/#FAF9FB surfaces, #C3317D accent, #A52667 emphasis and neutral text/borders. New admin rules use the same palette (`theme.css:15,43–45,59–62,77–85`).
+- The review capture has one primary Approve action, neutral secondary actions and installed Filament danger treatment for Reject, permitted by the contract's Filament exception. Consent/restriction/review and transport states remain textual.
+- White/neutral surfaces dominate, with restrained action/error/focus emphasis. No pixel-exact 60/30/10 measurement is claimed. Tailwind primary-class counts are inapplicable to these Blade/native-control pages; no decorative accent overuse or phase palette expansion was found.
 
-### Pillar 4: Typography (2/4)
+### Pillar 4: Typography (4/4)
 
-- **WARNING T1:** `resources/css/filament/admin/theme.css:3–8` defines no heading/body size or line-height roles for custom content. Its only weight override targets `.assistance-form label`. The screenshot confirms custom h2 and dt/dd content rendered with almost identical body styling; the installed shell heading does not cure the missing custom form roles. Add the contract's 24px/600/1.2 section headings and distinguish field labels at 14px/600 from 16px/400/1.6 values.
-- **PASS:** Public account overrides at `resources/css/app.css:102–107` establish 32/24/14px roles, inherited body is 16px/400, and new account form labels use 600. Those are the four intended account-content sizes and two weights. Existing brand/eyebrow/navigation roles are contract exceptions, not additional phase type-scale defects.
-- `needs_human_review: true` — review a realistic long biography and dense taxonomy snapshot for comfortable scanning after the admin styling correction. Screenshot scaling alone is not a measurement of rendered font size.
+- **PASS; T1 resolved:** `theme.css:16–33,84` supplies 16px/400/1.6 body, 24px/600/1.2 headings, 14px/600/1.5 labels and 14px/400 errors. These scoped rules preserve the Filament shell.
+- `tests/Browser/phase-three-acceptance.cjs:72–75` checks computed admin h2 size/weight during state capture. The fresh review image independently shows heading and label/value differentiation.
+- Public overrides (`resources/css/app.css:102–107`) retain the intended 32/24/14px roles with inherited 16px body and 400/600 weights. Existing brand/navigation roles remain permitted exceptions.
+- `needs_human_review: true` — comfortable reading of realistic long biographies and taxonomy wording remains human UAT, not an unresolved measured typography defect.
 
-### Pillar 5: Spacing (2/4)
+### Pillar 5: Spacing (4/4)
 
-- **WARNING S1:** Public `.account-form` grid/gap/margins (`resources/css/app.css:105–108`) are absent from the admin theme. `mentor-reviews.blade.php:79` and the invitation/create/taxonomy forms reuse that class without equivalent theme rules. `review-snapshot-1280.png` visibly joins label/value pairs and adjacent textarea labels with minimal separation. Add scoped admin grid/group spacing using 8/16/24/32px tokens.
-- **WARNING S2:** Review list `li` elements (`mentor-reviews.blade.php:14,35`) have no record padding, separator or gap; the screenshot shows subsequent records beginning immediately after their Review profile buttons. Add 24px record separation and an understated neutral boundary; preserve normal wrapping.
-- **PASS:** Public account panel margins are 48/64px, desktop padding 32px and mobile padding 24px (`app.css:101,112`); field spacing is 8px and feedback spacing/padding 16px. Activation at 390px wraps the long fixed email within its panel. The owning browser run checked all three contracted widths without document overflow.
+- **PASS; S1 resolved:** `theme.css:34–53,76,86–87` supplies 8/16/24/32px label/form/section/action spacing and 24px mobile detail padding. Public class reuse is now supported by actual admin-theme rules.
+- **PASS; S2 resolved:** `theme.css:40–48` gives records 24px separation/padding and neutral boundaries. Fresh review/create captures show distinct records and a bounded selected snapshot.
+- Account panel margins remain 48/64px, desktop padding 32px and mobile padding 24px (`app.css:101,112`). Long email/message content wraps; all contracted widths passed document-overflow checks. Action groups wrap at `theme.css:76`; vertically stacked review actions retain readable labels.
 
-### Pillar 6: Experience Design (2/4)
+### Pillar 6: Experience Design (4/4)
 
-- **WARNING E1:** `resources/views/components/form-feedback.blade.php:8` builds href from the raw validation key. For activation `password` this produces `#password`, but the actual ID is `activation-password` (`activation.blade.php:24`); invitation uses `invitation-password` (`invitation.blade.php:35`); admin taxonomy `name` uses `category-name`; admin `fullName` uses `invitation-full-name` or `create-mentor-name`. Nested create-profile keys collapse to `#profile`, not their actual field. The validation explanation remains visible, but keyboard users cannot follow these summary links to the input. Map keys to actual IDs and assert the destination receives focus. The successful profile missing-field-anchor test covers a different correctly matched path.
-- **WARNING E2:** `resources/js/app.js:1–9` focuses errors on initial load and `livewire:navigated` only. Livewire action validation updates the existing page without navigation. The taxonomy browser assertion checks field aria-invalid and rendered error, not summary focus after that update (`tests/Browser/phase-three-acceptance.cjs:143–148`). Add a scoped post-update/error event and focus the summary only after failed actions, preserving successful-action focus. This finding is code-derived; no new screen-reader or browser interaction was performed by this audit.
-- **WARNING E3:** Admin native text inputs/selects and Filament action buttons do not receive the public 44px minimum-height rules from app.css; `theme.css:4` covers only email inputs and textareas under `.assistance-form`, while several forms have only `.account-form`. The review capture shows compact decision controls. Add explicit 44px target minimums to custom admin controls/action groups and verify their bounding boxes, without globally resizing the Filament shell.
-- **PASS:** Existing browser evidence covers explicit draft/approved rollback, independent consent withdrawal, stale conflict/reload, named destructive confirmations, scoped pending states, empty/one/many records, terminal links, private contacts, menu keyboard recovery and uncaught JS/overflow checks. `mentor-reviews.blade.php:75–120` guards stale decisions and supplies named reject/hide confirmations. Password inputs are not repopulated. These safeguards substantiate core-flow success but do not remove E1–E3.
-- `needs_human_review: true` — end-of-phase assistive-technology announcement quality, consent/readability and recovery wording remain human UAT. `keyboard-navigation-390.png` is a post-navigation login screenshot; it alone is not evidence of a visible focus ring at every earlier step.
+- **PASS; E1 resolved:** Credential views supply exact prefixed maps at line 7. Admin views map taxonomy, invitation, review messages and nested create-profile fields. `resources/views/components/form-feedback.blade.php:35–43` resolves nested keys, links only mapped fields and focuses the destination. Non-field errors render as messages rather than broken anchors.
+- **PASS; E2 resolved:** Alpine initialization/MutationObserver in `form-feedback.blade.php:16–30` focuses mounted and updated error summaries and disconnects on destruction. The error-version UUID makes identical repeated invalid responses observable. The app.js navigation listener is no longer the sole mechanism.
+- Browser helper `tests/Browser/phase-three-acceptance.cjs:43–51` waits for actual summary focus, presses Enter on a field link, verifies the active field and rejects nonexistent anchors. Lines 163–172 test initial and repeated taxonomy validation. Nested biography validation checks actual focus at lines 468–472. Fresh activation/nested-create captures show focused destination controls; the profile capture shows the focused summary.
+- **PASS; E3 resolved:** `theme.css:54–74` sets custom admin controls/buttons to at least 44px and allows wrapped labels. Snapshot assertions at browser lines 65–71 measure visible control rectangles at all three widths and reject smaller targets.
+- State coverage retains draft save, approved incomplete rollback, independent withdrawal, stale conflict/reload, named destructive confirmations, scoped pending/disabled actions, empty/one/many records, terminal links and privacy distinctions. Expanded checks also exercise wrong-account continuations and keyboard/menu recovery. No remaining functional recovery defect was established.
+- `needs_human_review: true` — assistive announcement quality and user understanding of consent/recovery wording remain human UAT. Screenshots and DOM focus assertions do not establish auditory experience.
+
+## Resolved Finding Register
+
+All entries were WARNINGs in the initial 15/24 audit and are closed against `f950def`:
+
+| Prior IDs | Closure evidence |
+|-----------|------------------|
+| C1, C2, C3 | Corrected activation CTA, summary heading and unavailable-link bodies; fresh captures. |
+| V1, T1 | Scoped admin roles, computed heading assertions and fresh review capture. |
+| V2 | Selected detail precedes Other mentor profiles in source and capture. |
+| S1, S2 | Token spacing and record boundaries; fresh admin review/create captures. |
+| E1 | Explicit/nested field mappings and keyboard destination assertions. |
+| E2 | Mount/mutation focus and repeated identical Livewire error assertions. |
+| E3 | 44px rules plus measured target assertions at all three widths. |
+
+Earlier private directory `trophy-phase3-aaHleT` documents the prior state. Fresh directory `trophy-phase3-0daQuY` is this re-audit's acceptance baseline.
 
 ## Registry Check
 
-`components.json` is absent. The approved contract declares no fetched blocks. Registry execution is not applicable; no network registry command or component installation was performed.
+`components.json` is absent and the approved contract declares no fetched blocks. Registry execution remains inapplicable; no network registry command or installation was performed.
 
 ## Files Audited
 
-- Phase 03 UI-SPEC, UI-COVERAGE, CONTEXT, all 12 PLAN and SUMMARY artifacts (execution context).
-- `resources/views/account/mentor-profile.blade.php`.
+- Phase 03 UI-SPEC, UI-COVERAGE, CONTEXT and all 12 PLAN/SUMMARY artifacts from the initial context load.
+- `resources/views/account/mentor-profile.blade.php` and public account CSS baseline.
 - `resources/views/mentors/invitation.blade.php`, `resources/views/mentors/activation.blade.php`.
 - `resources/views/filament/pages/mentor-reviews.blade.php`, `mentor-invitations.blade.php`, `create-mentor.blade.php`, `mentor-taxonomies.blade.php`.
 - `resources/views/components/form-feedback.blade.php`, `resources/js/app.js`.
 - `resources/css/app.css`, `resources/css/filament/admin/theme.css`.
-- `tests/Browser/phase-three-acceptance.cjs`, private `coverage.json`, and the four named screenshots above.
+- Expanded `tests/Browser/phase-three-acceptance.cjs`, fresh private `coverage.json` and four fresh screenshots named above.
 
-**Recommendation count:** 3 priority work items; 6 additional findings (C1–C3, V2, E3 and human UAT), with typography/spacing findings grouped into priority items 2–3. No implementation change or commit was made by this audit.
+**Recommendation count:** 0 open implementation priority fixes; 0 open implementation warnings; 2 human UAT checks (readability/wording and assistive announcement quality). Only this review was edited; no implementation, Git, database, browser or server operation was performed by the re-auditor.
