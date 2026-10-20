@@ -16,6 +16,42 @@ use Illuminate\Support\Facades\DB;
 
 class MentorMailDelivery
 {
+    public function activation(MentorInvitation $invitation, AdminActionLog $audit, #[\SensitiveParameter] string $token): MentorMailAttempt
+    {
+        return DB::transaction(function () use ($invitation, $audit, $token) {
+            $current = MentorInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
+            $event = AdminActionLog::whereKey($audit->id)->where('invitation_id', $current->id)
+                ->whereIn('action', ['mentor_activation_issued', 'mentor_activation_regenerated', 'mentor_activation_resent'])->firstOrFail();
+            $latestEventId = AdminActionLog::where('invitation_id', $current->id)
+                ->whereIn('action', ['mentor_activation_issued', 'mentor_activation_regenerated', 'mentor_activation_resent'])->orderByDesc('id')->value('id');
+            if (! ManageMentorInvitation::validActivationCredential($current, $token, $current->generation)
+                || ! $current->target_user_id || ! $current->mentor_profile_id || $event->id !== $latestEventId
+                || $event->target_user_id !== $current->target_user_id || $event->performed_by !== $event->actor_id
+                || ($current->generation === 1 && ($event->action !== 'mentor_activation_issued' || $event->actor_id !== $current->authorizing_admin_id))
+                || ($current->generation > 1 && ! in_array($event->action, ['mentor_activation_regenerated', 'mentor_activation_resent'], true))) {
+                throw new \InvalidArgumentException('Unsupported activation mail event.');
+            }
+            $attempt = MentorMailAttempt::firstOrCreate([
+                'event_key' => self::activationEventKey($current), 'recipient' => $current->email,
+            ], [
+                'user_id' => $current->target_user_id, 'mentor_profile_id' => $current->mentor_profile_id,
+                'invitation_id' => $current->id, 'audit_id' => $event->id, 'event_type' => 'activation',
+                'generation' => $current->generation, 'credential_version' => User::whereKey($current->target_user_id)->value('credential_version'),
+                'status' => 'queued',
+            ]);
+            if ($attempt->wasRecentlyCreated) {
+                $this->dispatchAfterCommit($attempt, $token);
+            }
+
+            return $attempt;
+        });
+    }
+
+    public static function activationEventKey(MentorInvitation $invitation): string
+    {
+        return 'activation:'.$invitation->id.':'.$invitation->generation;
+    }
+
     public function invitation(MentorInvitation $invitation, AdminActionLog $audit, #[\SensitiveParameter] string $token): MentorMailAttempt
     {
         return DB::transaction(function () use ($invitation, $audit, $token) {

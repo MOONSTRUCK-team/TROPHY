@@ -2,7 +2,9 @@
 
 namespace App\Services\Mentors;
 
+use App\Enums\AccountStatus;
 use App\Enums\MentorApprovalStatus;
+use App\Enums\MentorJoiningPath;
 use App\Enums\UserRole;
 use App\Models\AdminActionLog;
 use App\Models\MentorInvitation;
@@ -18,6 +20,53 @@ use Illuminate\Validation\ValidationException;
 class ManageMentorInvitation
 {
     public function __construct(private MentorMailDelivery $mail) {}
+
+    public function issueActivation(User $actor, MentorProfile $profile, int $credentialVersion, ?string $note = null): MentorInvitation
+    {
+        abort_unless(Auth::id() === $actor->id, 403);
+
+        return DB::transaction(function () use ($actor, $profile, $credentialVersion, $note) {
+            $users = User::whereIn('id', [$actor->id, $profile->user_id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $admin = $users->get($actor->id);
+            $target = $users->get($profile->user_id);
+            abort_unless($admin?->isAdministrator() && $admin->credential_version === $credentialVersion, 403);
+            $current = MentorProfile::whereKey($profile->id)->lockForUpdate()->firstOrFail();
+            abort_unless($target?->role === UserRole::Mentor && $target->status === AccountStatus::Invited
+                && $current->user_id === $target->id && $current->joining_path === MentorJoiningPath::AdminCreated->value
+                && $current->authorizing_admin_id === $admin->id && $current->approval_status === MentorApprovalStatus::Draft, 422);
+            Validator::make(['note' => $note], ['note' => ['nullable', 'string', 'max:1000']])->validate();
+            if (MentorInvitation::where('email', $target->email)->where('purpose', 'activation')->exists()) {
+                throw ValidationException::withMessages(['email' => 'An activation already exists. Open its record to regenerate the link.']);
+            }
+            $token = bin2hex(random_bytes(32));
+            $issuedAt = now();
+            $invitation = new MentorInvitation;
+            $invitation->forceFill([
+                'purpose' => 'activation', 'email' => $target->email, 'full_name' => $current->full_name,
+                'internal_notes' => $note, 'authorizing_admin_id' => $admin->id,
+                'target_user_id' => $target->id, 'mentor_profile_id' => $current->id,
+                'token_hash' => hash('sha256', $token), 'generation' => 1,
+                'created_at' => $issuedAt, 'expires_at' => $issuedAt->copy()->addDays(14),
+            ])->save();
+            $audit = AdminActionLog::create([
+                'actor_id' => $admin->id, 'performed_by' => $admin->id, 'target_user_id' => $target->id,
+                'invitation_id' => $invitation->id, 'action' => 'mentor_activation_issued',
+                'note' => $note, 'created_at' => $issuedAt,
+            ]);
+            $this->mail->activation($invitation, $audit, $token);
+
+            return $invitation;
+        });
+    }
+
+    public static function validActivationCredential(?MentorInvitation $invitation, #[\SensitiveParameter] mixed $token, mixed $generation): bool
+    {
+        return $invitation && $invitation->purpose === 'activation'
+            && ! $invitation->accepted_at && ! $invitation->activated_at && ! $invitation->cancelled_at
+            && $invitation->expires_at->gt(now()) && is_string($token) && preg_match('/\A[a-f0-9]{64}\z/', $token)
+            && (is_string($generation) || is_int($generation)) && preg_match('/\A[1-9][0-9]{0,8}\z/', (string) $generation)
+            && (int) $generation === $invitation->generation && hash_equals($invitation->token_hash, hash('sha256', $token));
+    }
 
     public function issue(User $actor, string $email, string $fullName, int $credentialVersion, ?string $note = null): MentorInvitation
     {

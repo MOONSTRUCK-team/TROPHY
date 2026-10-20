@@ -2,9 +2,11 @@
 
 namespace App\Jobs;
 
+use App\Enums\AccountStatus;
 use App\Enums\MentorApprovalStatus;
 use App\Enums\MentorJoiningPath;
 use App\Enums\UserRole;
+use App\Mail\MentorActivationMail;
 use App\Mail\MentorInvitationMail;
 use App\Mail\MentorPendingReviewMail;
 use App\Mail\MentorReviewOutcomeMail;
@@ -13,6 +15,7 @@ use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\User;
+use App\Services\Mentors\ManageMentorInvitation;
 use App\Services\Mentors\MentorMailDelivery;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -46,6 +49,11 @@ class SendMentorMail implements ShouldBeEncrypted, ShouldQueue
                 }
                 if ($snapshot->event_type === 'invitation') {
                     $this->sendInvitation($snapshot);
+
+                    return;
+                }
+                if ($snapshot->event_type === 'activation') {
+                    $this->sendActivation($snapshot);
 
                     return;
                 }
@@ -131,6 +139,46 @@ class SendMentorMail implements ShouldBeEncrypted, ShouldQueue
             'id' => $invitation->id, 'generation' => $invitation->generation, 'token' => $this->invitationToken,
         ]);
         $this->submit($attempt, new MentorInvitationMail($invitation->full_name, $invitation->email, $url,
+            $invitation->expires_at->toDateTimeString().' '.$invitation->expires_at->timezoneName));
+    }
+
+    private function sendActivation(MentorMailAttempt $snapshot): void
+    {
+        $identity = MentorInvitation::find($snapshot->invitation_id);
+        $users = User::where(fn ($query) => $query->where('email', $identity?->email ?? $snapshot->recipient)
+            ->orWhere('id', $identity?->target_user_id ?? $snapshot->user_id))->orderBy('id')->lockForUpdate()->get();
+        $recipient = $users->firstWhere('email', $identity?->email ?? $snapshot->recipient);
+        $profile = $recipient ? MentorProfile::where('user_id', $recipient->id)->lockForUpdate()->first() : null;
+        $invitation = MentorInvitation::whereKey($snapshot->invitation_id)->lockForUpdate()->first();
+        $attempt = MentorMailAttempt::whereKey($this->attemptId)->lockForUpdate()->first();
+        if (! $attempt || $attempt->status !== 'queued') {
+            return;
+        }
+        $audit = $invitation ? AdminActionLog::whereKey($attempt->audit_id)->where('invitation_id', $invitation->id)
+            ->whereIn('action', ['mentor_activation_issued', 'mentor_activation_regenerated', 'mentor_activation_resent'])->first() : null;
+        $latestEventId = $invitation ? AdminActionLog::where('invitation_id', $invitation->id)
+            ->whereIn('action', ['mentor_activation_issued', 'mentor_activation_regenerated', 'mentor_activation_resent'])->orderByDesc('id')->value('id') : null;
+        if (! ManageMentorInvitation::validActivationCredential($invitation, $this->invitationToken, $attempt->generation)
+            || ! $audit || $audit->id !== $latestEventId || $audit->target_user_id !== $invitation->target_user_id
+            || $audit->performed_by !== $audit->actor_id
+            || ($invitation->generation === 1 && ($audit->action !== 'mentor_activation_issued' || $audit->actor_id !== $invitation->authorizing_admin_id))
+            || ($invitation->generation > 1 && ! in_array($audit->action, ['mentor_activation_regenerated', 'mentor_activation_resent'], true))
+            || $attempt->invitation_id !== $snapshot->invitation_id || $attempt->event_type !== 'activation'
+            || $attempt->recipient !== $invitation->email || $attempt->event_key !== MentorMailDelivery::activationEventKey($invitation)
+            || $attempt->review_cycle !== null || ! $recipient || $recipient->id !== $invitation->target_user_id
+            || $recipient->role !== UserRole::Mentor || $recipient->status !== AccountStatus::Invited
+            || $attempt->user_id !== $recipient->id || $attempt->credential_version !== $recipient->credential_version
+            || ! $profile || $profile->id !== $invitation->mentor_profile_id || $attempt->mentor_profile_id !== $profile->id
+            || $profile->joining_path !== MentorJoiningPath::AdminCreated->value
+            || $profile->authorizing_admin_id !== $invitation->authorizing_admin_id || $profile->approval_status !== MentorApprovalStatus::Draft) {
+            $attempt->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+
+            return;
+        }
+        $url = route('mentor-activations.show', [
+            'id' => $invitation->id, 'generation' => $invitation->generation, 'token' => $this->invitationToken,
+        ]);
+        $this->submit($attempt, new MentorActivationMail($invitation->full_name, $invitation->email, $url,
             $invitation->expires_at->toDateTimeString().' '.$invitation->expires_at->timezoneName));
     }
 
