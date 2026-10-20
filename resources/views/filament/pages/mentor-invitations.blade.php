@@ -42,6 +42,13 @@
                             <dt>Email transport</dt><dd>{{ $entry['transport'] }}</dd>
                             @if($invitation->internal_notes)<dt>Internal note (administrators only)</dt><dd>{{ $invitation->internal_notes }}</dd>@endif
                         </dl>
+                        @if(!$invitation->accepted_at && !$invitation->cancelled_at && !$invitation->activated_at)
+                            <p>Resending or regenerating invalidates every previous link. The newest link is valid for 14 days. Cancellation prevents unused-link redemption and preserves any existing account.</p>
+                            <x-filament::button type="button" wire:click="resend({{ $invitation->id }}, {{ $invitation->generation }}, true)" wire:confirm="Resend invitation to {{ $invitation->email }}? Every previous link stops working; the new link is valid for 14 days." wire:loading.attr="disabled">Resend invitation</x-filament::button>
+                            <x-filament::button type="button" wire:click="regenerate({{ $invitation->id }}, {{ $invitation->generation }}, true)" wire:confirm="Regenerate and email a new invitation to {{ $invitation->email }}? Every previous link stops working; the new link is valid for 14 days." wire:loading.attr="disabled">Regenerate invitation link</x-filament::button>
+                            <x-filament::button type="button" color="gray" wire:click="cancel({{ $invitation->id }}, {{ $invitation->generation }}, true)" wire:confirm="Cancel invitation to {{ $invitation->email }}? Its unused links will stop working." wire:loading.attr="disabled">Cancel invitation</x-filament::button>
+                            <p wire:loading wire:target="resend,regenerate,cancel" role="status">Updating invitation…</p>
+                        @endif
                     </li>
                 @endforeach
             </ul>

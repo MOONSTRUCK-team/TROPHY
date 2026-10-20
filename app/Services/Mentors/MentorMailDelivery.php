@@ -21,9 +21,14 @@ class MentorMailDelivery
         return DB::transaction(function () use ($invitation, $audit, $token) {
             $current = MentorInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
             $event = AdminActionLog::whereKey($audit->id)->where('invitation_id', $current->id)
-                ->where('actor_id', $current->authorizing_admin_id)->where('action', 'mentor_invitation_issued')->firstOrFail();
+                ->whereIn('action', ['mentor_invitation_issued', 'mentor_invitation_regenerated', 'mentor_invitation_resent'])->firstOrFail();
+            $latestEventId = AdminActionLog::where('invitation_id', $current->id)
+                ->whereIn('action', ['mentor_invitation_issued', 'mentor_invitation_regenerated', 'mentor_invitation_resent'])->orderByDesc('id')->value('id');
             if ($current->purpose !== 'invitation' || $current->accepted_at || $current->activated_at
                 || $current->cancelled_at || $current->expires_at->lte(now())
+                || $event->id !== $latestEventId
+                || ($current->generation === 1 && ($event->action !== 'mentor_invitation_issued' || $event->actor_id !== $current->authorizing_admin_id))
+                || ($current->generation > 1 && ! in_array($event->action, ['mentor_invitation_regenerated', 'mentor_invitation_resent'], true))
                 || ! hash_equals($current->token_hash, hash('sha256', $token))) {
                 throw new \InvalidArgumentException('Unsupported invitation mail event.');
             }

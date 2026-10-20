@@ -4,14 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Enums\MentorApprovalStatus;
 use App\Enums\UserRole;
+use App\Http\Requests\AcceptMentorInvitationRequest;
 use App\Models\MentorInvitation;
 use App\Models\User;
+use App\Services\Mentors\AcceptMentorInvitation;
+use App\Support\MentorInvitationDestination;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class MentorInvitationController extends Controller
 {
-    public function show(Request $request, string $id)
+    public function show(Request $request, string $id, MentorInvitationDestination $destination)
     {
+        $hasQueryProof = $request->query->has('token') || $request->query->has('generation');
         $token = $request->query('token');
         $generation = $request->query('generation');
         // Laravel records GET fullUrl() as the previous URL in the session. Once read,
@@ -19,11 +25,12 @@ class MentorInvitationController extends Controller
         $request->query->replace([]);
         $request->server->set('QUERY_STRING', '');
         $invitation = ctype_digit($id) && strlen($id) < 19 ? MentorInvitation::find($id) : null;
-        if (! $invitation || $invitation->purpose !== 'invitation' || $invitation->accepted_at
-            || $invitation->activated_at || $invitation->cancelled_at || $invitation->expires_at->lte(now())
-            || ! is_string($token) || ! preg_match('/\A[a-f0-9]{64}\z/', $token)
-            || ! is_string($generation) || $generation !== (string) $invitation->generation
-            || ! hash_equals($invitation->token_hash, hash('sha256', $token))) {
+        if (! $hasQueryProof && $invitation) {
+            $proof = $destination->proof($request, $invitation->id);
+            $token = $proof['token'] ?? null;
+            $generation = $proof['generation'] ?? null;
+        }
+        if (! AcceptMentorInvitation::validCredential($invitation, $token, $generation)) {
             return response()->view('mentors.invitation', ['invitation' => null], 410);
         }
         $target = User::where('email', $invitation->email)->first();
@@ -37,6 +44,43 @@ class MentorInvitationController extends Controller
             || ! $signedIn->isActive() || $signedIn->role !== UserRole::Mentor
             || $request->session()->get('credential_version') !== $signedIn->credential_version);
 
-        return response()->view('mentors.invitation', compact('invitation', 'target', 'wrongIdentity'));
+        $canAccept = $target && $signedIn && ! $wrongIdentity;
+        $response = response()->view('mentors.invitation', compact('invitation', 'target', 'wrongIdentity', 'canAccept'));
+
+        return $hasQueryProof ? $response->withCookie($destination->remember($request, $invitation, $token)) : $response;
+    }
+
+    public function accept(AcceptMentorInvitationRequest $request, string $id, AcceptMentorInvitation $accept, MentorInvitationDestination $destination)
+    {
+        $token = $request->input('token');
+        $generation = $request->input('generation');
+        $request->query->replace([]);
+        $request->server->set('QUERY_STRING', '');
+        if (ctype_digit($id) && strlen($id) < 19 && $token === null && $generation === null) {
+            $proof = $destination->proof($request, (int) $id);
+            $token = $proof['token'] ?? null;
+            $generation = $proof['generation'] ?? null;
+        }
+        if (! ctype_digit($id) || strlen($id) >= 19 || ! is_string($token)
+            || (! is_int($generation) && ! is_string($generation))
+            || ! preg_match('/\A[1-9][0-9]{0,8}\z/', (string) $generation)) {
+            return response()->view('mentors.invitation', ['invitation' => null], 410);
+        }
+        try {
+            $profile = $accept->execute((int) $id, $token, (int) $generation, $request->user(),
+                $request->session()->get('credential_version'), $request->accountData());
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 410) {
+                throw $exception;
+            }
+
+            return response()->view('mentors.invitation', ['invitation' => null], 410)->withCookie($destination->forget($request));
+        }
+        Auth::login($profile->user);
+        $request->session()->regenerate();
+        $request->session()->put('credential_version', $profile->user->credential_version);
+
+        return redirect()->route('account.mentor')->with('status', 'Invitation accepted. You can save your progress and finish your profile later.')
+            ->withCookie($destination->forget($request));
     }
 }

@@ -25,6 +25,8 @@ Route::middleware(['guest', 'account.private'])->group(function () {
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::get('/mentor-invitations/{id}', [MentorInvitationController::class, 'show'])
     ->middleware(['account.private', 'throttle:30,1'])->name('mentor-invitations.show');
+Route::post('/mentor-invitations/{id}', [MentorInvitationController::class, 'accept'])
+    ->middleware(['account.private', 'throttle:10,1'])->name('mentor-invitations.accept');
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', 'account.active', 'credentials.current', 'account.private'])->group(function () {
     Route::get('/email/verify', [VerificationController::class, 'notice'])->name('verification.notice');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\MentorInvitationDestination;
 use App\Support\SafeAccountDestination;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,7 @@ class LoginController extends Controller
         return view('auth.login');
     }
 
-    public function store(Request $request, SafeAccountDestination $dest)
+    public function store(Request $request, SafeAccountDestination $dest, MentorInvitationDestination $invitations)
     {
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'password' => ['required', 'string']]);
@@ -34,6 +35,10 @@ class LoginController extends Controller
         $request->session()->regenerate();
         $request->session()->put('credential_version', Auth::user()->credential_version);
         $dest->capture($request);
+
+        if ($invitationUrl = $invitations->afterLogin($request)) {
+            return redirect($invitationUrl);
+        }
 
         return redirect()->route('account');
     }

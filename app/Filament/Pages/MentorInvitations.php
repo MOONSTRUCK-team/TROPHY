@@ -52,6 +52,41 @@ class MentorInvitations extends Page
         $this->statusMessage = 'Invitation #'.$invitation->id.' saved. Email submission is tracked separately. No account has been created or approved.';
     }
 
+    public function regenerate(int $id, int $generation, bool $confirmed = false): void
+    {
+        $this->changeInvitation($id, $generation, $confirmed, 'regenerate');
+    }
+
+    public function resend(int $id, int $generation, bool $confirmed = false): void
+    {
+        $this->changeInvitation($id, $generation, $confirmed, 'resend');
+    }
+
+    public function cancel(int $id, int $generation, bool $confirmed = false): void
+    {
+        $this->changeInvitation($id, $generation, $confirmed, 'cancel');
+    }
+
+    private function changeInvitation(int $id, int $generation, bool $confirmed, string $action): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->statusMessage = null;
+        $this->resetValidation();
+        try {
+            app(ManageMentorInvitation::class)->$action(auth()->user(), MentorInvitation::findOrFail($id),
+                $generation, (int) session('credential_version'), $confirmed);
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $field => $messages) {
+                $this->addError($field, $messages[0]);
+            }
+
+            return;
+        }
+        $this->statusMessage = $action === 'cancel'
+            ? 'Invitation #'.$id.' cancelled. Its unused links cannot be accepted.'
+            : 'Invitation #'.$id.' regenerated and queued for email. Every previous link is invalid. The new link is valid for 14 days; submission is tracked separately.';
+    }
+
     protected function getViewData(): array
     {
         abort_unless(static::canAccess(), 403);

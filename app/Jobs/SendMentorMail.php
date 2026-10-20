@@ -103,8 +103,13 @@ class SendMentorMail implements ShouldBeEncrypted, ShouldQueue
             return;
         }
         $audit = $invitation ? AdminActionLog::whereKey($attempt->audit_id)->where('invitation_id', $invitation->id)
-            ->where('actor_id', $invitation->authorizing_admin_id)->where('action', 'mentor_invitation_issued')->first() : null;
+            ->whereIn('action', ['mentor_invitation_issued', 'mentor_invitation_regenerated', 'mentor_invitation_resent'])->first() : null;
+        $latestEventId = $invitation ? AdminActionLog::where('invitation_id', $invitation->id)
+            ->whereIn('action', ['mentor_invitation_issued', 'mentor_invitation_regenerated', 'mentor_invitation_resent'])->orderByDesc('id')->value('id') : null;
         if (! $invitation || ! $audit || $attempt->invitation_id !== $snapshot->invitation_id
+            || $audit->id !== $latestEventId
+            || ($invitation->generation === 1 && ($audit->action !== 'mentor_invitation_issued' || $audit->actor_id !== $invitation->authorizing_admin_id))
+            || ($invitation->generation > 1 && ! in_array($audit->action, ['mentor_invitation_regenerated', 'mentor_invitation_resent'], true))
             || $attempt->event_type !== 'invitation' || $invitation->purpose !== 'invitation'
             || $attempt->recipient !== $invitation->email || $attempt->event_key !== MentorMailDelivery::invitationEventKey($invitation)
             || $attempt->generation !== $invitation->generation || $attempt->review_cycle !== null

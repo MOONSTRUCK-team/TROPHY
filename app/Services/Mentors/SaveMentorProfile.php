@@ -6,6 +6,8 @@ use App\Enums\AccountStatus;
 use App\Enums\MentorApprovalStatus;
 use App\Enums\MentorJoiningPath;
 use App\Enums\UserRole;
+use App\Models\AdminActionLog;
+use App\Models\MentorInvitation;
 use App\Models\MentorProfile;
 use App\Models\User;
 use App\Services\Accounts\EmailVerificationPolicy;
@@ -20,9 +22,10 @@ class SaveMentorProfile
     public function execute(User $actor, array $data, int $credentialVersion): MentorProfile
     {
         return DB::transaction(function () use ($actor, $data, $credentialVersion) {
+            $authorizerId = MentorProfile::where('user_id', $actor->id)->value('authorizing_admin_id');
             // Lock all potential recipients with the owner, in ID order, before the profile.
             // Never discover/lock administrators later while already holding the profile lock.
-            $users = User::where(fn ($query) => $query->whereKey($actor->id)
+            $users = User::where(fn ($query) => $query->whereKey($actor->id)->orWhere('id', $authorizerId)
                 ->orWhere(fn ($admins) => $admins->where('role', UserRole::Administrator->value)->where('status', AccountStatus::Active->value)))
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $user = $users->get($actor->id);
@@ -109,6 +112,31 @@ class SaveMentorProfile
                     $profile->content_version++;
                 }
                 $enteredPending = true;
+            }
+            if ($profile->joining_path === MentorJoiningPath::Invitation->value) {
+                // The mentor's own Save checks the current data. The original invitation
+                // authorization persists across logins; it never reopens a rejected profile.
+                $profile->mentor_checked_at = now();
+                $invitation = MentorInvitation::where('mentor_profile_id', $profile->id)
+                    ->where('target_user_id', $user->id)->where('email', $user->email)
+                    ->where('purpose', 'invitation')->where('authorizing_admin_id', $profile->authorizing_admin_id)
+                    ->whereNotNull('accepted_at')->whereNull('cancelled_at')->orderByDesc('id')->lockForUpdate()->first();
+                if ($invitation && $profile->completed_at && $user->hasVerifiedEmail()
+                    && $profile->public_consent_at && ! $profile->consent_withdrawn_at
+                    && $profile->consent_text_version === MentorProfileCompleteness::CONSENT_TEXT_VERSION && ! $profile->hidden_at
+                    && in_array($profile->approval_status, [MentorApprovalStatus::Draft, MentorApprovalStatus::Pending, MentorApprovalStatus::ChangesRequested], true)) {
+                    $profile->approval_status = MentorApprovalStatus::Approved;
+                    $profile->approved_by = $invitation->authorizing_admin_id;
+                    $profile->approved_at = now();
+                    $profile->review_message = null;
+                    AdminActionLog::create([
+                        'actor_id' => $invitation->authorizing_admin_id, 'performed_by' => $user->id,
+                        'target_user_id' => $user->id, 'invitation_id' => $invitation->id,
+                        'action' => 'mentor_invitation_approved', 'reviewed_content_version' => $profile->content_version,
+                        'review_cycle' => $profile->review_cycle, 'created_at' => now(),
+                        'issuance_id' => AdminActionLog::where('invitation_id', $invitation->id)->where('action', 'mentor_invitation_issued')->value('id'),
+                    ]);
+                }
             }
             $profile->save();
             $user->name = $profile->full_name ?? '';

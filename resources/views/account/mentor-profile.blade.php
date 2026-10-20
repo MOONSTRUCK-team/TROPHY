@@ -43,7 +43,11 @@
                 <ul>@foreach($missing as $key)<li><a href="#{{ $key }}">{{ $fields[$key][0] }}</a></li>@endforeach</ul>
             @endif
         </div>
-        <p>Saving a complete profile with confirmed email and public-display consent sends it for review automatically.</p>
+        @if($profile->joining_path === \App\Enums\MentorJoiningPath::Invitation->value)
+            <p>Your invitation records the administrator's approval authorization. Save a complete profile with public-display consent to complete this joining path. You can save progress and return later. A rejection or administrator restriction still applies.</p>
+        @else
+            <p>Saving a complete profile with confirmed email and public-display consent sends it for review automatically.</p>
+        @endif
         <form method="POST" action="{{ route('account.mentor.save') }}" class="account-form">
             @csrf
             @method('PUT')
