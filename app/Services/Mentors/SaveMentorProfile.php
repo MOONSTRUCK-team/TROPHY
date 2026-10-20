@@ -11,6 +11,7 @@ use App\Models\MentorInvitation;
 use App\Models\MentorProfile;
 use App\Models\User;
 use App\Services\Accounts\EmailVerificationPolicy;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,9 @@ class SaveMentorProfile
             abort_unless($user, 404);
             abort_unless($user->isActive() && $user->role === UserRole::Mentor && $credentialVersion === $user->credential_version, 403);
             $profile = $user->mentorProfile()->lockForUpdate()->firstOrFail();
+            if ($profile->joining_path === MentorJoiningPath::AdminCreated->value) {
+                abort_unless(Auth::id() === $user->id, 403);
+            }
             $normalized = $this->completeness->normalize($data);
             $validator = Validator::make($normalized, $this->completeness->rules() + ['content_version' => ['sometimes', 'integer', 'min:1']]);
             $errors = $validator->errors()->messages();
@@ -79,9 +83,14 @@ class SaveMentorProfile
                 unset($validated[$field]);
             }
             $consent = $validated['public_display_consent'] ?? false;
+            $checked = $validated['mentor_checked'] ?? false;
             $consentVersion = (int) ($validated['consent_version'] ?? $profile->consent_version);
-            unset($validated['public_display_consent'], $validated['consent_version'], $validated['content_version']);
+            unset($validated['public_display_consent'], $validated['consent_version'], $validated['content_version'], $validated['mentor_checked']);
             $profile->fill($validated);
+            if ($profile->joining_path === MentorJoiningPath::AdminCreated->value && $checked) {
+                // A normal Save is progress only; the mentor explicitly acknowledges the data.
+                $profile->mentor_checked_at ??= now();
+            }
             // Save records an explicit initial grant only. Withdrawal/restoration has its own command.
             if ($consent && $profile->public_consent_at === null && $profile->consent_withdrawn_at === null) {
                 if ($consentVersion !== $profile->consent_version) {
@@ -113,15 +122,18 @@ class SaveMentorProfile
                 }
                 $enteredPending = true;
             }
-            if ($profile->joining_path === MentorJoiningPath::Invitation->value) {
+            if (in_array($profile->joining_path, [MentorJoiningPath::Invitation->value, MentorJoiningPath::AdminCreated->value], true)) {
                 // The mentor's own Save checks the current data. The original invitation
                 // authorization persists across logins; it never reopens a rejected profile.
-                $profile->mentor_checked_at = now();
+                $activation = $profile->joining_path === MentorJoiningPath::AdminCreated->value;
+                if (! $activation) {
+                    $profile->mentor_checked_at = now();
+                }
                 $invitation = MentorInvitation::where('mentor_profile_id', $profile->id)
                     ->where('target_user_id', $user->id)->where('email', $user->email)
-                    ->where('purpose', 'invitation')->where('authorizing_admin_id', $profile->authorizing_admin_id)
-                    ->whereNotNull('accepted_at')->whereNull('cancelled_at')->orderByDesc('id')->lockForUpdate()->first();
-                if ($invitation && $profile->completed_at && $user->hasVerifiedEmail()
+                    ->where('purpose', $activation ? 'activation' : 'invitation')->where('authorizing_admin_id', $profile->authorizing_admin_id)
+                    ->whereNotNull($activation ? 'activated_at' : 'accepted_at')->whereNull('cancelled_at')->orderByDesc('id')->lockForUpdate()->first();
+                if ($invitation && $profile->mentor_checked_at && $profile->completed_at && $user->hasVerifiedEmail()
                     && $profile->public_consent_at && ! $profile->consent_withdrawn_at
                     && $profile->consent_text_version === MentorProfileCompleteness::CONSENT_TEXT_VERSION && ! $profile->hidden_at
                     && in_array($profile->approval_status, [MentorApprovalStatus::Draft, MentorApprovalStatus::Pending, MentorApprovalStatus::ChangesRequested], true)) {
@@ -132,9 +144,9 @@ class SaveMentorProfile
                     AdminActionLog::create([
                         'actor_id' => $invitation->authorizing_admin_id, 'performed_by' => $user->id,
                         'target_user_id' => $user->id, 'invitation_id' => $invitation->id,
-                        'action' => 'mentor_invitation_approved', 'reviewed_content_version' => $profile->content_version,
+                        'action' => $activation ? 'mentor_activation_approved' : 'mentor_invitation_approved', 'reviewed_content_version' => $profile->content_version,
                         'review_cycle' => $profile->review_cycle, 'created_at' => now(),
-                        'issuance_id' => AdminActionLog::where('invitation_id', $invitation->id)->where('action', 'mentor_invitation_issued')->value('id'),
+                        'issuance_id' => AdminActionLog::where('invitation_id', $invitation->id)->where('action', $activation ? 'mentor_activation_issued' : 'mentor_invitation_issued')->value('id'),
                     ]);
                 }
             }

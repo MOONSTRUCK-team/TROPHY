@@ -16,10 +16,13 @@ use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\SupportType;
 use App\Models\User;
+use App\Services\Mentors\ActivateMentorAccount;
 use App\Services\Mentors\CreateMentorAccount;
 use App\Services\Mentors\ManageMentorInvitation;
 use App\Services\Mentors\MentorMailDelivery;
 use App\Services\Mentors\MentorPublication;
+use App\Services\Mentors\SaveMentorProfile;
+use App\Services\Mentors\SetMentorConsent;
 use App\Support\MentorActivationDestination;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -113,8 +116,8 @@ class MentorActivationTest extends TestCase
         $invitation = $this->createMentor(['email' => 'activation.recipient@example.test']);
         $token = $this->queuedJob()->invitationToken;
         $mentor = User::findOrFail($invitation->target_user_id);
-        $creatorBefore = User::findOrFail($invitation->authorizing_admin_id)->getRawOriginal();
         Auth::logout();
+        $creatorBefore = User::findOrFail($invitation->authorizing_admin_id)->getRawOriginal();
         $landing = $this->get($this->landingUrl($invitation, $token))->assertOk();
         $this->withCookie(MentorActivationDestination::COOKIE, $landing->getCookie(MentorActivationDestination::COOKIE)->getValue());
         $password = 'Mentor-chosen-first-password-123';
@@ -159,6 +162,429 @@ class MentorActivationTest extends TestCase
             'password_confirmation' => 'Replacement-password-123', 'privacy' => '1',
         ])->assertStatus(410);
         $this->assertSame($before, $mentor->fresh()->getRawOriginal());
+    }
+
+    private function activationData(array $data = []): array
+    {
+        return array_replace(['password' => 'Activation-password-123', 'password_confirmation' => 'Activation-password-123', 'privacy' => '1'], $data);
+    }
+
+    private function activate(MentorInvitation $invitation): User
+    {
+        $token = $this->queuedJob()->invitationToken;
+        Auth::logout();
+        $this->post('/mentor-activations/'.$invitation->id, ['token' => $token, 'generation' => $invitation->generation] + $this->activationData())
+            ->assertRedirect(route('account.mentor'))->assertSessionHasNoErrors();
+
+        return User::findOrFail($invitation->target_user_id);
+    }
+
+    private function completeData(): array
+    {
+        return ['full_name' => 'Checked Mentor', 'organization' => 'Mentor organization', 'job_title' => 'Adviser',
+            'biography' => 'Experience shared by the mentor.', 'contact_email' => 'private.mentor@example.test',
+            'availability' => 'available',
+            'expertise_areas' => [ExpertiseArea::create(['name' => fake()->unique()->word(), 'active' => true])->id],
+            'industry_domains' => [IndustryDomain::create(['name' => fake()->unique()->word(), 'active' => true])->id],
+            'support_types' => [SupportType::create(['name' => fake()->unique()->word(), 'active' => true])->id]];
+    }
+
+    public function test_activate_password_confirmation_and_privacy_validation_roll_back_without_leaking_secrets(): void
+    {
+        foreach ([['password' => 'short', 'password_confirmation' => 'short'], ['password_confirmation' => 'mismatch'], ['privacy' => '0']] as $invalid) {
+            $invitation = $this->createMentor();
+            $token = $this->queuedJob()->invitationToken;
+            $mentor = User::findOrFail($invitation->target_user_id);
+            $before = $mentor->getRawOriginal();
+            Auth::logout();
+            $this->from('/mentor-activations/'.$invitation->id)->post('/mentor-activations/'.$invitation->id,
+                ['token' => $token, 'generation' => 1] + $this->activationData($invalid))
+                ->assertRedirect('/mentor-activations/'.$invitation->id)->assertSessionHasErrors(array_key_first($invalid) === 'privacy' ? 'privacy' : 'password');
+            $this->assertSame($before, $mentor->fresh()->getRawOriginal());
+            $this->assertNull($invitation->fresh()->activated_at);
+            $this->assertStringNotContainsString($token, serialize(session()->all()));
+            $this->assertStringNotContainsString('Activation-password-123', serialize(session()->all()));
+            $this->assertSame(0, AdminActionLog::where('action', 'mentor_activation_completed')->count());
+        }
+    }
+
+    public function test_activate_rejects_invalid_purpose_generation_digest_terminal_and_identity_without_credential_mutation(): void
+    {
+        foreach (['purpose', 'generation', 'token', 'expired', 'cancelled', 'accepted', 'activated', 'email', 'target', 'profile', 'role',
+            'active', 'inactive', 'suspended', 'credentials', 'path', 'creator', 'rejected'] as $index => $invalid) {
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.($index + 1)]);
+            $invitation = $this->createMentor();
+            $token = $this->queuedJob()->invitationToken;
+            $mentor = User::findOrFail($invitation->target_user_id);
+            $profile = $mentor->mentorProfile;
+            match ($invalid) {
+                'purpose' => DB::table('mentor_invitations')->where('id', $invitation->id)->update(['purpose' => 'invitation']),
+                'expired' => $invitation->forceFill(['expires_at' => now()])->save(),
+                'cancelled' => $invitation->forceFill(['cancelled_at' => now()])->save(),
+                'accepted' => $invitation->forceFill(['accepted_at' => now()])->save(),
+                'activated' => $invitation->forceFill(['activated_at' => now()])->save(),
+                'email' => $mentor->forceFill(['email' => fake()->unique()->safeEmail()])->save(),
+                'target' => $invitation->forceFill(['target_user_id' => null])->save(),
+                'profile' => $invitation->forceFill(['mentor_profile_id' => null])->save(),
+                'role' => $mentor->forceFill(['role' => 'student'])->save(),
+                'active', 'inactive', 'suspended' => $mentor->forceFill(['status' => $invalid])->save(),
+                'credentials' => $mentor->forceFill(['credential_version' => 2])->save(),
+                'path' => $profile->forceFill(['joining_path' => 'self_registration'])->save(),
+                'creator' => $profile->forceFill(['authorizing_admin_id' => $mentor->id])->save(),
+                'rejected' => $profile->forceFill(['approval_status' => 'rejected'])->save(),
+                default => null,
+            };
+            $before = $mentor->fresh()->getRawOriginal();
+            $profileBefore = $profile->fresh()->getRawOriginal();
+            Auth::logout();
+            $this->post('/mentor-activations/'.$invitation->id, ['token' => $invalid === 'token' ? str_repeat('a', 64) : $token,
+                'generation' => $invalid === 'generation' ? 2 : 1] + $this->activationData())
+                ->assertStatus(410)->assertSee('This link is unavailable')->assertDontSee($invitation->email)
+                ->assertDontSee($token)->assertHeaderContains('Cache-Control', 'no-store')->assertHeader('Referrer-Policy', 'no-referrer');
+            $this->assertSame($before, $mentor->fresh()->getRawOriginal(), $invalid);
+            $this->assertSame($profileBefore, $profile->fresh()->getRawOriginal(), $invalid);
+            $this->assertSame(0, AdminActionLog::where('action', 'mentor_activation_completed')->count());
+        }
+    }
+
+    public function test_activate_wrong_signed_in_identity_stale_session_and_actor_spoofing_are_denied(): void
+    {
+        $invitation = $this->createMentor();
+        $token = $this->queuedJob()->invitationToken;
+        $mentor = User::findOrFail($invitation->target_user_id);
+        $before = $mentor->getRawOriginal();
+        $other = User::factory()->create(['role' => 'mentor']);
+        foreach ([[$other, 1], [$mentor, 999]] as [$actor, $version]) {
+            $this->actingAs($actor)->withSession(['credential_version' => $version])
+                ->post('/mentor-activations/'.$invitation->id, ['token' => $token, 'generation' => 1] + $this->activationData())->assertStatus(410);
+        }
+        Auth::logout();
+        try {
+            app(ActivateMentorAccount::class)->execute($invitation->id, $token, 1, $mentor, 1, $this->activationData());
+            $this->fail('A supplied actor must match authentication.');
+        } catch (HttpException $exception) {
+            $this->assertSame(410, $exception->getStatusCode());
+        }
+        $this->assertSame($before, $mentor->fresh()->getRawOriginal());
+        $this->assertNull($invitation->fresh()->activated_at);
+    }
+
+    public function test_activate_fourteen_day_boundary_and_malformed_post_proof_are_private(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $invitation = $this->createMentor();
+        $token = $this->queuedJob()->invitationToken;
+        $mentor = User::findOrFail($invitation->target_user_id);
+        $before = $mentor->getRawOriginal();
+        Auth::logout();
+        foreach ([['token' => [$token], 'generation' => [1]], ['token' => $token, 'generation' => '01'],
+            ['token' => $token, 'generation' => '999999999999999999999999999999']] as $proof) {
+            $this->post('/mentor-activations/'.$invitation->id, $proof + $this->activationData())->assertStatus(410);
+        }
+        $this->travelTo($invitation->expires_at);
+        $this->post('/mentor-activations/'.$invitation->id, ['token' => $token, 'generation' => 1] + $this->activationData())->assertStatus(410);
+        $this->assertSame($before, $mentor->fresh()->getRawOriginal());
+        $this->travelTo($invitation->expires_at->copy()->subSecond());
+        $this->post('/mentor-activations/'.$invitation->id, ['token' => $token, 'generation' => 1] + $this->activationData())->assertRedirect(route('account.mentor'));
+        $this->assertTrue($mentor->fresh()->isActive());
+    }
+
+    public function test_activate_cookie_proof_is_bound_to_validated_session_id_and_no_query_secret_survives(): void
+    {
+        $invitation = $this->createMentor();
+        $token = $this->queuedJob()->invitationToken;
+        Auth::logout();
+        $response = $this->get($this->landingUrl($invitation, $token))->assertOk()
+            ->assertSee('Activate account')->assertSee('name="privacy"', false)->assertDontSee('name="token"', false)->assertDontSee($token);
+        $this->withCookie(MentorActivationDestination::COOKIE, $response->getCookie(MentorActivationDestination::COOKIE)->getValue());
+        $this->withSession([MentorActivationDestination::SESSION => 999999]);
+        $this->post('/mentor-activations/'.$invitation->id, $this->activationData())->assertStatus(410);
+        $this->assertNull($invitation->fresh()->activated_at);
+        $this->assertStringNotContainsString($token, serialize(session()->all()));
+    }
+
+    public function test_partial_progress_resumes_after_login_and_checked_complete_consent_records_creator_and_performer_once(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $invitation = $this->createMentor();
+        $creator = $invitation->authorizing_admin_id;
+        $issuance = AdminActionLog::where('action', 'mentor_activation_issued')->sole();
+        $mentor = $this->activate($invitation);
+        $this->put('/account/mentor-profile', ['organization' => 'Saved partial organization'])->assertSessionHasNoErrors();
+        $profile = $mentor->mentorProfile()->sole();
+        $this->assertSame('Saved partial organization', $profile->organization);
+        $this->assertNull($profile->mentor_checked_at);
+        $this->assertNull($profile->approved_at);
+        $this->post('/logout')->assertRedirect('/');
+        $this->post('/login', ['email' => $mentor->email, 'password' => 'Activation-password-123'])->assertSessionHasNoErrors();
+        $this->get('/account/mentor-profile')->assertOk()->assertSee('Saved partial organization')->assertSee('name="mentor_checked"', false);
+        $data = $this->completeData();
+        $this->put('/account/mentor-profile', $data + ['public_display_consent' => true])->assertSessionHasNoErrors();
+        $profile->refresh();
+        $this->assertNotNull($profile->completed_at);
+        $this->assertNotNull($profile->public_consent_at);
+        $this->assertNull($profile->mentor_checked_at);
+        $this->assertNull($profile->approved_at);
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+        $this->put('/account/mentor-profile', ['mentor_checked' => true, 'content_version' => $profile->content_version])->assertSessionHasNoErrors();
+        $profile->refresh();
+        $this->assertSame(MentorApprovalStatus::Approved, $profile->approval_status);
+        $this->assertSame($creator, $profile->approved_by);
+        $this->assertNotNull($profile->mentor_checked_at);
+        $this->assertTrue(app(MentorPublication::class)->isPublic($profile));
+        $activation = AdminActionLog::where('action', 'mentor_activation_completed')->sole();
+        $approval = AdminActionLog::where('action', 'mentor_activation_approved')->sole();
+        foreach ([$activation, $approval] as $event) {
+            $this->assertSame($creator, $event->actor_id);
+            $this->assertSame($mentor->id, $event->performed_by);
+            $this->assertSame($mentor->id, $event->target_user_id);
+            $this->assertSame($invitation->id, $event->invitation_id);
+            $this->assertSame($issuance->id, $event->issuance_id);
+        }
+        $this->assertLessThan($activation->id, $issuance->id);
+        $this->assertLessThan($approval->id, $activation->id);
+        $this->assertSame($profile->content_version, $approval->reviewed_content_version);
+        $this->assertSame($issuance->created_at->timestamp, $approval->created_at->timestamp);
+        $this->put('/account/mentor-profile', ['organization' => 'Immediate approved update'])->assertSessionHasNoErrors();
+        $this->assertSame(1, AdminActionLog::where('action', 'mentor_activation_approved')->count());
+        $this->assertTrue(app(MentorPublication::class)->isPublic($profile->fresh()));
+    }
+
+    public function test_checked_acknowledgement_does_not_replace_completeness_or_consent_and_can_resume_later(): void
+    {
+        $invitation = $this->createMentor();
+        $mentor = $this->activate($invitation);
+        $data = $this->completeData();
+        $this->put('/account/mentor-profile', ['mentor_checked' => true])->assertSessionHasNoErrors();
+        $profile = $mentor->mentorProfile()->sole();
+        $this->assertNotNull($profile->mentor_checked_at);
+        $this->assertNull($profile->completed_at);
+        $this->assertNull($profile->public_consent_at);
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile));
+        $this->put('/account/mentor-profile', $data)->assertSessionHasNoErrors();
+        $this->assertNotNull($profile->fresh()->completed_at);
+        $this->assertNull($profile->fresh()->approved_at);
+        $this->put('/account/mentor-profile', ['public_display_consent' => true])->assertSessionHasNoErrors();
+        $this->assertTrue(app(MentorPublication::class)->isPublic($profile->fresh()));
+    }
+
+    public function test_complete_checked_admin_created_profile_stays_private_for_each_missing_d01_field(): void
+    {
+        $data = $this->completeData();
+        foreach (['full_name', 'organization', 'job_title', 'biography', 'expertise_areas', 'industry_domains', 'support_types'] as $missing) {
+            $invitation = $this->createMentor();
+            $mentor = $this->activate($invitation);
+            $candidate = array_replace($data, [$missing => is_array($data[$missing]) ? [] : null]);
+            $this->put('/account/mentor-profile', $candidate + ['mentor_checked' => true, 'public_display_consent' => true])->assertSessionHasNoErrors();
+            $profile = $mentor->mentorProfile()->sole();
+            $this->assertNull($profile->completed_at, $missing);
+            $this->assertNull($profile->approved_at, $missing);
+            $this->assertFalse(app(MentorPublication::class)->isPublic($profile), $missing);
+        }
+        $this->assertSame(0, AdminActionLog::where('action', 'mentor_activation_approved')->count());
+    }
+
+    public function test_checked_completion_preserves_hide_rejection_unverified_and_withdrawal_barriers(): void
+    {
+        foreach (['hide', 'rejected', 'unverified', 'withdrawn'] as $barrier) {
+            $invitation = $this->createMentor();
+            $mentor = $this->activate($invitation);
+            $profile = $mentor->mentorProfile()->sole();
+            match ($barrier) {
+                'hide' => $profile->forceFill(['hidden_at' => now(), 'hide_reason' => 'Administrator restriction'])->save(),
+                'rejected' => $profile->forceFill(['approval_status' => 'rejected'])->save(),
+                'unverified' => $mentor->forceFill(['email_verified_at' => null])->save(),
+                'withdrawn' => app(SetMentorConsent::class)->execute($mentor, ['consent' => false], $mentor->credential_version),
+            };
+            $this->put('/account/mentor-profile', $this->completeData() + ['mentor_checked' => true, 'public_display_consent' => true])->assertSessionHasNoErrors();
+            $this->assertNull($profile->fresh()->approved_at, $barrier);
+            $this->assertFalse(app(MentorPublication::class)->isPublic($profile->fresh()), $barrier);
+            if ($barrier === 'rejected') {
+                $this->assertSame(MentorApprovalStatus::Rejected, $profile->fresh()->approval_status);
+            }
+        }
+    }
+
+    public function test_checked_completion_requires_actual_mentor_performer_and_current_profile_snapshot(): void
+    {
+        $invitation = $this->createMentor();
+        $mentor = $this->activate($invitation);
+        $profile = $mentor->mentorProfile()->sole();
+        $before = $profile->getRawOriginal();
+        $this->administrator();
+        try {
+            app(SaveMentorProfile::class)->execute($mentor, ['mentor_checked' => true], $mentor->credential_version);
+            $this->fail('An administrator cannot impersonate the mentor acknowledgement.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+        $this->assertSame($before, $profile->fresh()->getRawOriginal());
+        $this->actingAs($mentor)->withSession(['credential_version' => $mentor->credential_version]);
+        $this->put('/account/mentor-profile', ['organization' => 'New version'])->assertSessionHasNoErrors();
+        $this->from('/account/mentor-profile')->put('/account/mentor-profile', [
+            'content_version' => $profile->content_version, 'mentor_checked' => true, 'public_display_consent' => true,
+        ])->assertSessionHasErrors('profile');
+        $this->assertNull($profile->fresh()->mentor_checked_at);
+        $this->assertNull($profile->fresh()->public_consent_at);
+        $this->assertNull($profile->fresh()->approved_at);
+    }
+
+    public function test_checked_completion_validates_ack_and_stale_credentials_and_preserves_approved_rollback_and_independent_consent(): void
+    {
+        $invitation = $this->createMentor();
+        $mentor = $this->activate($invitation);
+        $profile = $mentor->mentorProfile()->sole();
+        $this->putJson('/account/mentor-profile', ['mentor_checked' => ['forged']])->assertUnprocessable()->assertJsonValidationErrors('mentor_checked');
+        $this->put('/account/mentor-profile', $this->completeData() + ['mentor_checked' => true, 'public_display_consent' => true])->assertSessionHasNoErrors();
+        $before = $profile->fresh()->getRawOriginal();
+        $this->from('/account/mentor-profile')->put('/account/mentor-profile', ['biography' => null])->assertSessionHasErrors('biography');
+        $this->assertSame($before, $profile->fresh()->getRawOriginal());
+        $this->put('/account/mentor-profile/consent', ['consent' => false, 'biography' => null])->assertSessionHasNoErrors();
+        $this->assertFalse(app(MentorPublication::class)->isPublic($profile->fresh()));
+        $profile->refresh();
+        $this->put('/account/mentor-profile/consent', ['consent' => true, 'content_version' => $profile->content_version,
+            'consent_version' => $profile->consent_version])->assertSessionHasNoErrors();
+        $this->assertTrue(app(MentorPublication::class)->isPublic($profile->fresh()));
+        $mentor->forceFill(['credential_version' => $mentor->credential_version + 1])->save();
+        $this->actingAs($mentor->fresh());
+        $this->put('/account/mentor-profile', ['mentor_checked' => true])->assertRedirect('/login');
+        $this->assertSame(1, AdminActionLog::where('action', 'mentor_activation_approved')->count());
+    }
+
+    public function test_regenerate_resend_cancel_activation_rotates_generation_cancels_old_jobs_and_preserves_creator(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $invitation = $this->createMentor();
+        $originalCreator = $invitation->authorizing_admin_id;
+        $first = $this->queuedJob();
+        $manager = $this->administrator();
+        $this->travel(2)->days();
+        $regenerated = app(ManageMentorInvitation::class)->regenerate($manager, $invitation, 1, 1, true);
+        $second = $this->queuedJob();
+        $this->assertSame(2, $regenerated->generation);
+        $this->assertSame($originalCreator, $regenerated->authorizing_admin_id);
+        $this->assertTrue($regenerated->expires_at->equalTo(now()->addDays(14)));
+        $this->assertSame('cancelled', MentorMailAttempt::where('generation', 1)->sole()->status);
+        Mail::fake();
+        config(['mail.default' => 'smtp']);
+        $first->handle();
+        Mail::assertNothingSent();
+        $resent = app(ManageMentorInvitation::class)->resend($manager, $invitation, 2, 1, true);
+        $third = $this->queuedJob();
+        $this->assertSame(3, $resent->generation);
+        $second->handle();
+        Mail::assertNothingSent();
+        $third->handle();
+        Mail::assertSent(MentorActivationMail::class, fn ($mail) => $mail->hasTo($invitation->email));
+        Mail::assertSentCount(1);
+        $this->assertSame('submitted', MentorMailAttempt::where('generation', 3)->sole()->status);
+        foreach ([[$first, 1], [$second, 2]] as [$job, $generation]) {
+            Auth::logout();
+            $this->post('/mentor-activations/'.$invitation->id, ['token' => $job->invitationToken, 'generation' => $generation] + $this->activationData())->assertStatus(410);
+        }
+        $this->actingAs($manager)->withSession(['credential_version' => 1]);
+        app(ManageMentorInvitation::class)->cancel($manager, $invitation, 3, 1, true);
+        Auth::logout();
+        $this->post('/mentor-activations/'.$invitation->id, ['token' => $third->invitationToken, 'generation' => 3] + $this->activationData())->assertStatus(410);
+        $this->assertNull($invitation->fresh()->activated_at);
+        $this->assertSame(AccountStatus::Invited, User::findOrFail($invitation->target_user_id)->status);
+        $issuance = AdminActionLog::where('action', 'mentor_activation_issued')->sole();
+        foreach (['regenerated', 'resent', 'cancelled'] as $action) {
+            $event = AdminActionLog::where('action', 'mentor_activation_'.$action)->sole();
+            $this->assertSame($manager->id, $event->actor_id);
+            $this->assertSame($manager->id, $event->performed_by);
+            $this->assertSame($issuance->id, $event->issuance_id);
+        }
+    }
+
+    public function test_regenerated_activation_completes_with_original_creator_after_replacement_mail_and_mentor_consent(): void
+    {
+        $invitation = $this->createMentor();
+        $creator = $invitation->authorizing_admin_id;
+        $manager = $this->administrator();
+        app(ManageMentorInvitation::class)->regenerate($manager, $invitation, 1, 1, true);
+        $mentor = $this->activate($invitation->fresh());
+        $this->put('/account/mentor-profile', $this->completeData() + ['mentor_checked' => true, 'public_display_consent' => true])->assertSessionHasNoErrors();
+        $profile = $mentor->mentorProfile()->sole();
+        $this->assertTrue(app(MentorPublication::class)->isPublic($profile));
+        $this->assertSame($creator, $profile->approved_by);
+        $this->assertNotSame($manager->id, $profile->approved_by);
+        $this->assertSame($creator, AdminActionLog::where('action', 'mentor_activation_approved')->sole()->actor_id);
+    }
+
+    public function test_regenerate_activation_requires_current_generation_confirmation_and_fresh_administrator(): void
+    {
+        $invitation = $this->createMentor();
+        $admin = auth()->user();
+        foreach ([['generation' => 2, 'confirmed' => true], ['generation' => 1, 'confirmed' => false]] as $invalid) {
+            foreach (['regenerate', 'resend', 'cancel'] as $operation) {
+                try {
+                    app(ManageMentorInvitation::class)->$operation($admin, $invitation, $invalid['generation'], 1, $invalid['confirmed']);
+                    $this->fail('Lifecycle changes need current generation and explicit confirmation.');
+                } catch (ValidationException $exception) {
+                    $this->assertArrayHasKey('invitation', $exception->errors());
+                }
+            }
+        }
+        foreach (['credentials', 'role', 'inactive', 'guest', 'actor'] as $invalid) {
+            $actor = $this->administrator();
+            match ($invalid) {
+                'credentials' => $actor->forceFill(['credential_version' => 2])->save(),
+                'role' => $actor->forceFill(['role' => 'student'])->save(),
+                'inactive' => $actor->forceFill(['status' => 'inactive'])->save(),
+                'guest' => Auth::logout(),
+                'actor' => $this->actingAs(User::factory()->create(['role' => 'administrator'])),
+            };
+            try {
+                app(ManageMentorInvitation::class)->regenerate($actor, $invitation, 1, 1, true);
+                $this->fail('Stale or unauthenticated administrator cannot regenerate activation.');
+            } catch (HttpException $exception) {
+                $this->assertSame(403, $exception->getStatusCode());
+            }
+        }
+        $this->assertSame(1, $invitation->fresh()->generation);
+        $this->assertNull($invitation->fresh()->cancelled_at);
+        $this->assertDatabaseCount('mentor_mail_attempts', 1);
+        $this->assertDatabaseCount('admin_action_logs', 1);
+    }
+
+    public function test_regenerate_and_resend_activation_refuse_terminal_rejected_or_changed_identity(): void
+    {
+        foreach (['activated', 'rejected', 'email', 'path'] as $invalid) {
+            $invitation = $this->createMentor();
+            $mentor = $invalid === 'activated' ? $this->activate($invitation) : User::findOrFail($invitation->target_user_id);
+            match ($invalid) {
+                'rejected' => $mentor->mentorProfile->forceFill(['approval_status' => 'rejected'])->save(),
+                'email' => $mentor->forceFill(['email' => fake()->unique()->safeEmail()])->save(),
+                'path' => $mentor->mentorProfile->forceFill(['joining_path' => 'invitation'])->save(),
+                default => null,
+            };
+            $before = $mentor->fresh()->getRawOriginal();
+            $admin = $this->administrator();
+            try {
+                app(ManageMentorInvitation::class)->resend($admin, $invitation, 1, 1, true);
+                $this->fail('Unavailable activation cannot be reissued.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('invitation', $exception->errors());
+            }
+            $this->assertSame($before, $mentor->fresh()->getRawOriginal());
+            $this->assertSame(1, $invitation->fresh()->generation);
+        }
+    }
+
+    public function test_admin_regenerate_activation_controls_are_reachable_generation_bound_and_cannot_manage_invitation_purpose(): void
+    {
+        $invitation = $this->createMentor();
+        $this->get('/admin/create-mentor')->assertOk()->assertSee('Regenerate activation')->assertSee('Resend activation')->assertSee('Cancel activation');
+        Livewire::test(CreateMentor::class)->call('regenerate', $invitation->id, 1, false)->assertHasErrors('invitation');
+        Livewire::test(CreateMentor::class)->call('regenerate', $invitation->id, 1, true)->assertHasNoErrors()->assertSee('Every previous link is invalid');
+        Livewire::test(CreateMentor::class)->call('resend', $invitation->id, 1, true)->assertHasErrors('invitation');
+        Livewire::test(CreateMentor::class)->call('resend', $invitation->id, 2, true)->assertHasNoErrors();
+        Livewire::test(CreateMentor::class)->call('cancel', $invitation->id, 3, true)->assertHasNoErrors()->assertSee('cancelled');
+        $this->assertNotNull($invitation->fresh()->cancelled_at);
+        $normal = app(ManageMentorInvitation::class)->issue(auth()->user(), 'not.activation@example.test', 'Invitation', 1);
+        Livewire::test(CreateMentor::class)->call('cancel', $normal->id, 1, true)->assertNotFound();
+        $this->assertNull($normal->fresh()->cancelled_at);
     }
 
     public function test_name_email_only_create_saves_one_invited_hidden_mentor_and_digest_bound_fourteen_day_activation(): void

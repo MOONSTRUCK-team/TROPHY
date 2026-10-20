@@ -6,10 +6,12 @@ use App\Models\AdminActionLog;
 use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\User;
+use App\Services\Mentors\CreateMentorAccount;
 use App\Services\Mentors\ManageMentorInvitation;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -50,15 +52,26 @@ class MentorConcurrencyTest extends TestCase
         return [$invitation, $job->invitationToken, $admin];
     }
 
-    private function race(string $mode, MentorInvitation $invitation, string $token, User $admin): array
+    private function activation(): array
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->actingAs($admin)->withSession(['credential_version' => 1]);
+        $invitation = app(CreateMentorAccount::class)->execute($admin, ['full_name' => 'Concurrent created mentor', 'email' => 'concurrent.activation@example.test'], 1);
+        $payload = json_decode(DB::table('jobs')->sole()->payload, true, flags: JSON_THROW_ON_ERROR);
+        $job = unserialize(Crypt::decrypt($payload['data']['command']));
+
+        return [$invitation, $job->invitationToken, $admin];
+    }
+
+    private function race(string $mode, MentorInvitation $invitation, string $token, User $admin, array $extra = []): array
     {
         $this->assertSame('trophy_testing', DB::connection()->getDatabaseName());
         $this->assertSame(0, DB::transactionLevel(), 'Process fixtures must be committed.');
         $file = tempnam(sys_get_temp_dir(), 'trophy-mentor-race-');
         chmod($file, 0600);
-        file_put_contents($file, json_encode(['mode' => $mode, 'invitation_id' => $invitation->id,
+        file_put_contents($file, json_encode(array_replace(['mode' => $mode, 'invitation_id' => $invitation->id,
             'token' => $token, 'generation' => $invitation->generation, 'email' => strtoupper($invitation->email),
-            'admin_id' => $admin->id], JSON_THROW_ON_ERROR));
+            'admin_id' => $admin->id], $extra), JSON_THROW_ON_ERROR));
         $workers = [];
         try {
             foreach ([1, 2] as $index) {
@@ -173,5 +186,87 @@ class MentorConcurrencyTest extends TestCase
         }
         $this->assertDatabaseCount('users', 2);
         $this->assertSame($invitation->accepted_at ? 1 : 0, AdminActionLog::where('action', 'mentor_invitation_accepted')->count());
+    }
+
+    public function test_concurrent_activate_processes_choose_one_first_password_and_one_terminal_credential(): void
+    {
+        [$invitation, $token, $admin] = $this->activation();
+        $results = $this->race('double-activate', $invitation, $token, $admin);
+        $outcomes = array_column($results, 'outcome');
+        sort($outcomes);
+        $this->assertSame(['denied', 'success'], $outcomes);
+        $winner = collect($results)->sole(fn ($result) => $result['outcome'] === 'success');
+        $mentor = User::where('email', $invitation->email)->sole();
+        $this->assertTrue(Hash::check('Concurrent-activation-password-'.$winner['worker'], $mentor->password));
+        $this->assertFalse(Hash::check('Concurrent-activation-password-'.($winner['worker'] === '1' ? '2' : '1'), $mentor->password));
+        $this->assertTrue($mentor->isActive());
+        $this->assertSame(2, $mentor->credential_version);
+        $this->assertNotNull($invitation->fresh()->activated_at);
+        $this->assertNull($invitation->fresh()->accepted_at);
+        $this->assertSame(1, AdminActionLog::where('action', 'mentor_activation_completed')->count());
+        $this->assertSame(0, AdminActionLog::where('action', 'mentor_activation_approved')->count());
+        $this->assertNull($mentor->mentorProfile->public_consent_at);
+        $this->assertNull($mentor->mentorProfile->mentor_checked_at);
+        $this->assertSame('cancelled', MentorMailAttempt::sole()->status);
+        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('mentor_profiles', 1);
+    }
+
+    public function test_concurrent_regenerate_and_activate_leave_one_authoritative_generation_and_password(): void
+    {
+        [$invitation, $token, $admin] = $this->activation();
+        $mentor = User::findOrFail($invitation->target_user_id);
+        $passwordBefore = $mentor->password;
+        $outcomes = array_column($this->race('regenerate-activate', $invitation, $token, $admin), 'outcome');
+        sort($outcomes);
+        $this->assertSame(['denied', 'success'], $outcomes);
+        $invitation->refresh();
+        $mentor->refresh();
+        if ($invitation->activated_at) {
+            $this->assertSame(1, $invitation->generation);
+            $this->assertTrue($mentor->isActive());
+            $this->assertTrue(Hash::check('Concurrent-activation-password-1', $mentor->password));
+            $this->assertSame(2, $mentor->credential_version);
+            $this->assertDatabaseCount('mentor_mail_attempts', 1);
+        } else {
+            $this->assertSame(2, $invitation->generation);
+            $this->assertSame('invited', $mentor->status->value);
+            $this->assertSame($passwordBefore, $mentor->password);
+            $this->assertSame(1, $mentor->credential_version);
+            $this->assertNotSame(hash('sha256', $token), $invitation->token_hash);
+            $this->assertSame('queued', MentorMailAttempt::where('generation', 2)->sole()->status);
+        }
+        $this->assertSame($invitation->activated_at ? 1 : 0, AdminActionLog::where('action', 'mentor_activation_completed')->count());
+        $this->assertSame($invitation->activated_at ? 0 : 1, AdminActionLog::where('action', 'mentor_activation_regenerated')->count());
+        $this->assertSame('cancelled', MentorMailAttempt::where('generation', 1)->sole()->status);
+        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('mentor_profiles', 1);
+    }
+
+    public function test_concurrent_administrators_create_only_one_normalized_invited_mentor_profile_and_activation(): void
+    {
+        [$unrelated, $token, $admin] = $this->invitation();
+        $secondAdmin = User::factory()->create(['role' => 'administrator']);
+        $outcomes = array_column($this->race('double-create', $unrelated, $token, $admin,
+            ['email' => '  CONCURRENT.CREATE@EXAMPLE.TEST  ', 'second_admin_id' => $secondAdmin->id]), 'outcome');
+        sort($outcomes);
+        $this->assertSame(['denied', 'success'], $outcomes);
+        $mentor = User::where('email', 'concurrent.create@example.test')->sole();
+        $profile = $mentor->mentorProfile()->sole();
+        $invitation = MentorInvitation::where('email', $mentor->email)->sole();
+        $this->assertSame('mentor', $mentor->role->value);
+        $this->assertSame('invited', $mentor->status->value);
+        $this->assertFalse($mentor->hasVerifiedEmail());
+        $this->assertSame('admin_created', $profile->joining_path);
+        $this->assertSame($profile->authorizing_admin_id, $invitation->authorizing_admin_id);
+        $this->assertSame($mentor->id, $invitation->target_user_id);
+        $this->assertSame($profile->id, $invitation->mentor_profile_id);
+        $this->assertNull($invitation->activated_at);
+        $this->assertNull($profile->public_consent_at);
+        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseCount('mentor_profiles', 1);
+        $this->assertSame(1, AdminActionLog::where('action', 'mentor_activation_issued')->count());
+        $this->assertSame(1, MentorMailAttempt::where('event_type', 'activation')->count());
+        $this->assertDatabaseCount('jobs', 2);
     }
 }

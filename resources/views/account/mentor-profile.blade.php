@@ -45,6 +45,8 @@
         </div>
         @if($profile->joining_path === \App\Enums\MentorJoiningPath::Invitation->value)
             <p>Your invitation records the administrator's approval authorization. Save a complete profile with public-display consent to complete this joining path. You can save progress and return later. A rejection or administrator restriction still applies.</p>
+        @elseif($profile->joining_path === \App\Enums\MentorJoiningPath::AdminCreated->value)
+            <p>An administrator started your private profile. Check the information, complete the required fields, explicitly confirm that you checked it, and give public-display consent before publication. You can save progress and return later. A rejection or administrator restriction still applies.</p>
         @else
             <p>Saving a complete profile with confirmed email and public-display consent sends it for review automatically.</p>
         @endif
@@ -93,6 +95,17 @@
                 @endforeach
             @endforeach
             <h2>Public-display consent</h2>
+            @if($profile->joining_path === \App\Enums\MentorJoiningPath::AdminCreated->value)
+                @if(!$profile->mentor_checked_at)
+                    <label class="checkbox-row" for="mentor_checked">
+                        <input id="mentor_checked" type="checkbox" name="mentor_checked" value="1" @checked(old('mentor_checked')) @if($errors->has('mentor_checked')) aria-invalid="true" aria-describedby="mentor_checked-error" @endif>
+                        <span>I have checked the information in my mentor profile.</span>
+                    </label>
+                    @error('mentor_checked')<p id="mentor_checked-error" class="field-error">{{ $message }}</p>@enderror
+                @else
+                    <p>You have confirmed that you checked your mentor profile.</p>
+                @endif
+            @endif
             <p>Your name, organization, job title, biography, expertise, industry/domain, support offered and availability may be displayed publicly. Your contact email and phone remain private. You can withdraw this consent at any time.</p>
             @if(!$profile->public_consent_at && !$profile->consent_withdrawn_at)
                 <label class="checkbox-row" for="public_display_consent">

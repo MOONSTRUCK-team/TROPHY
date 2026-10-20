@@ -5,6 +5,7 @@
             <p>This activation link is invalid or no longer available. Use the newest activation email or contact the administrator.</p>
             <p><a href="{{ route('login') }}">Log in</a> if you already have an account.</p>
         @else
+            <x-form-feedback />
             <h1 id="activation-heading">Your mentor activation</h1>
             <p>Hello {{ $invitation->full_name }}. An administrator has created your private mentor draft.</p>
             <dl>
@@ -16,6 +17,22 @@
             @if($wrongIdentity)
                 <p>You are signed in with a different account or an expired session. Sign out to continue with the fixed email above.</p>
                 <form method="POST" action="{{ route('logout') }}">@csrf<button class="button" type="submit">Sign out</button></form>
+            @else
+                <form method="POST" action="{{ route('mentor-activations.activate', ['id' => $invitation->id]) }}" class="account-form">
+                    @csrf
+                    <label for="activation-password">Password</label>
+                    <input id="activation-password" type="password" name="password" autocomplete="new-password" minlength="12" required aria-describedby="activation-password-help activation-password-error" @error('password') aria-invalid="true" @enderror>
+                    <p id="activation-password-help">Use at least 12 characters.</p>
+                    @error('password')<p id="activation-password-error" class="field-error">{{ $message }}</p>@enderror
+                    <label for="activation-password-confirmation">Confirm password</label>
+                    <input id="activation-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" minlength="12" required>
+                    <label class="checkbox-row" for="activation-privacy">
+                        <input id="activation-privacy" type="checkbox" name="privacy" value="1" required @error('privacy') aria-invalid="true" aria-describedby="activation-privacy-error" @enderror>
+                        <span>I accept the <a href="{{ route('privacy') }}">privacy terms</a>. This is separate from public-display consent.</span>
+                    </label>
+                    @error('privacy')<p id="activation-privacy-error" class="field-error">{{ $message }}</p>@enderror
+                    <button class="button" type="submit">Activate account</button>
+                </form>
             @endif
         @endif
     </section>

@@ -26,6 +26,8 @@ Route::middleware(['guest', 'account.private'])->group(function () {
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::get('/mentor-activations/{id}', [MentorActivationController::class, 'show'])
     ->middleware(['account.private', 'throttle:30,1'])->name('mentor-activations.show');
+Route::post('/mentor-activations/{id}', [MentorActivationController::class, 'activate'])
+    ->middleware(['account.private', 'throttle:10,1'])->name('mentor-activations.activate');
 Route::get('/mentor-invitations/{id}', [MentorInvitationController::class, 'show'])
     ->middleware(['account.private', 'throttle:30,1'])->name('mentor-invitations.show');
 Route::post('/mentor-invitations/{id}', [MentorInvitationController::class, 'accept'])

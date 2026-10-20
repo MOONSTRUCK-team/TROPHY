@@ -44,6 +44,7 @@ class MentorProfileCompleteness
                 $rules[$field.'.*'] = ['required', 'integer', Rule::exists($field, 'id')];
             }
             $rules['public_display_consent'] = ['sometimes', 'boolean'];
+            $rules['mentor_checked'] = ['sometimes', 'boolean'];
             $rules['consent_version'] = ['sometimes', 'integer', 'min:0'];
         }
 

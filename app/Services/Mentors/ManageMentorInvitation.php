@@ -157,13 +157,23 @@ class ManageMentorInvitation
             $target = $users->firstWhere('email', $identity->email);
             $profile = $target ? MentorProfile::where('user_id', $target->id)->lockForUpdate()->first() : null;
             $current = MentorInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
-            if (! $confirmed || $current->purpose !== 'invitation' || $current->generation !== $expectedGeneration
+            if (! $confirmed || ! in_array($current->purpose, ['invitation', 'activation'], true) || $current->generation !== $expectedGeneration
                 || $current->accepted_at || $current->activated_at || $current->cancelled_at) {
                 throw ValidationException::withMessages(['invitation' => 'This invitation changed or is already complete. Reload it and explicitly confirm the action.']);
             }
+            $activation = $current->purpose === 'activation';
+            if (! AdminActionLog::where('invitation_id', $current->id)
+                ->where('action', 'mentor_'.$current->purpose.'_issued')
+                ->where('actor_id', $current->authorizing_admin_id)->exists()) {
+                throw ValidationException::withMessages(['invitation' => 'This credential does not match its original issuance. Reload the record.']);
+            }
             if ($action !== 'cancelled' && (($current->target_user_id !== null && $target?->id !== $current->target_user_id)
                 || ($current->mentor_profile_id !== null && $profile?->id !== $current->mentor_profile_id)
-                || ($target && (! $target->isActive() || $target->role !== UserRole::Mentor
+                || ($activation && (! $target || ! $profile || $target->status !== AccountStatus::Invited
+                    || $profile->joining_path !== MentorJoiningPath::AdminCreated->value
+                    || $profile->authorizing_admin_id !== $current->authorizing_admin_id
+                    || $profile->approval_status !== MentorApprovalStatus::Draft))
+                || ($target && ($target->role !== UserRole::Mentor || (! $activation && ! $target->isActive())
                     || $profile?->approval_status === MentorApprovalStatus::Rejected)))) {
                 throw ValidationException::withMessages(['invitation' => 'This recipient is unavailable. Reopen a rejected mentor explicitly; invitations cannot change roles or reactivate accounts.']);
             }
@@ -179,11 +189,11 @@ class ManageMentorInvitation
             }
             $audit = AdminActionLog::create([
                 'actor_id' => $admin->id, 'performed_by' => $admin->id, 'target_user_id' => $current->target_user_id,
-                'invitation_id' => $current->id, 'action' => 'mentor_invitation_'.$action, 'created_at' => now(),
-                'issuance_id' => AdminActionLog::where('invitation_id', $current->id)->where('action', 'mentor_invitation_issued')->value('id'),
+                'invitation_id' => $current->id, 'action' => 'mentor_'.$current->purpose.'_'.$action, 'created_at' => now(),
+                'issuance_id' => AdminActionLog::where('invitation_id', $current->id)->where('action', 'mentor_'.$current->purpose.'_issued')->value('id'),
             ]);
             if ($action !== 'cancelled') {
-                $this->mail->invitation($current, $audit, $token);
+                $activation ? $this->mail->activation($current, $audit, $token) : $this->mail->invitation($current, $audit, $token);
             }
 
             return $current;

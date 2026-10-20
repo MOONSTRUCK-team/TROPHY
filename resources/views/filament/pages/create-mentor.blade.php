@@ -82,6 +82,12 @@
                     <dt>Expires</dt><dd><time datetime="{{ $activation->expires_at->toIso8601String() }}">{{ $activation->expires_at->toDateTimeString() }} {{ $activation->expires_at->timezoneName }}</time></dd>
                     @if($activation->internal_notes)<dt>Internal note (administrators only)</dt><dd>{{ $activation->internal_notes }}</dd>@endif
                 </dl>
+                @if(!$activation->activated_at && !$activation->accepted_at && !$activation->cancelled_at)
+                    <p>Regenerate or resend creates a new 14-day link and invalidates all previous links.</p>
+                    <x-filament::button type="button" wire:click="regenerate({{ $activation->id }}, {{ $activation->generation }}, true)" wire:confirm="Regenerate activation for {{ $activation->email }}? All previous links will become invalid." wire:loading.attr="disabled">Regenerate activation</x-filament::button>
+                    <x-filament::button type="button" wire:click="resend({{ $activation->id }}, {{ $activation->generation }}, true)" wire:confirm="Resend activation to {{ $activation->email }}? All previous links will become invalid." wire:loading.attr="disabled">Resend activation</x-filament::button>
+                    <x-filament::button type="button" color="danger" wire:click="cancel({{ $activation->id }}, {{ $activation->generation }}, true)" wire:confirm="Cancel activation for {{ $activation->email }}? Its unused links will stop working." wire:loading.attr="disabled">Cancel activation</x-filament::button>
+                @endif
             </article>
         @empty
             <h3>No activations yet.</h3><p>Create a mentor with a name and email to send an activation link.</p>

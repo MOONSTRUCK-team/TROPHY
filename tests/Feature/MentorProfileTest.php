@@ -162,6 +162,7 @@ class MentorProfileTest extends TestCase
             $user = $this->mentor();
             $user->forceFill(['email_verified_at' => now()])->save();
             $user->mentorProfile->forceFill($state)->save();
+            $this->actingAs($user);
             $profile = app(SaveMentorProfile::class)->execute($user, $data, 1);
             $this->assertNotSame(MentorApprovalStatus::Pending, $profile->approval_status);
             $this->assertSame(0, $profile->review_cycle);

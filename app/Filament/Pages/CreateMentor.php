@@ -8,6 +8,7 @@ use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\SupportType;
 use App\Services\Mentors\CreateMentorAccount;
+use App\Services\Mentors\ManageMentorInvitation;
 use Filament\Pages\Page;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -88,5 +89,40 @@ class CreateMentor extends Page
                 ];
             }),
         ];
+    }
+
+    public function regenerate(int $id, int $generation, bool $confirmed = false): void
+    {
+        $this->changeActivation($id, $generation, $confirmed, 'regenerate');
+    }
+
+    public function resend(int $id, int $generation, bool $confirmed = false): void
+    {
+        $this->changeActivation($id, $generation, $confirmed, 'resend');
+    }
+
+    public function cancel(int $id, int $generation, bool $confirmed = false): void
+    {
+        $this->changeActivation($id, $generation, $confirmed, 'cancel');
+    }
+
+    private function changeActivation(int $id, int $generation, bool $confirmed, string $action): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->statusMessage = null;
+        $this->resetValidation();
+        try {
+            app(ManageMentorInvitation::class)->$action(auth()->user(), MentorInvitation::where('purpose', 'activation')->findOrFail($id),
+                $generation, (int) session('credential_version'), $confirmed);
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $field => $messages) {
+                $this->addError($field, $messages[0]);
+            }
+
+            return;
+        }
+        $this->statusMessage = $action === 'cancel'
+            ? 'Activation #'.$id.' cancelled. Its unused links cannot activate the account.'
+            : 'Activation #'.$id.' regenerated and queued for email. Every previous link is invalid. The new link is valid for 14 days; submission is tracked separately.';
     }
 }

@@ -42,4 +42,11 @@ class MentorActivationDestination
 
         return $proof;
     }
+
+    public function forget(Request $request): Cookie
+    {
+        $request->session()->forget(self::SESSION);
+
+        return Cookie::create(self::COOKIE)->withValue('')->withExpires(1)->withPath('/')->withHttpOnly(true)->withSameSite('lax');
+    }
 }
