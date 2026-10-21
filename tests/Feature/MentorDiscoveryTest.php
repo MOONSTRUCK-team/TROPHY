@@ -114,4 +114,86 @@ class MentorDiscoveryTest extends TestCase
         $response = $this->get('/mentors?page=2')->assertOk()->assertSee('Visible 12')->assertDontSee('Visible 00');
         $this->assertSame(13, $response->viewData('mentors')->total());
     }
+
+    public function test_search_keyword_is_literal_and_excludes_private_fields(): void
+    {
+        $literal = $this->mentor('Literal b%_ Željka');
+        $this->mentor('Other broadened bXY Željka');
+        $this->get('/mentors?'.http_build_query(['search' => '  b%_  ']))->assertOk()
+            ->assertSee($literal->full_name)->assertDontSee('Other broadened bXY Željka');
+        $this->get('/mentors?search=PRIVATE')->assertOk()->assertSee('No mentors match your search.')->assertDontSee($literal->full_name);
+        $this->get('/mentors?'.http_build_query(['search' => 'ŽELJKA']))->assertOk()->assertSee($literal->full_name);
+    }
+
+    public function test_expertise_requires_all_and_industry_support_alternatives_constrain_groups(): void
+    {
+        $both = $this->mentor('Both expertise');
+        $one = $this->mentor('One expertise');
+        $extra = DB::table('expertise_areas')->insertGetId(['name' => 'Shared extra', 'active' => true]);
+        $first = $both->expertiseAreas()->value('expertise_areas.id');
+        $both->expertiseAreas()->attach($extra);
+        $one->expertiseAreas()->sync([$first]);
+        $query = ['expertise' => [$first, $extra],
+            'industries' => [$both->industryDomains()->value('industry_domains.id'), $one->industryDomains()->value('industry_domains.id')],
+            'support' => [$both->supportTypes()->value('support_types.id')]];
+        $this->get('/mentors?'.http_build_query($query))->assertOk()->assertSee('Both expertise')->assertDontSee('One expertise');
+        $query['expertise'] = [$first];
+        $query['support'][] = $one->supportTypes()->value('support_types.id');
+        $this->get('/mentors?'.http_build_query($query))->assertOk()->assertSee('Both expertise')->assertSee('One expertise');
+        $query['industries'] = [$one->industryDomains()->value('industry_domains.id')];
+        $this->get('/mentors?'.http_build_query($query))->assertOk()->assertSee('One expertise')->assertDontSee('Both expertise');
+    }
+
+    public function test_search_rejects_inactive_unknown_and_malformed_filter_values(): void
+    {
+        $id = DB::table('expertise_areas')->insertGetId(['name' => 'Inactive', 'active' => false]);
+        foreach ([['expertise' => [$id]], ['industries' => [999999]], ['support' => '1'], ['search' => ['not a string']]] as $query) {
+            $this->getJson('/mentors?'.http_build_query($query))->assertUnprocessable();
+        }
+    }
+
+    public function test_search_clear_reapply_and_pagination_preserve_only_applied_query(): void
+    {
+        for ($i = 0; $i < 13; $i++) {
+            $this->mentor(sprintf('Search result %02d', $i));
+        }
+        $response = $this->get('/mentors?search=Search&page=2')->assertOk()->assertSee('Search result 12');
+        $this->assertSame('Search', $response->viewData('applied')['search']);
+        $response->assertSee('type="submit"', false)->assertSee('Search')->assertSee('Clear filters')
+            ->assertDontSee('wire:model', false)->assertDontSee('onchange=', false);
+        $this->get('/mentors?search=NoMatch')->assertOk()->assertSee('No mentors match your search.');
+        $this->get('/mentors')->assertOk()->assertSee('Search result 00');
+    }
+
+    public function test_login_continuation_preserves_selected_mentor_until_verified_and_complete(): void
+    {
+        $mentor = $this->mentor();
+        $requester = User::factory()->create(['role' => 'student', 'email_verified_at' => null, 'password' => 'a-long-password-123']);
+        $requester->studentProfile()->create(['contact_email' => 'requester-private@example.test']);
+        $this->get('/login?mentor='.$mentor->id)->assertOk()->assertSessionHas('selected_mentor_id', $mentor->id);
+        $this->post('/login', ['email' => $requester->email, 'password' => 'a-long-password-123'])
+            ->assertRedirect(route('verification.notice'))->assertSessionHas('selected_mentor_id', $mentor->id);
+        $requester->forceFill(['email_verified_at' => now()])->save();
+        $this->withSession(['selected_mentor_id' => $mentor->id])->get('/mentors/'.$mentor->id.'?request=1')
+            ->assertRedirect(route('account.profile'))->assertSessionHas('selected_mentor_id', $mentor->id);
+        $this->put('/account/profile', ['full_name' => 'Requester', 'contact_email' => 'requester-private@example.test',
+            'location' => 'Belgrade', 'institution' => 'Faculty', 'field_of_interest' => 'Research', 'goals' => 'Learn'])
+            ->assertRedirect(route('mentors.show', ['mentor' => $mentor->id]));
+    }
+
+    public function test_verification_continuation_returns_to_the_same_current_mentor_and_rejects_stale_publication(): void
+    {
+        $mentor = $this->mentor();
+        $user = User::factory()->create(['role' => 'student', 'email_verified_at' => null]);
+        $user->studentProfile()->create(['full_name' => 'Requester', 'contact_email' => 'private@example.test', 'location' => 'Belgrade',
+            'institution' => 'Faculty', 'field_of_interest' => 'Research', 'goals' => 'Learn']);
+        $link = \Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id, 'hash' => sha1($user->email),
+        ]);
+        $this->actingAs($user)->withSession(['credential_version' => 1, 'selected_mentor_id' => $mentor->id])
+            ->get($link)->assertRedirect(route('mentors.show', ['mentor' => $mentor->id]));
+        $mentor->forceFill(['hidden_at' => now()])->save();
+        $this->withSession(['selected_mentor_id' => $mentor->id])->post('/login', [])->assertRedirect();
+        $this->get('/mentors/'.$mentor->id)->assertNotFound();
+    }
 }
