@@ -135,3 +135,5 @@ h3 { font-size:21px; letter-spacing:-.025em; }
 .request-dialog h2 { font-size: 24px; overflow-wrap: anywhere; }
 .request-dialog p { overflow-wrap: anywhere; }
 .button-secondary { background: var(--ink); }
+
+.request-history-item { margin: 24px 0; padding: 24px 0; border-bottom: 1px solid var(--line); }

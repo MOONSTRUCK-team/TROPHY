@@ -36,6 +36,9 @@ Route::post('/mentor-invitations/{id}', [MentorInvitationController::class, 'acc
     ->middleware(['account.private', 'throttle:10,1'])->name('mentor-invitations.accept');
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', 'account.active', 'credentials.current', 'account.private'])->group(function () {
+    Route::get('/mentorship-requests', [MentorshipRequestController::class, 'index'])->name('mentorship-requests.index');
+    Route::get('/mentorship-requests/{id}', [MentorshipRequestController::class, 'show'])->name('mentorship-requests.show');
+    Route::post('/mentorship-requests/{id}/cancel', [MentorshipRequestController::class, 'cancel'])->name('mentorship-requests.cancel');
     Route::post('/mentors/{mentor}/requests', [MentorshipRequestController::class, 'store'])->name('mentorship-requests.store');
     Route::get('/email/verify', [VerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [VerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');

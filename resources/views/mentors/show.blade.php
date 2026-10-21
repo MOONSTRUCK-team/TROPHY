@@ -25,7 +25,7 @@
                                     <h2 id="mentorship-request-title">Request mentorship from {{ $mentor['full_name'] }}</h2>
                                     @if(isset($submittedRequestId))
                                         <p role="status">Request sent. The mentor will be notified. View My requests for the saved status.</p>
-                                        <a class="button" href="{{ url('/mentorship-requests') }}">My requests</a>
+                                        <a class="button" href="{{ route('mentorship-requests.index') }}">My requests</a>
                                     @else
                                         <x-form-feedback :field-ids="['support_type_id' => 'request-support', 'message' => 'request-message']" />
                                         <form method="post" action="{{ route('mentorship-requests.store', ['mentor' => $mentor['id']]) }}" class="account-form" x-on:submit="$refs.sendButton.disabled = true">
