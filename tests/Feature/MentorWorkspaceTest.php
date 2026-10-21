@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Filament\Pages\CreateMentor;
 use App\Filament\Pages\MentorInvitations;
 use App\Filament\Pages\MentorReviews;
+use App\Filament\Pages\MentorReview;
 use App\Filament\Pages\MentorTaxonomies;
 use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
@@ -171,5 +172,42 @@ class MentorWorkspaceTest extends TestCase
         $this->get('/admin/mentor-reviews?tab=all&filters[approval]=pending&page=2')->assertOk()
             ->assertSee('Pending mentor 21')->assertDontSee('Pending mentor 01')->assertDontSee('Excluded draft')
             ->assertDontSee('PRIVATE WORKSPACE NOTE');
+    }
+
+    public function test_full_page_workspace_links_to_review_with_validated_return_context(): void
+    {
+        $this->administrator();
+        $profile = $this->profile('Full Page Mentor', ['approval_status' => 'approved']);
+        $response = $this->get('/admin/mentor-reviews?tab=all&filters[approval]=approved');
+        $response->assertOk()->assertSee('href="'.e(url('/admin/mentor-review/'.$profile->id).'?'.http_build_query([
+            'tab' => 'all', 'filters' => ['approval' => 'approved'], 'page' => 1,
+        ])).'"', false)->assertDontSee('wire:click="reviewProfile(', false);
+    }
+
+    public function test_full_page_return_uses_only_allowlisted_workspace_state(): void
+    {
+        $this->administrator();
+        $profile = $this->profile('Full Page Mentor');
+        $this->get('/admin/mentor-review/'.$profile->id.'?'.http_build_query([
+            'tab' => 'all', 'filters' => ['approval' => 'draft', 'return' => 'https://evil.example'],
+            'page' => 2, 'returnUrl' => 'https://evil.example',
+        ]))->assertOk()->assertSee('Review Full Page Mentor')->assertSee('Back to mentors')
+            ->assertSee('href="'.e(url('/admin/mentor-reviews').'?'.http_build_query([
+                'tab' => 'all', 'filters' => ['approval' => 'draft'], 'page' => 2,
+            ])).'"', false)->assertDontSee('evil.example');
+    }
+
+    public function test_full_page_authorization_and_reload_cannot_switch_the_locked_profile(): void
+    {
+        $admin = $this->administrator();
+        $profile = $this->profile('Current Profile');
+        $other = $this->profile('Different Profile');
+        Livewire::test(MentorReview::class, ['profile' => (string) $profile->id])
+            ->call('reviewProfile', $other->id)->assertForbidden();
+        $page = Livewire::test(MentorReview::class, ['profile' => (string) $profile->id]);
+        $admin->forceFill(['credential_version' => 2])->save();
+        $page->call('$refresh')->assertForbidden();
+        $this->actingAs($other->user)->withSession(['credential_version' => 1])
+            ->get('/admin/mentor-review/'.$profile->id)->assertForbidden();
     }
 }
