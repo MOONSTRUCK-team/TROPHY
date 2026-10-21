@@ -97,4 +97,38 @@ class MentorshipPrivacyTest extends TestCase
         $this->assertSame('expired', $record->fresh()->status->value);
         $this->assertNull($record->fresh()->responded_at);
     }
+
+    public function test_message_is_available_to_active_administrator_without_participant_contact_entitlement(): void
+    {
+        [, , $record] = $this->pending();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->signIn($admin);
+        $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertSee('PRIVATE MESSAGE 学生')
+            ->assertDontSee('requester-private@example.test')->assertDontSee('mentor-private@example.test')
+            ->assertDontSee('Cancel request')->assertDontSee('Accept request');
+    }
+
+    public function test_message_projection_denies_nonparticipants_before_loading_private_profile_or_message(): void
+    {
+        [, , $record] = $this->pending();
+        $this->signIn($this->requester());
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) { $queries[] = $query->sql; });
+        $this->get('/mentorship-requests/'.$record->id)->assertNotFound()->assertDontSee('PRIVATE MESSAGE 学生');
+        $sensitive = array_filter($queries, fn ($sql) => str_contains($sql, 'student_profiles') || str_contains($sql, 'startup_profiles') || preg_match('/select \* from "mentorship_requests"/i', $sql));
+        $this->assertSame([], array_values($sensitive), 'Deny the audience before hydrating private profiles/message.');
+    }
+
+    public function test_message_projection_rechecks_participant_and_admin_activity_credentials_and_private_headers(): void
+    {
+        [$requester, $mentor, $record] = $this->pending();
+        foreach ([$requester, $mentor->user, User::factory()->create(['role' => 'administrator'])] as $viewer) {
+            $this->signIn($viewer);
+            $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')->assertHeader('Referrer-Policy', 'no-referrer');
+            $viewer->forceFill(['status' => 'inactive'])->save();
+            $this->get('/mentorship-requests/'.$record->id)->assertForbidden();
+            $viewer->forceFill(['status' => 'active', 'credential_version' => 2])->save();
+            $this->withSession(['credential_version' => 1])->get('/mentorship-requests/'.$record->id)->assertRedirect(route('login'));
+        }
+    }
 }
