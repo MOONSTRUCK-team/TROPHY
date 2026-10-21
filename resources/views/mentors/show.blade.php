@@ -18,6 +18,11 @@
                     <a class="text-link" href="{{ route('register', ['mentor' => $mentor['id']]) }}">Create a student or startup account</a>
                 @else
                     @if(auth()->user()->isRequester())
+                        @php($currentRequester = auth()->user()->fresh())
+                        @if($currentRequester->credential_version !== (int) session('credential_version'))
+                            <p>Your session has changed. Log in again before sending a request.</p>
+                            <a class="button" href="{{ route('account') }}">Log in again</a>
+                        @else
                         @if(isset($submittedRequestId) || app(\App\Services\Profiles\RequestEligibility::class)->allows(auth()->user()->fresh()))
                             <div x-data="{}" @if(isset($submittedRequestId) || $errors->any()) x-init="$nextTick(() => $refs.requestDialog.showModal())" @endif>
                                 <button type="button" class="button" x-ref="requestTrigger" x-on:click="$refs.requestDialog.showModal()">Request mentorship</button>
@@ -48,6 +53,7 @@
                             </div>
                         @else
                         <a class="button" href="{{ route('mentors.show', ['mentor' => $mentor['id'], 'request' => 1]) }}">Continue to request mentorship</a>
+                        @endif
                         @endif
                     @else
                         <p>Mentorship requests are available to student and startup representative accounts.</p>

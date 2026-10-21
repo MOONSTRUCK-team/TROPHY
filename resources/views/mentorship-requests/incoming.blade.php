@@ -1,13 +1,13 @@
 <x-layout title="Incoming requests — TROPHY">
     <section class="account-panel">
-        <h1>Incoming requests</h1>
+        <h1 id="incoming-requests-heading" tabindex="-1">Incoming requests</h1>
         <p>Review each request and choose whether you can help.</p>
         @forelse($requests as $item)
             <article class="request-history-item" id="incoming-{{ $item['id'] }}">
                 <h2>Request #{{ $item['id'] }}</h2>
                 <p>{{ $item['support_name'] }} · {{ ucfirst($item['status']) }}</p>
                 <p>Received {{ $item['created_at'] }} UTC</p>
-                <a class="button" href="{{ route('mentorship-requests.incoming', ['request' => $item['id']]) }}">Review request</a>
+                <a class="button" href="{{ route('mentorship-requests.incoming', ['request' => $item['id'], 'page' => $requests->currentPage()]) }}">Review request</a>
             </article>
         @empty
             <p>No incoming requests yet.</p>
@@ -16,7 +16,7 @@
         @if($selected)
             <div x-data="{}" x-init="$nextTick(() => $refs.incomingDialog.showModal())">
                 <dialog x-ref="incomingDialog" aria-labelledby="incoming-request-title" class="request-dialog"
-                    x-on:close="document.getElementById('incoming-{{ $selected['id'] }}')?.querySelector('a')?.focus()">
+                    x-on:close="(document.getElementById('incoming-{{ $selected['id'] }}')?.querySelector('a') || document.getElementById('incoming-requests-heading'))?.focus()">
                     <h2 id="incoming-request-title">Request #{{ $selected['id'] }}</h2>
                     <x-form-feedback :field-ids="['decline_note' => 'decline-note']" />
                     <p>Status: {{ ucfirst($selected['status']) }}</p>
@@ -30,10 +30,10 @@
                     @if($selected['can_decide'])
                         <p>Unanswered requests expire at {{ $selected['expires_at'] }}.</p>
                         <form method="post" action="{{ route('mentorship-requests.accept', ['id' => $selected['id']]) }}" class="account-form">
-                            @csrf<button class="button" type="submit" autofocus>Accept request</button>
+                            @csrf<input type="hidden" name="page" value="{{ $requests->currentPage() }}"><button class="button" type="submit" autofocus>Accept request</button>
                         </form>
                         <form method="post" action="{{ route('mentorship-requests.decline', ['id' => $selected['id']]) }}" class="account-form">
-                            @csrf
+                            @csrf<input type="hidden" name="page" value="{{ $requests->currentPage() }}">
                             <label for="decline-note">Explanation (optional)</label>
                             <textarea id="decline-note" name="decline_note" maxlength="1000" @error('decline_note') aria-invalid="true" aria-describedby="decline-note-error" @enderror>{{ old('decline_note') }}</textarea>
                             <p>The requester can read this explanation on the platform.</p>
