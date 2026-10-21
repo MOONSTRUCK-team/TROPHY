@@ -17,7 +17,11 @@
                     <a class="button" href="{{ route('login', ['mentor' => $mentor['id']]) }}">Log in to request mentorship</a>
                     <a class="text-link" href="{{ route('register', ['mentor' => $mentor['id']]) }}">Create a student or startup account</a>
                 @else
-                    <a class="button" href="{{ route('account.profile', ['mentor' => $mentor['id']]) }}">Continue to your account</a>
+                    @if(auth()->user()->isRequester())
+                        <a class="button" href="{{ route('mentors.show', ['mentor' => $mentor['id'], 'request' => 1]) }}">Continue to request mentorship</a>
+                    @else
+                        <p>Mentorship requests are available to student and startup representative accounts.</p>
+                    @endif
                 @endguest
             </section>
         @endif

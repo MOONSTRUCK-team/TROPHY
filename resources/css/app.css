@@ -122,3 +122,10 @@ h3 { font-size:21px; letter-spacing:-.025em; }
 .mentor-biography { white-space: pre-line; }
 .mentor-profile #request-setup { padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .mentor-profile #request-setup a { margin: 8px 16px 8px 0; white-space: normal; }
+.mentor-search-form { padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.mentor-filter-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.mentor-filter-groups fieldset { min-width: 0; }
+.mentor-filter-groups fieldset > p { font-size: 14px; color: var(--muted); margin: 8px 0; }
+.mentor-filter-groups .checkbox-row { font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
+.mentor-search-form input[type=checkbox] { width: 18px; min-height: 18px; height: 18px; }
+@media (max-width: 800px) { .mentor-filter-groups { grid-template-columns: 1fr; gap: 16px; } }

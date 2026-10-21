@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Mentors\MentorProfileCompleteness;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class MentorDiscoveryTest extends TestCase
@@ -187,13 +188,43 @@ class MentorDiscoveryTest extends TestCase
         $user = User::factory()->create(['role' => 'student', 'email_verified_at' => null]);
         $user->studentProfile()->create(['full_name' => 'Requester', 'contact_email' => 'private@example.test', 'location' => 'Belgrade',
             'institution' => 'Faculty', 'field_of_interest' => 'Research', 'goals' => 'Learn']);
-        $link = \Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+        $link = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
             'id' => $user->id, 'hash' => sha1($user->email),
         ]);
         $this->actingAs($user)->withSession(['credential_version' => 1, 'selected_mentor_id' => $mentor->id])
             ->get($link)->assertRedirect(route('mentors.show', ['mentor' => $mentor->id]));
         $mentor->forceFill(['hidden_at' => now()])->save();
-        $this->withSession(['selected_mentor_id' => $mentor->id])->post('/login', [])->assertRedirect();
+        $this->post('/logout');
+        $this->withSession(['selected_mentor_id' => $mentor->id])->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('mentors.index'))->assertSessionMissing('selected_mentor_id');
         $this->get('/mentors/'.$mentor->id)->assertNotFound();
+    }
+
+    public function test_register_continuation_retains_mentor_through_profile_then_email_verification(): void
+    {
+        $mentor = $this->mentor();
+        $this->get('/register?role=student&mentor='.$mentor->id)->assertOk()->assertSessionHas('selected_mentor_id', $mentor->id);
+        $this->post('/register', ['role' => 'student', 'email' => 'selected-student@example.test',
+            'password' => 'a-long-password-123', 'password_confirmation' => 'a-long-password-123', 'privacy' => 1])
+            ->assertRedirect(route('account.profile'))->assertSessionHas('selected_mentor_id', $mentor->id);
+        $this->put('/account/profile', ['full_name' => 'New Requester', 'contact_email' => 'contact@example.test',
+            'location' => 'Belgrade', 'institution' => 'Faculty', 'field_of_interest' => 'Research', 'goals' => 'Learn'])
+            ->assertRedirect(route('verification.notice'))->assertSessionHas('selected_mentor_id', $mentor->id);
+        $user = User::where('email', 'selected-student@example.test')->sole();
+        $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+        $this->get($url)->assertRedirect(route('mentors.show', ['mentor' => $mentor->id]))->assertSessionMissing('selected_mentor_id');
+    }
+
+    public function test_search_equal_names_have_stable_id_tiebreaker_and_pagination_keeps_query(): void
+    {
+        $ids = [];
+        for ($i = 0; $i < 13; $i++) {
+            $ids[] = $this->mentor('Same name')->id;
+        }
+        $first = $this->get('/mentors?search=Same')->assertOk();
+        $second = $this->get('/mentors?search=Same&page=2')->assertOk();
+        $this->assertSame(array_slice($ids, 0, 12), array_column($first->viewData('mentors')->items(), 'id'));
+        $this->assertSame([$ids[12]], array_column($second->viewData('mentors')->items(), 'id'));
+        $this->assertStringContainsString('search=Same', $first->viewData('mentors')->nextPageUrl());
     }
 }

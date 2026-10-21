@@ -40,6 +40,9 @@ class LoginController extends Controller
         if ($invitationUrl = $invitations->afterLogin($request)) {
             return redirect($invitationUrl);
         }
+        if ($mentorUrl = $dest->afterLogin($request)) {
+            return redirect($mentorUrl);
+        }
 
         return redirect()->route('account');
     }

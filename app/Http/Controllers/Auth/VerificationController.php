@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AccountMailAttempt;
 use App\Models\User;
 use App\Services\Accounts\AccountMailDelivery;
+use App\Support\SafeAccountDestination;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +17,7 @@ class VerificationController extends Controller
         return view('auth.verify-email', ['attempt' => AccountMailAttempt::where('user_id', $request->user()->id)->where('kind', 'verification')->latest()->first()]);
     }
 
-    public function verify(Request $request, string $id, string $hash)
+    public function verify(Request $request, string $id, string $hash, SafeAccountDestination $destination)
     {
         DB::transaction(function () use ($request, $id, $hash) {
             $user = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
@@ -26,7 +27,7 @@ class VerificationController extends Controller
             }
         });
 
-        return redirect()->route('verification.notice')->with('status', 'Your email is confirmed.');
+        return redirect($destination->afterLogin($request) ?? route('verification.notice'))->with('status', 'Your email is confirmed.');
     }
 
     public function resend(Request $request, AccountMailDelivery $delivery)
