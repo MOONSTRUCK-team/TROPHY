@@ -193,7 +193,7 @@ Before implementing discovery/request screens, improve the existing administrato
 - [x] 04-08-PLAN.md
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 04-09-PLAN.md
+- [ ] 04-09-PLAN.md — browser automated checks passed; human usability checkpoint pending before docs/full regression
 
 **UI hint**: yes
 
