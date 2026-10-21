@@ -1,0 +1,13 @@
+{
+  "command": "php vendor/bin/phpunit --colors=never --log-junit .planning/phases/04-mentor-discovery-and-mentorship-requests/04-06-red.xml tests/Feature/MentorshipMailTest.php --filter test_new_request_reserves_one_after_commit_encrypted_full_message_notification",
+  "exitCode": 1,
+  "output": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites>\n  <testsuite name=\"Tests\\Feature\\MentorshipMailTest\" file=\"/Users/veljko/Arbeit/TROPHY/tests/Feature/MentorshipMailTest.php\" tests=\"1\" assertions=\"2\" errors=\"0\" failures=\"1\" skipped=\"0\" time=\"1.148734\">\n    <testcase name=\"test_new_request_reserves_one_after_commit_encrypted_full_message_notification\" file=\"/Users/veljko/Arbeit/TROPHY/tests/Feature/MentorshipMailTest.php\" line=\"41\" class=\"Tests\\Feature\\MentorshipMailTest\" classname=\"Tests.Feature.MentorshipMailTest\" assertions=\"2\" time=\"1.148734\">\n      <failure type=\"PHPUnit\\Framework\\ExpectationFailedException\">Tests\\Feature\\MentorshipMailTest::test_new_request_reserves_one_after_commit_encrypted_full_message_notification\nA persisted request must reserve its mentor notification atomically.\nFailed asserting that 0 is identical to 1.\n\n/Users/veljko/Arbeit/TROPHY/tests/Feature/MentorshipMailTest.php:46</failure>\n    </testcase>\n  </testsuite>\n</testsuites>\n",
+  "targetTest": "test_new_request_reserves_one_after_commit_encrypted_full_message_notification",
+  "targetFile": "tests/Feature/MentorshipMailTest.php",
+  "expected": "One atomic new request notification attempt",
+  "actual": "Zero attempts after successful request persistence",
+  "reportPath": ".planning/phases/04-mentor-discovery-and-mentorship-requests/04-06-red.xml",
+  "runStartedAt": "2026-10-21T00:00:00Z",
+  "reportModifiedAt": "2026-10-21T09:44:16.539624+00:00",
+  "semanticAssessment": "Target executed and failed planned atomic notification reservation assertion; fixture succeeded."
+}
