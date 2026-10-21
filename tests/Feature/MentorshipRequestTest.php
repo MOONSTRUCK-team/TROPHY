@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\MentorshipRequest;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\MentorshipFixtures;
@@ -11,7 +10,7 @@ use Tests\TestCase;
 
 class MentorshipRequestTest extends TestCase
 {
-    use RefreshDatabase, MentorshipFixtures;
+    use MentorshipFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {

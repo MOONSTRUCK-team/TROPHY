@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 class MentorshipPrivacyTest extends TestCase
 {
-    use RefreshDatabase, MentorshipFixtures;
+    use MentorshipFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -113,7 +113,9 @@ class MentorshipPrivacyTest extends TestCase
         [, , $record] = $this->pending();
         $this->signIn($this->requester());
         $queries = [];
-        DB::listen(function ($query) use (&$queries) { $queries[] = $query->sql; });
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = $query->sql;
+        });
         $this->get('/mentorship-requests/'.$record->id)->assertNotFound()->assertDontSee('PRIVATE MESSAGE 学生');
         $sensitive = array_filter($queries, fn ($sql) => str_contains($sql, 'student_profiles') || str_contains($sql, 'startup_profiles') || preg_match('/select \* from "mentorship_requests"/i', $sql));
         $this->assertSame([], array_values($sensitive), 'Deny the audience before hydrating private profiles/message.');

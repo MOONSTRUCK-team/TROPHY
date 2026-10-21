@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 class PhaseFourInterfaceTest extends TestCase
 {
-    use RefreshDatabase, MentorshipFixtures;
+    use MentorshipFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {

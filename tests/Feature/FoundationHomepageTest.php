@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Livewire\PublicNavigation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 class FoundationHomepageTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();

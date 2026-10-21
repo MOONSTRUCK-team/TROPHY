@@ -73,9 +73,33 @@ Delivery acceptance tests use PostgreSQL trophy_testing and local capture only. 
 Recorded Phase 3 evidence is in `.planning/phases/03-mentor-onboarding-and-consent/03-10-SUMMARY.md` and `03-11-SUMMARY.md`: real database `account-mail` workers submitted all six mentor event types to an owned local SMTP sink; duplicate/obsolete jobs produced no additional captures. The full server suite passed 245 tests/4498 assertions and 14 process race scenarios. Guarded browser smoke/full acceptance passed all 41 criteria at 390/768/1280 pixels with zero uncaught JavaScript errors; the shared-feedback follow-up passed 128 tests/2184 assertions. Private screenshot locations remain in the browser summary. No Phase 3 external send or inbox receipt is claimed; end-of-phase human UAT and Phase 6 production evidence remain separate.
 
 For a new isolated mentor browser run, use `node tests/Browser/run-phase-three-acceptance.cjs --smoke` or `node tests/Browser/run-phase-three-acceptance.cjs --full`. The guarded runner resolves installed Playwright/Chromium, owns its test-database fixtures, loopback server and private artifact directory, and cleans only run-owned records/processes. It uses an array mailer without a mail worker; the separate server integration suite owns actual local SMTP proof. It does not install tooling or reset development data. Preserve credential-bearing artifacts privately and remove them when no longer needed.
-# Request notification operations
+## Request notification operations (Phase 4)
 
 Request notifications use encrypted reference-only jobs on the existing `database` connection and `account-mail` queue. Attempts contain event/recipient references, never original messages or contact bodies. Jobs have three tries, a 30-second timeout and 10/30-second retry backoff. `queued`, `submitted`, `failed` and `cancelled` describe transport: submitted means SMTP accepted the message, not inbox delivery. A crash after SMTP accepts but before the database commit may submit again; this is at-least-once transport.
 
 If enqueue fails after a request commits, inspect the original attempt and recover with `php artisan mentorship-requests:recover-mail-attempts --attempt=<uuid>`. A bounded batch uses `--limit=1..100`. Only due enqueue-stage failures below three persisted enqueue attempts are eligible, with 10/30-second backoff. Recovery retains the original event identity, rechecks current state, account activity, credentials and recipient binding, and cancels obsolete work. It never replays submitted/cancelled attempts or submission-stage failures. Exhausted failures remain operator evidence. Keep attempt identifiers and private output in authorized operations tooling.
 
+
+### Event contents and fresh delivery checks
+
+| Event | Intended recipient/content |
+|---|---|
+| new_request | Receiving mentor: requester name, support type, full escaped original message, authenticated View request. |
+| accepted | Both participants separately: counterpart current profile contact email and optional phone, only while both remain active and the accepted relationship is valid. |
+| declined | Active requester: outcome and authenticated details link; no optional platform decline note or original message. |
+| reminder | Receiving mentor: requester name, authenticated link, exact expiry; no full message. Pending only, reserved once from day 7 and strictly before expiry. |
+| expired | Active requester: expiry outcome and View request leading to expired details, with Explore mentors inside the application. |
+
+Workers recheck current event state, intended destination, credential version and relevant account activity under canonical locks before submission. Accepted contact mail reuses the current-profile contact policy without a login-email fallback. Delayed obsolete new/reminder jobs cancel; recipient login-address/credential changes or participant deactivation cancel stale accepted jobs; counterpart profile-contact edits are read fresh at submission. Decline/expiry can still notify the active requester after mentor deactivation. Original messages/decline explanations are excluded from generic exceptions and unrelated events; no message/contact bodies are stored in attempt rows or queue payloads. Previously submitted mail cannot be retracted.
+
+### Scheduler and bounded catch-up
+
+Run the deployment's Laravel scheduler every minute (`php artisan schedule:run`) or supervise `php artisan schedule:work` locally. The registered command is:
+
+```sh
+php artisan trophy:process-mentorship-requests --limit=100
+```
+
+Limit must be 1–100; default 100. Each invocation chooses a bounded expiry-first candidate list, then locks/rechecks small individual transactions. Reminder due is creation +7 days; expiry is creation +14 days, UTC with microseconds. At the exact expiry instant, expiry wins over all pending decisions/cancellation. Scheduler delay does not extend validity; HTTP projections and actions reconcile overdue requests too. A late catch-up emits expiry without an obsolete reminder. `withoutOverlapping(5)` reduces overlap; database locks and event uniqueness remain authoritative. Monitor scheduler last success, due backlog, worker age, failed attempts and exhausted enqueue recovery. Repeated bounded invocations drain a larger backlog; this does not promise exact-time delivery or a mentor response.
+
+Phase 4 server acceptance used owned loopback SMTP and real database workers for all five event types, including failed-enqueue recovery, duplicate jobs and changed/deactivated recipients. This proves local transport submission, not an external inbox or production sender/domain readiness. The guarded `tests/Browser/run-phase-four-acceptance.cjs --smoke|--full` runner uses installed tooling, trophy_testing and array mail, privately owns/cleans fixtures and processes, and replaces optional hosted font/avatar requests locally. Its desktop/390px keyboard/layout checks and user screenshot pass are scoped evidence, not full WCAG certification. Run migrations only against the isolated test database before browser fixture setup if prior integration tests removed that schema. Phase 6 retains actual production domain/DNS/EU-processing evidence.

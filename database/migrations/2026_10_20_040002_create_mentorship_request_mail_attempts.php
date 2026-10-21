@@ -31,7 +31,7 @@ return new class extends Migration
         });
         DB::statement("ALTER TABLE mentorship_request_mail_attempts ADD CONSTRAINT mentorship_mail_type CHECK (event_type IN ('new_request','accepted','declined','reminder','expired'))");
         DB::statement("ALTER TABLE mentorship_request_mail_attempts ADD CONSTRAINT mentorship_mail_status CHECK (status IN ('queued','submitted','failed','cancelled'))");
-        DB::statement("ALTER TABLE mentorship_request_mail_attempts ADD CONSTRAINT mentorship_mail_identity CHECK (generation = 1 AND credential_version > 0 AND recipient = lower(trim(recipient)) AND enqueue_attempts BETWEEN 0 AND 3)");
+        DB::statement('ALTER TABLE mentorship_request_mail_attempts ADD CONSTRAINT mentorship_mail_identity CHECK (generation = 1 AND credential_version > 0 AND recipient = lower(trim(recipient)) AND enqueue_attempts BETWEEN 0 AND 3)');
         DB::statement("ALTER TABLE mentorship_request_mail_attempts ADD CONSTRAINT mentorship_mail_state CHECK ((status = 'queued' AND submitted_at IS NULL AND failed_at IS NULL AND cancelled_at IS NULL AND failure_stage IS NULL) OR (status = 'submitted' AND submitted_at IS NOT NULL AND failed_at IS NULL AND cancelled_at IS NULL AND failure_stage IS NULL) OR (status = 'cancelled' AND cancelled_at IS NOT NULL AND submitted_at IS NULL AND failed_at IS NULL AND failure_stage IS NULL) OR (status = 'failed' AND failed_at IS NOT NULL AND submitted_at IS NULL AND cancelled_at IS NULL AND failure_stage IN ('enqueue','submission')))");
     }
 
