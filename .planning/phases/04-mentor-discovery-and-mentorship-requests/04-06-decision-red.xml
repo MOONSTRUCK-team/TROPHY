@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Feature\MentorshipMailTest" file="/Users/veljko/Arbeit/TROPHY/tests/Feature/MentorshipMailTest.php" tests="1" assertions="2" errors="0" failures="1" skipped="0" time="0.711939">
+    <testcase name="test_accepted_contacts_use_current_profiles_and_declined_mail_excludes_decline_note" file="/Users/veljko/Arbeit/TROPHY/tests/Feature/MentorshipMailTest.php" line="130" class="Tests\Feature\MentorshipMailTest" classname="Tests.Feature.MentorshipMailTest" assertions="2" time="0.711939">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\MentorshipMailTest::test_accepted_contacts_use_current_profiles_and_declined_mail_excludes_decline_note
+Failed asserting that actual size 0 matches expected size 2.
+
+/Users/veljko/Arbeit/TROPHY/tests/Feature/MentorshipMailTest.php:139</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

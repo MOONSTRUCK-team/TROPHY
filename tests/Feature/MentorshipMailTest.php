@@ -126,4 +126,43 @@ class MentorshipMailTest extends TestCase
         $this->assertSame('submission', $attempt->fresh()->failure_stage);
         $this->assertNull($attempt->fresh()->submitted_at);
     }
+
+    public function test_accepted_contacts_use_current_profiles_and_declined_mail_excludes_decline_note(): void
+    {
+        foreach (['accepted', 'declined'] as $outcome) {
+            $record = $this->createRequest();
+            $mentor = \App\Models\User::findOrFail($record->mentor_user_id);
+            $this->signIn($mentor);
+            $service = app(DecideMentorshipRequest::class);
+            $outcome === 'accepted' ? $service->accept($mentor, $record->id, 1) : $service->decline($mentor, $record->id, 1, 'PLATFORM ONLY NOTE');
+            $attempts = MentorshipRequestMailAttempt::where('request_id', $record->id)->where('event_type', $outcome)->get();
+            $this->assertCount($outcome === 'accepted' ? 2 : 1, $attempts);
+            $mentor->mentorProfile()->update(['contact_email' => 'current-profile@example.test']);
+            foreach ($attempts as $attempt) {
+                (new SendMentorshipRequestMail($attempt->id))->handle();
+                $this->assertSame('submitted', $attempt->fresh()->status);
+            }
+        }
+        foreach (Mail::sent(MentorshipRequestMail::class) as $mail) {
+            $this->assertTrue(! str_contains($mail->render(), 'PLATFORM ONLY NOTE'));
+            $this->assertTrue(! str_contains($mail->render(), 'Full original'));
+        }
+        $toRequester = Mail::sent(MentorshipRequestMail::class)->first(fn ($mail) => $mail->event === 'accepted' && $mail->contactCard['role'] === 'mentor');
+        $this->assertSame('current-profile@example.test', $toRequester->contactCard['contact_email']);
+    }
+
+    public function test_accepted_inactive_counterpart_cancels_but_declined_outcome_still_reaches_active_requester(): void
+    {
+        foreach (['accepted', 'declined'] as $outcome) {
+            $record = $this->createRequest();
+            $mentor = \App\Models\User::findOrFail($record->mentor_user_id);
+            $this->signIn($mentor);
+            $service = app(DecideMentorshipRequest::class);
+            $outcome === 'accepted' ? $service->accept($mentor, $record->id, 1) : $service->decline($mentor, $record->id, 1);
+            $mentor->update(['status' => 'inactive']);
+            $attempt = MentorshipRequestMailAttempt::where('request_id', $record->id)->where('event_type', $outcome)->where('user_id', $record->requester_id)->sole();
+            (new SendMentorshipRequestMail($attempt->id))->handle();
+            $this->assertSame($outcome === 'accepted' ? 'cancelled' : 'submitted', $attempt->fresh()->status);
+        }
+    }
 }
