@@ -11,12 +11,13 @@ use App\Http\Controllers\MentorActivationController;
 use App\Http\Controllers\MentorDirectoryController;
 use App\Http\Controllers\MentorInvitationController;
 use App\Http\Controllers\MentorProfileController;
+use App\Http\Controllers\MentorshipRequestController;
 use App\Http\Controllers\RequesterProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/mentors', [MentorDirectoryController::class, 'index'])->name('mentors.index');
-Route::get('/mentors/{mentor}', [MentorDirectoryController::class, 'show'])->name('mentors.show');
+Route::get('/mentors/{mentor}', [MentorDirectoryController::class, 'show'])->middleware('account.private')->name('mentors.show');
 Route::view('/opportunities', 'preview', ['title' => 'Opportunities', 'description' => 'Funding calls, events and programmes will be available to explore here soon.'])->name('opportunities');
 Route::middleware(['guest', 'account.private'])->group(function () {
     Route::get('/register', [RegistrationController::class, 'create'])->name('register');
@@ -35,6 +36,7 @@ Route::post('/mentor-invitations/{id}', [MentorInvitationController::class, 'acc
     ->middleware(['account.private', 'throttle:10,1'])->name('mentor-invitations.accept');
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', 'account.active', 'credentials.current', 'account.private'])->group(function () {
+    Route::post('/mentors/{mentor}/requests', [MentorshipRequestController::class, 'store'])->name('mentorship-requests.store');
     Route::get('/email/verify', [VerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [VerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
     Route::post('/email/verification-notification', [VerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');

@@ -129,3 +129,9 @@ h3 { font-size:21px; letter-spacing:-.025em; }
 .mentor-filter-groups .checkbox-row { font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
 .mentor-search-form input[type=checkbox] { width: 18px; min-height: 18px; height: 18px; }
 @media (max-width: 800px) { .mentor-filter-groups { grid-template-columns: 1fr; gap: 16px; } }
+
+.request-dialog { width: min(700px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin: auto; padding: 32px; border: 1px solid var(--line); border-radius: 12px; overflow-y: auto; color: var(--ink); background: white; }
+.request-dialog::backdrop { background: rgb(47 55 66 / 55%); }
+.request-dialog h2 { font-size: 24px; overflow-wrap: anywhere; }
+.request-dialog p { overflow-wrap: anywhere; }
+.button-secondary { background: var(--ink); }
