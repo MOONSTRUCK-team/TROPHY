@@ -169,19 +169,19 @@ Before implementing discovery/request screens, improve the existing administrato
 
 **Plans**: TBD — schedule admin panel clarity as the first plan.
 **Wave 1**
-- [ ] 04-01-PLAN.md
+- [x] 04-01-PLAN.md
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 04-02-PLAN.md
+- [x] 04-02-PLAN.md
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 04-03-PLAN.md
+- [x] 04-03-PLAN.md
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 04-04-PLAN.md
+- [x] 04-04-PLAN.md
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 04-05-PLAN.md
+- [x] 04-05-PLAN.md
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 04-06-PLAN.md
@@ -247,7 +247,7 @@ Execution order: Phase 1 → 2 → 2.1 → 3 → 4 → 5 → 6.
 | 2. Accounts and requester profiles | 4/4 | Complete    | 2026-10-09 |
 | 2.1. Email infrastructure and account email workflows | 4/4 | Complete | 2026-10-19 |
 | 3. Mentor onboarding and consent | 12/12 | Complete    | 2026-10-20 |
-| 4. Mentor discovery and mentorship requests | 0/9 | Planned     | - |
+| 4. Mentor discovery and mentorship requests | 5/9 | In Progress | - |
 | 5. Opportunities and administration | 0/TBD | Not started | - |
 | 6. Operational reporting and launch | 0/TBD | Not started | - |
 
