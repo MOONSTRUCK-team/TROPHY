@@ -31,7 +31,7 @@ User-approved lean verification policy: targeted behavior checks while implement
 
 ## Per-Task Verification Map
 
-These rows map every behavior-bearing task to its focused check and globally unique threat references. Each mapped file now exists and its checks passed in the final 328-test suite or guarded browser journey; summaries retain focused evidence.
+These rows map every behavior-bearing task to its focused check and globally unique threat references. Each mapped file now exists and its checks passed in the final 331-test suite or guarded browser journey; summaries retain focused evidence.
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---|---|---|---|---|---|---|---|---|---|
@@ -70,7 +70,7 @@ Automate authorization, contact privacy, duplicate state, mail contents and time
 - [x] Targeted + phase-end full regression recorded during execution
 - [x] `nyquist_compliant: true` set only after applicable validation
 
-Approval: validated 2026-10-21. All 15 phase requirements have behavioral checks. Final full suite 328 tests/6350 assertions passed; first run exposed the fixed old navigation-test schema setup. Guarded browser desktop/390px and user screenshot pass are recorded in 04-09-SUMMARY.md. No new coverage gap found; no extra tests generated.
+Approval: validated 2026-10-21. All 15 phase requirements have behavioral checks. Final full suite 331 tests/6425 assertions passed; first run exposed the fixed old navigation-test schema setup. Guarded browser desktop/390px and user screenshot pass are recorded in 04-09-SUMMARY.md. No new coverage gap found; no extra tests generated.
 
 ## Validation Audit
 

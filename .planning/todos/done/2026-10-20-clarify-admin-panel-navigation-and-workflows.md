@@ -1,5 +1,7 @@
 ---
 created: 2026-10-20
+completed: 2026-10-21
+status: complete
 title: Clarify admin panel navigation and mentor workflows
 area: ui
 source: Phase 03 UAT test 4
@@ -21,8 +23,12 @@ The user passed the approved-profile and consent checks but found the admin pane
 
 ## Already addressed
 
-The admin panel is configured for light mode only, with the theme switcher hidden, per the user's immediate request. The broader clarity work remains pending and does not change the passing result of UAT test 4.
+The admin panel is configured for light mode only, with the theme switcher hidden, per the user's immediate request. Phase04 plan01 delivered the consolidated workspace, independent statuses and separate full review/back context; both the initial clarity checkpoint and final screenshot checkpoint received user pass.
 
 ## Scheduling
 
 User decision: "dodaj ga u sledeci korak". Include this work as the first plan of Phase 04, before discovery/request implementation. Keep this task pending until the improvement is implemented and verified.
+
+## Completion evidence
+
+04-01-SUMMARY.md, resolved 04-01-CHECKPOINT.md and 04-09-CHECKPOINT.md; MentorWorkspaceTest and the guarded composed browser journey passed. User opened the final admin/request screenshots and replied pass. Advisory UI polish remains documented in 04-UI-REVIEW.md; it does not reopen the confirmed clarity task.

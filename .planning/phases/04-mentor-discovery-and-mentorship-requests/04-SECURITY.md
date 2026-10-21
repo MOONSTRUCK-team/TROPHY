@@ -32,9 +32,9 @@ Public discovery exposes allowlisted professional fields. Authenticated private 
 | T-04-10 | Tampering | accept/decline/cancel/expiry | high | mitigate | Expiry-first locked pending decisions and unique event reservation; MentorshipConcurrencyTest competing actions. | closed |
 | T-04-11 | Information disclosure | AcceptedContactCard | high | mitigate | AcceptedContactCard current participant/status/account checks; MentorshipPrivacyTest denies admins/inactive/nonaccepted and login fallback. | closed |
 | T-04-12 | Tampering / Information disclosure | concurrent account/contact changes | high | mitigate | Shared ordered user/profile/request locks and fresh current fields; MentorshipConcurrencyTest contact update vs accepted delivery. | closed |
-| T-04-13 | Information disclosure | SendMentorshipRequestMail | high | mitigate | ShouldBeEncrypted reference-only SendMentorshipRequestMail and fresh delivery guards; MentorshipMailTest queue payload/content and stale-recipient checks. | closed |
+| T-04-13 | Information disclosure | SendMentorshipRequestMail | high | mitigate | ShouldBeEncrypted reference-only SendMentorshipRequestMail, fail-closed delivery transport allowlist and fresh delivery guards; MentorshipMailTest queue payload/content and stale-recipient checks. | closed |
 | T-04-14 | Repudiation / Tampering | event replay and attempt status | high | mitigate | Unique event_key/recipient, queued/submitted guards and atomic reserve; duplicate SMTP workers and exact family counts. | closed |
-| T-04-15 | Information disclosure / Denial of service | enqueue/SMTP/provider failure | medium | mitigate | Three enqueue attempts with saved failure stage/backoff, three worker tries, savepoint queue insert and sanitized exceptions; real enqueue recovery/SQL fault tests. | closed |
+| T-04-15 | Information disclosure / Denial of service | enqueue/SMTP/provider failure | medium | mitigate | Three enqueue attempts with saved failure stage/backoff, zero-attempt committed-reservation recovery, three worker tries, savepoint queue insert and sanitized exceptions; real enqueue recovery/SQL fault tests. | closed |
 | T-04-16 | Tampering | deadline transitions and HTTP actions | high | mitigate | ProcessDueMentorshipRequests microsecond UTC candidates and expireIfDue before decisions; MentorshipTimingTest exact -1us/equal boundaries. | closed |
 | T-04-17 | Repudiation / Denial of service | repeated sweeps/jobs/recovery | high | mitigate | Bounded limit 1–100, expiry-first catch-up, overlap lock, idempotent event keys and same-event recovery; timing/concurrency/mail tests. | closed |
 | T-04-18 | Tampering / Denial of service | process-race fixtures | high | mitigate | mentorship-race-worker pre/post-bootstrap test DB guards, random committed ownership and bounded processes/barriers; concurrency tests. | closed |
@@ -62,3 +62,5 @@ SMTP at-least-once replay after transport acceptance/status-commit failure is an
 - [x] Every authored threat has a disposition and evidence.
 - [x] Accepted low-risk wording review recorded.
 - [x] No open blocking threats; status verified.
+
+Post-review correction: code review exposed a missing request-worker transport allowlist (CR-01) and unreachable zero-attempt reservation recovery (WR-01). Both received genuine failing regression tests in 198dc9d before the source fix. Their final validation and commit are recorded in 04-REVIEW-DISPOSITION.md; this register must be read with that ledger.

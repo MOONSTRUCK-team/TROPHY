@@ -165,9 +165,9 @@ Plans:
 
 **First planned work — admin panel clarity (user priority, 2026-10-20):**
 
-Before implementing discovery/request screens, improve the existing administrator experience: clear navigation and page purposes; distinguish invitation, account creation, review and category management; explain lifecycle, review, visibility and mail statuses; make next actions and confirmations clear. Preserve authorization, consent and credential safeguards and the light-only theme. Confirm the revised workflows in human UAT. Source: Phase 03 UAT test 4; task: `.planning/todos/pending/2026-10-20-clarify-admin-panel-navigation-and-workflows.md`.
+Before implementing discovery/request screens, improve the existing administrator experience: clear navigation and page purposes; distinguish invitation, account creation, review and category management; explain lifecycle, review, visibility and mail statuses; make next actions and confirmations clear. Preserve authorization, consent and credential safeguards and the light-only theme. Confirm the revised workflows in human UAT. Source: Phase 03 UAT test 4; task: `.planning/todos/done/2026-10-20-clarify-admin-panel-navigation-and-workflows.md`.
 
-**Plans**: TBD — schedule admin panel clarity as the first plan.
+**Plans**: 9 plans; admin clarity delivered first in 04-01.
 **Wave 1**
 - [x] 04-01-PLAN.md
 
@@ -193,7 +193,7 @@ Before implementing discovery/request screens, improve the existing administrato
 - [x] 04-08-PLAN.md
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 04-09-PLAN.md — browser automated checks passed; human usability checkpoint pending before docs/full regression
+- [x] 04-09-PLAN.md — browser/human feedback, documentation and regression complete; final phase verification in progress
 
 **UI hint**: yes
 

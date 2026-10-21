@@ -30,7 +30,7 @@ coverage:
     rationale: User opened admin/request screenshots and replied pass; practical judgment, not full accessibility certification.
   - id: final-regression
     description: Full suite and formatting/build/diff gates
-    verification: [{kind: test, ref: "phpunit: 328 tests / 6350 assertions", status: pass}]
+    verification: [{kind: test, ref: "phpunit: 331 tests / 6425 assertions", status: pass}]
     human_judgment: false
 ---
 # Phase 04 Plan 09: Composed experience and final regression
@@ -59,3 +59,11 @@ Data model documents immutable identities/message/deadlines, pending-pair unique
 ## Threat Flags
 
 No unmitigated implementation threat identified. T-04-20 guarded browser ownership and T-04-SC no-install controls have direct runner evidence; T-04-21 wording remains the authored low-risk accepted procedural concern. Phase-level independent verification remains separate from this plan completion.
+
+## Post-review corrections and final gate
+
+The required 79-file source review found CR-01 (request jobs could use log/array/failover transports and expose private bodies) and WR-01 (committed zero-enqueue reservations lacked a recovery path). Genuine regression assertions failed before source changes in 198dc9d. Fix 7e780fa adds the existing delivery-transport allowlist and admits zero-attempt reservations through the locked initial/recovery path. Bounded/id recovery and a real two-process callback/recovery race prove one original job/event/increment. Fake-based mail/timing/race fixtures explicitly select an allowed SMTP configuration; they never connect externally.
+
+Affected mail/timing/concurrency suite: **24 tests / 742 assertions passed**. Final post-fix full suite: **331 tests / 6425 assertions passed**, **97.493s**, fail-on-empty/skipped/incomplete. Pint, asset build and diff checks passed after the fixes. The extra complete run is justified by these substantive review findings; earlier counts above remain historical evidence. No source change follows this final suite. This same complete run satisfies the prior-phase regression gate without another unchanged rerun.
+
+04-REVIEW-DISPOSITION.md records both code findings fixed and zero open. UI review scored 15/24 with nine advisory warnings and zero blockers; details remain in 04-UI-REVIEW.md and the disposition ledger. User screenshot usability pass remains scoped; the warnings are retained for a dedicated polish pass, not represented as fixed or full accessibility approval.
