@@ -55,9 +55,8 @@ class FoundationHomepageTest extends TestCase
 
     public function test_navigation_destinations_are_reachable_and_honest(): void
     {
-        foreach (['mentors', 'opportunities'] as $name) {
-            $this->get(route($name))->assertOk()->assertSee('Coming soon')->assertSee('Back to home');
-        }
+        $this->get(route('mentors.index'))->assertOk()->assertSee('Find a mentor');
+        $this->get(route('opportunities'))->assertOk()->assertSee('Coming soon')->assertSee('Back to home');
         $this->get(route('login'))->assertOk()->assertSee('name="password"', false);
         $this->get(route('register'))->assertOk()->assertSee('Choose how');
         $this->get('/')->assertSee('Skip to content')->assertSee('aria-controls="mobile-navigation"', false);

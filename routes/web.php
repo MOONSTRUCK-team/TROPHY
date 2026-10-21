@@ -8,15 +8,16 @@ use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MentorActivationController;
+use App\Http\Controllers\MentorDirectoryController;
 use App\Http\Controllers\MentorInvitationController;
 use App\Http\Controllers\MentorProfileController;
 use App\Http\Controllers\RequesterProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
-foreach (['mentors' => ['Mentors', 'Our mentor community is taking shape. Soon you’ll be able to find experienced people to support your goals.'], 'opportunities' => ['Opportunities', 'Funding calls, events and programmes will be available to explore here soon.']] as $name => [$title,$description]) {
-    Route::view('/'.$name, 'preview', compact('title', 'description'))->name($name);
-}
+Route::get('/mentors', [MentorDirectoryController::class, 'index'])->name('mentors.index');
+Route::get('/mentors/{mentor}', [MentorDirectoryController::class, 'show'])->name('mentors.show');
+Route::view('/opportunities', 'preview', ['title' => 'Opportunities', 'description' => 'Funding calls, events and programmes will be available to explore here soon.'])->name('opportunities');
 Route::middleware(['guest', 'account.private'])->group(function () {
     Route::get('/register', [RegistrationController::class, 'create'])->name('register');
     Route::post('/register', [RegistrationController::class, 'store'])->name('register.store');

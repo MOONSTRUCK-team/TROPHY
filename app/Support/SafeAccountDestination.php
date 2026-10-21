@@ -24,6 +24,6 @@ class SafeAccountDestination
             return route('mentors.show', ['mentor' => $id]);
         }
 
-        return route('mentors');
+        return route('mentors.index');
     }
 }

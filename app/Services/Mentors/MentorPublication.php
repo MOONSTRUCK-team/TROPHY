@@ -7,11 +7,33 @@ use App\Enums\MentorJoiningPath;
 use App\Enums\UserRole;
 use App\Models\MentorProfile;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class MentorPublication
 {
     public function __construct(private MentorProfileCompleteness $completeness) {}
+
+    public function candidates(): Builder
+    {
+        $query = MentorProfile::query()
+            ->whereHas('user', fn ($user) => $user->where('role', 'mentor')->where('status', 'active')->whereNotNull('email_verified_at'))
+            ->where('approval_status', MentorApprovalStatus::Approved->value)
+            ->whereIn('joining_path', array_column(MentorJoiningPath::cases(), 'value'))
+            ->where(fn ($q) => $q->where('joining_path', '!=', MentorJoiningPath::AdminCreated->value)->orWhereNotNull('mentor_checked_at'))
+            ->whereNotNull('public_consent_at')->whereNull('consent_withdrawn_at')->whereNull('hidden_at')
+            ->where('consent_text_version', MentorProfileCompleteness::CONSENT_TEXT_VERSION)
+            ->whereIn('availability', ['available', 'limited', 'not_accepting_requests']);
+        foreach (['full_name' => 255, 'organization' => 255, 'job_title' => 255, 'biography' => 3000, 'contact_email' => 255] as $field => $max) {
+            $query->whereNotNull($field)->whereRaw("length(trim({$field})) > 0")->whereRaw("length({$field}) <= ?", [$max]);
+        }
+        $query->where(fn ($q) => $q->whereNull('contact_phone')->orWhereRaw('length(contact_phone) <= 50'));
+        foreach (MentorProfileCompleteness::TAXONOMIES as $relation) {
+            $query->whereHas($relation, fn ($choices) => $choices->where('active', true));
+        }
+
+        return $query;
+    }
 
     public function isPublic(MentorProfile $profile): bool
     {
