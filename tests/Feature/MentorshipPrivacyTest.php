@@ -131,4 +131,55 @@ class MentorshipPrivacyTest extends TestCase
             $this->withSession(['credential_version' => 1])->get('/mentorship-requests/'.$record->id)->assertRedirect(route('login'));
         }
     }
+
+    public function test_accepted_participants_see_current_profile_contacts_without_using_login_email(): void
+    {
+        [$requester, $mentor, $record] = $this->pending();
+        $this->signIn($mentor->user);
+        $this->post('/mentorship-requests/'.$record->id.'/accept')->assertRedirect();
+        $this->signIn($requester);
+        $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertSee('mentor-private@example.test')->assertSee('+381 1111')
+            ->assertDontSee($mentor->user->email);
+        $mentor->forceFill(['contact_email' => 'changed-mentor@example.test', 'contact_phone' => null,
+            'hidden_at' => now(), 'consent_withdrawn_at' => now(), 'availability' => 'not_accepting_requests'])->save();
+        $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertSee('changed-mentor@example.test')
+            ->assertDontSee('mentor-private@example.test')->assertDontSee('+381 1111');
+        $this->signIn($mentor->user);
+        $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertSee('requester-private@example.test')->assertSee('+381 2222')
+            ->assertDontSee($requester->email);
+        $this->get('/mentorship-requests/incoming?request='.$record->id)->assertOk()->assertSee('requester-private@example.test');
+    }
+
+    public function test_accepted_contact_entitlement_denies_admin_and_either_inactive_or_suspended_account(): void
+    {
+        [$requester, $mentor, $record] = $this->pending();
+        $this->signIn($mentor->user);
+        $this->post('/mentorship-requests/'.$record->id.'/accept')->assertRedirect();
+        $this->signIn(User::factory()->create(['role' => 'administrator']));
+        $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertSee('PRIVATE MESSAGE 学生')
+            ->assertDontSee('mentor-private@example.test')->assertDontSee('requester-private@example.test');
+        foreach (['inactive', 'suspended'] as $status) {
+            $mentor->user->forceFill(['status' => $status])->save();
+            $this->signIn($requester);
+            $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertDontSee('mentor-private@example.test');
+            $mentor->user->forceFill(['status' => 'active'])->save();
+            $requester->forceFill(['status' => $status])->save();
+            $this->signIn($mentor->user);
+            $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertDontSee('requester-private@example.test');
+            $requester->forceFill(['status' => 'active'])->save();
+        }
+    }
+
+    public function test_contact_card_fails_closed_for_missing_required_profile_email_and_every_nonaccepted_state(): void
+    {
+        [$requester, $mentor, $record] = $this->pending();
+        foreach (['pending', 'declined', 'cancelled', 'expired'] as $status) {
+            DB::table('mentorship_requests')->where('id', $record->id)->update(['status' => $status]);
+            $this->signIn($requester);
+            $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertDontSee('mentor-private@example.test')->assertDontSee('+381 1111');
+        }
+        DB::table('mentorship_requests')->where('id', $record->id)->update(['status' => 'accepted']);
+        $mentor->forceFill(['contact_email' => ''])->save();
+        $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertDontSee($mentor->user->email)->assertDontSee('+381 1111');
+    }
 }
