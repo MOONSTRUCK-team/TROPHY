@@ -9,14 +9,14 @@ use Illuminate\Support\Facades\DB;
 
 class MentorshipRequestContext
 {
-    public function lock(int $requesterId, int $mentorProfileId): array
+    public function lock(int $requesterId, int $mentorProfileId, ?int $viewerId = null): array
     {
         if (DB::transactionLevel() < 1) {
             throw new \LogicException('Request context requires an active transaction.');
         }
         $ownerId = MentorProfile::whereKey($mentorProfileId)->value('user_id');
         abort_unless($ownerId && $ownerId !== $requesterId, 404);
-        $users = User::whereIn('id', [$requesterId, $ownerId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $users = User::whereIn('id', array_filter([$requesterId, $ownerId, $viewerId]))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
         $requester = $users->get($requesterId);
         $mentorUser = $users->get($ownerId);
         abort_unless($requester && $mentorUser, 404);
@@ -28,6 +28,6 @@ class MentorshipRequestContext
         };
         $mentorProfile = MentorProfile::whereKey($mentorProfileId)->where('user_id', $ownerId)->lockForUpdate()->firstOrFail();
 
-        return [$requester, $mentorUser, $requesterProfile, $mentorProfile];
+        return [$requester, $mentorUser, $requesterProfile, $mentorProfile, $users->get($viewerId)];
     }
 }

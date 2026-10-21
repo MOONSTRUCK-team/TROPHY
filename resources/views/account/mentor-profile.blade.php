@@ -9,7 +9,8 @@
         @if($errors->any() && $profile->approval_status === \App\Enums\MentorApprovalStatus::Approved && !$errors->has('consent') && !$errors->has('profile'))
             <p role="alert">Your changes were not saved. Complete the following fields to update an approved profile. Your previously saved profile is unchanged. You can still withdraw public-display consent below.</p>
         @endif
-        <div class="completion-notice" role="status">
+        <p><a class="text-link" href="{{ route('mentorship-requests.incoming') }}">Incoming requests</a></p>
+<div class="completion-notice" role="status">
             <strong>Your profile is {{ $missing ? 'incomplete' : 'complete' }}.</strong>
             <p>{{ $isPublic ? 'Your profile is eligible for public display.' : 'Your profile is private.' }} Review status: {{ str_replace('_', ' ', $profile->approval_status->value) }}.</p>
             @if($profile->hidden_at)

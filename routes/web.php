@@ -37,6 +37,9 @@ Route::post('/mentor-invitations/{id}', [MentorInvitationController::class, 'acc
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', 'account.active', 'credentials.current', 'account.private'])->group(function () {
     Route::get('/mentorship-requests', [MentorshipRequestController::class, 'index'])->name('mentorship-requests.index');
+    Route::get('/mentorship-requests/incoming', [MentorshipRequestController::class, 'incoming'])->name('mentorship-requests.incoming');
+    Route::post('/mentorship-requests/{id}/accept', [MentorshipRequestController::class, 'accept'])->name('mentorship-requests.accept');
+    Route::post('/mentorship-requests/{id}/decline', [MentorshipRequestController::class, 'decline'])->name('mentorship-requests.decline');
     Route::get('/mentorship-requests/{id}', [MentorshipRequestController::class, 'show'])->name('mentorship-requests.show');
     Route::post('/mentorship-requests/{id}/cancel', [MentorshipRequestController::class, 'cancel'])->name('mentorship-requests.cancel');
     Route::post('/mentors/{mentor}/requests', [MentorshipRequestController::class, 'store'])->name('mentorship-requests.store');
