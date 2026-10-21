@@ -89,4 +89,62 @@ class MentorshipRequestTest extends TestCase
         }
         $this->assertDatabaseCount('mentorship_requests', 0);
     }
+
+    public function test_requester_history_navigation_and_empty_state_are_reachable_from_account(): void
+    {
+        $this->signIn($this->requester());
+        $this->get('/account/profile')->assertOk()->assertSee('My requests');
+        $this->get('/mentorship-requests')->assertOk()->assertSee('No requests yet.');
+    }
+
+    public function test_history_details_escape_original_message_and_foreign_owner_is_denied(): void
+    {
+        $mentor = $this->requestMentor();
+        $owner = $this->requester();
+        $this->signIn($owner);
+        $message = '<script>private original 学生</script>';
+        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor, $message))->assertOk();
+        $record = MentorshipRequest::sole();
+        $this->get('/mentorship-requests')->assertOk()->assertSee('Pending')->assertDontSee('mentor-private@example.test');
+        $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertSee($message)->assertDontSee($message, false)
+            ->assertHeaderContains('Cache-Control', 'no-store')->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->signIn($this->requester());
+        $this->get('/mentorship-requests/'.$record->id)->assertNotFound();
+        $this->post('/mentorship-requests/'.$record->id.'/cancel')->assertNotFound();
+    }
+
+    public function test_cancel_is_owner_only_idempotent_and_allows_later_request_with_terminal_history_retained(): void
+    {
+        $mentor = $this->requestMentor();
+        $this->signIn($this->requester());
+        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor))->assertOk();
+        $record = MentorshipRequest::sole();
+        $this->post('/mentorship-requests/'.$record->id.'/cancel')->assertRedirect();
+        $record->refresh();
+        $this->assertSame('cancelled', $record->status->value);
+        $cancelled = $record->cancelled_at;
+        $this->post('/mentorship-requests/'.$record->id.'/cancel')->assertRedirect();
+        $this->assertTrue($record->fresh()->cancelled_at->equalTo($cancelled));
+        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor, 'New request after cancellation'))->assertOk();
+        $this->assertDatabaseCount('mentorship_requests', 2);
+    }
+
+    public function test_exact_expiry_wins_over_cancel_and_overdue_pending_pair_is_reconciled_before_replacement(): void
+    {
+        $this->freezeTime();
+        $mentor = $this->requestMentor();
+        $this->signIn($this->requester());
+        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor))->assertOk();
+        $record = MentorshipRequest::sole();
+        $this->travelTo($record->expires_at);
+        $this->post('/mentorship-requests/'.$record->id.'/cancel')->assertRedirect();
+        $this->assertSame('expired', $record->fresh()->status->value);
+        $this->assertNull($record->fresh()->cancelled_at);
+        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor, 'Replacement'))->assertOk();
+        $next = MentorshipRequest::where('status', 'pending')->sole();
+        $this->travelTo($next->expires_at);
+        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor, 'Reconcile overdue'))->assertOk();
+        $this->assertSame('expired', $next->fresh()->status->value);
+        $this->assertSame(1, MentorshipRequest::where('status', 'pending')->count());
+    }
 }
