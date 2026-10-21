@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MentorshipRequestStatus;
+use App\Services\MentorshipRequests\MentorshipRequestMailDelivery;
 use Illuminate\Database\Eloquent\Model;
 
 class MentorshipRequest extends Model
@@ -40,6 +41,7 @@ class MentorshipRequest extends Model
     {
         if ($this->status === MentorshipRequestStatus::Pending && now('UTC')->gte($this->expires_at)) {
             $this->forceFill(['status' => 'expired', 'expired_at' => now('UTC')])->save();
+            app(MentorshipRequestMailDelivery::class)->reserve($this, 'expired');
 
             return true;
         }

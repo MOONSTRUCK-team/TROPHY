@@ -121,7 +121,7 @@ class MentorshipTimingTest extends TestCase
     {
         $request = $this->request();
         $this->travelTo($request->reminder_due_at);
-        DB::statement("ALTER TABLE jobs ADD CONSTRAINT owned_timing_enqueue_fault CHECK (queue <> 'account-mail')");
+        DB::statement("ALTER TABLE jobs ADD CONSTRAINT owned_timing_enqueue_fault CHECK (queue <> 'account-mail') NOT VALID");
         try {
             app(ProcessDueMentorshipRequests::class)->execute();
         } finally {

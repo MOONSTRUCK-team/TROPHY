@@ -12,3 +12,5 @@ Schedule::command('trophy:scheduled-mail-probe')
     ->everyMinute()
     ->environments(['local', 'testing'])
     ->when(fn () => (bool) config('mail.foundation_probe.enabled'));
+
+Schedule::command('trophy:process-mentorship-requests')->everyMinute()->withoutOverlapping(5);
