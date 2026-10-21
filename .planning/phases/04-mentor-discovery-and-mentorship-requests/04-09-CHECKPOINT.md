@@ -1,15 +1,15 @@
 ---
 phase: "04"
 plan: "09"
-status: pending
+status: resolved
 checkpoint_type: human-verify
-completed_tasks: ["04-09-01-automated"]
+completed_tasks: ["04-09-01"]
 current_task: "04-09-01-human-check"
 remaining_tasks: ["04-09-02"]
 ---
 # Phase 04 browser usability checkpoint
 
-Task 04-09-01 implementation and browser evidence are committed as `7c6b770`. Plans 04-01–04-08 are complete. Plan 04-09 remains incomplete pending its explicit human-check, then task 04-09-02 documentation and the sole phase-end full regression. Do not rerun earlier plans or mark Phase 04 complete.
+Task 04-09-01 implementation and browser evidence are committed as `7c6b770`. Plans 04-01–04-08 are complete. User opened both screenshots and replied `pass` on 2026-10-21. The explicit human-check is resolved; task 04-09-02 documentation and the sole phase-end full regression are now authorized. Do not rerun earlier plans or mark Phase 04 complete.
 
 ## Automated evidence
 
