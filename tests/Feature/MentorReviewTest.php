@@ -70,7 +70,7 @@ class MentorReviewTest extends TestCase
         // Selected RED: only existing account, session and HTTP APIs execute before assertOk.
         $this->administrator();
         $response = $this->get('/admin/mentor-reviews');
-        $response->assertOk()->assertSee('Mentor reviews')->assertSee('No profiles await review.');
+        $response->assertOk()->assertSee('Mentors')->assertSee('No profiles await review.');
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 

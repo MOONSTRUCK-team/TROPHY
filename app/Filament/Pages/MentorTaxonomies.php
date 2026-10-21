@@ -10,6 +10,8 @@ use Livewire\Attributes\Locked;
 
 class MentorTaxonomies extends Page
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected string $view = 'filament.pages.mentor-taxonomies';
 
     public string $catalog = 'expertise_areas';
@@ -23,7 +25,9 @@ class MentorTaxonomies extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->fresh()?->isAdministrator() ?? false;
+        $user = auth()->user()?->fresh();
+
+        return $user?->isAdministrator() && $user->credential_version === (int) session('credential_version');
     }
 
     public function saveCategory(): void

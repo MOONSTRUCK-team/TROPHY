@@ -1,5 +1,6 @@
 <x-filament-panels::page>
     <div class="mentor-admin-content">
+    @include('filament.pages.components.mentor-workspace-tabs', ['active' => 'create'])
     <p>Start with a full name and fixed email. Additional profile fields are optional. The mentor chooses their own password, checks and completes their profile, and gives separate public-display consent. Creation leaves the account Invited and private.</p>
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
     <x-form-feedback :field-ids="[

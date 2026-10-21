@@ -11,6 +11,8 @@ use Livewire\Attributes\Locked;
 
 class MentorInvitations extends Page
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $title = 'Mentor invitations';
 
     protected string $view = 'filament.pages.mentor-invitations';
@@ -26,7 +28,9 @@ class MentorInvitations extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->fresh()?->isAdministrator() ?? false;
+        $user = auth()->user()?->fresh();
+
+        return $user?->isAdministrator() && $user->credential_version === (int) session('credential_version');
     }
 
     public function issue(): void

@@ -1,5 +1,6 @@
 <x-filament-panels::page>
     <div class="mentor-admin-content">
+    @include('filament.pages.components.mentor-workspace-tabs', ['active' => 'categories'])
     <p>Manage expertise, support offered and the shared industry/domain categories. Deactivation stops new selections; saved relationships are retained.</p>
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
     <x-form-feedback :field-ids="['catalog' => 'catalog', 'name' => 'category-name']" />

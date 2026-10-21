@@ -7,6 +7,8 @@ use App\Filament\Pages\CreateMentor;
 use App\Filament\Pages\MentorInvitations;
 use App\Filament\Pages\MentorReviews;
 use App\Filament\Pages\MentorTaxonomies;
+use App\Models\MentorInvitation;
+use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -124,5 +126,50 @@ class MentorWorkspaceTest extends TestCase
         foreach (['mentor-reviews', 'mentor-invitations', 'create-mentor', 'mentor-taxonomies'] as $slug) {
             $this->get('/admin/'.$slug)->assertForbidden();
         }
+    }
+
+    public function test_workspace_filters_activation_lifecycle_separately_from_current_generation_transport(): void
+    {
+        $admin = $this->administrator();
+        $profile = $this->profile('Awaiting Mentor', ['joining_path' => 'admin_created', 'approval_status' => 'approved']);
+        $other = $this->profile('Activated Mentor', ['joining_path' => 'admin_created']);
+        foreach ([$profile, $other] as $index => $mentor) {
+            $link = new MentorInvitation;
+            $link->forceFill([
+                'purpose' => 'activation', 'email' => $mentor->user->email, 'full_name' => $mentor->full_name,
+                'authorizing_admin_id' => $admin->id, 'target_user_id' => $mentor->user_id,
+                'mentor_profile_id' => $mentor->id, 'token_hash' => hash('sha256', (string) $mentor->id),
+                'generation' => 2, 'expires_at' => now()->addDays(14),
+                'activated_at' => $index ? now() : null,
+            ])->save();
+            foreach ([1 => 'submitted', 2 => 'failed'] as $generation => $status) {
+                MentorMailAttempt::create([
+                    'invitation_id' => $link->id, 'event_type' => 'activation',
+                    'event_key' => 'workspace-'.$link->id.'-'.$generation, 'generation' => $generation,
+                    'recipient' => $link->email, 'status' => $status,
+                    // An obsolete generation remains obsolete even when newer in history.
+                    'created_at' => now()->addSeconds(3 - $generation),
+                ]);
+            }
+        }
+        $this->get('/admin/mentor-reviews?'.http_build_query(['tab' => 'all', 'filters' => [
+            'lifecycle' => 'awaiting_activation', 'transport' => 'failed', 'approval' => 'approved',
+        ]]))->assertOk()->assertSee('Awaiting Mentor')->assertDontSee('Activated Mentor');
+        $this->get('/admin/mentor-reviews?tab=all&filters[transport]=submitted')->assertOk()
+            ->assertSee('No mentors match these filters.')->assertDontSee('Awaiting Mentor');
+        $this->get('/admin/mentor-reviews?tab=all&filters[lifecycle]=activated')->assertOk()
+            ->assertSee('Activated Mentor')->assertDontSee('Awaiting Mentor');
+    }
+
+    public function test_workspace_filters_paginate_after_filtering_and_exclude_private_fields_from_component_state(): void
+    {
+        $this->administrator();
+        for ($i = 1; $i <= 21; $i++) {
+            $this->profile(sprintf('Pending mentor %02d', $i), ['approval_status' => 'pending', 'submitted_at' => now()]);
+        }
+        $this->profile('Excluded draft', ['internal_notes' => 'PRIVATE WORKSPACE NOTE']);
+        $this->get('/admin/mentor-reviews?tab=all&filters[approval]=pending&page=2')->assertOk()
+            ->assertSee('Pending mentor 21')->assertDontSee('Pending mentor 01')->assertDontSee('Excluded draft')
+            ->assertDontSee('PRIVATE WORKSPACE NOTE');
     }
 }

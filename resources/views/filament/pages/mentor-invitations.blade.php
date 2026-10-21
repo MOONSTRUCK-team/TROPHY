@@ -1,5 +1,6 @@
 <x-filament-panels::page>
     <div class="mentor-admin-content">
+    @include('filament.pages.components.mentor-workspace-tabs', ['active' => 'invitations'])
     <p>Invite a mentor using a fixed email. Invitations are single use and expire 14 days after issue. An invitation does not create an account, verify email or record public-display consent.</p>
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
     <x-form-feedback :field-ids="['fullName' => 'invitation-full-name', 'email' => 'invitation-email', 'internalNote' => 'invitation-note']" />
