@@ -99,12 +99,12 @@ class MentorshipRequestMailDelivery
     public function enqueue(string $id, bool $recovery = true): void
     {
         $this->withLockedAttempt($id, function ($attempt, $request, $context) use ($recovery) {
-            if ($recovery) {
-                if ($attempt->status !== 'failed' || $attempt->failure_stage !== 'enqueue' || $attempt->enqueue_attempts >= 3
-                    || ! $attempt->next_enqueue_at || now()->lt($attempt->next_enqueue_at)) {
-                    return;
-                }
-            } elseif ($attempt->status !== 'queued' || $attempt->enqueue_attempts !== 0) {
+            // A committed reservation can outlive a process exit before its callback.
+            // Initial callback and recovery share this locked zero-attempt admission.
+            $unEnqueued = $attempt->status === 'queued' && $attempt->enqueue_attempts === 0;
+            $retryDue = $attempt->status === 'failed' && $attempt->failure_stage === 'enqueue'
+                && $attempt->enqueue_attempts < 3 && $attempt->next_enqueue_at && now()->gte($attempt->next_enqueue_at);
+            if (! $unEnqueued && (! $recovery || ! $retryDue)) {
                 return;
             }
             if (! $this->mail($attempt, $request, $context)) {

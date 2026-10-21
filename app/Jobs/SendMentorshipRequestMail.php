@@ -38,7 +38,11 @@ class SendMentorshipRequestMail implements ShouldBeEncrypted, ShouldQueue
 
                     return;
                 }
-                Mail::to($attempt->recipient)->send($mail);
+                $mailer = config('mail.default');
+                if (! in_array(config("mail.mailers.$mailer.transport"), ['smtp', 'ses', 'ses-v2', 'postmark', 'resend', 'mailgun'], true)) {
+                    throw new \RuntimeException('Request mail requires a delivery transport.');
+                }
+                Mail::mailer($mailer)->to($attempt->recipient)->send($mail);
                 $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
             });
         } catch (\Throwable) {

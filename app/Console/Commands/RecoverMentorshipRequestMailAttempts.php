@@ -11,7 +11,7 @@ class RecoverMentorshipRequestMailAttempts extends Command
 {
     protected $signature = 'mentorship-requests:recover-mail-attempts {--attempt=} {--limit=}';
 
-    protected $description = 'Recover due failed enqueues using original request mail events (maximum 100).';
+    protected $description = 'Recover un-enqueued reservations and due failed enqueues using original events (maximum 100).';
 
     public function handle(MentorshipRequestMailDelivery $delivery): int
     {
@@ -22,8 +22,11 @@ class RecoverMentorshipRequestMailAttempts extends Command
 
             return self::INVALID;
         }
-        $ids = $id ? [$id] : MentorshipRequestMailAttempt::where('status', 'failed')->where('failure_stage', 'enqueue')
-            ->where('enqueue_attempts', '<', 3)->where('next_enqueue_at', '<=', now())->orderBy('next_enqueue_at')->limit((int) $limit)->pluck('id');
+        $ids = $id ? [$id] : MentorshipRequestMailAttempt::where(function ($query) {
+            $query->where(fn ($unqueued) => $unqueued->where('status', 'queued')->where('enqueue_attempts', 0))
+                ->orWhere(fn ($failed) => $failed->where('status', 'failed')->where('failure_stage', 'enqueue')
+                    ->where('enqueue_attempts', '<', 3)->where('next_enqueue_at', '<=', now()));
+        })->orderBy('created_at')->orderBy('id')->limit((int) $limit)->pluck('id');
         foreach ($ids as $attemptId) {
             $delivery->enqueue($attemptId);
         }
