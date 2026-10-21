@@ -5,12 +5,12 @@ namespace Tests\Feature;
 use App\Jobs\SendMentorshipRequestMail;
 use App\Mail\MentorshipRequestMail;
 use App\Models\MentorshipRequestMailAttempt;
+use App\Models\User;
 use App\Services\MentorshipRequests\CreateMentorshipRequest;
 use App\Services\MentorshipRequests\DecideMentorshipRequest;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -63,7 +63,7 @@ class MentorshipMailTest extends TestCase
         foreach (['email' => 'changed@example.test', 'credential_version' => 2, 'status' => 'inactive'] as $field => $value) {
             $record = $this->createRequest();
             $attempt = MentorshipRequestMailAttempt::where('request_id', $record->id)->sole();
-            \App\Models\User::findOrFail($record->mentor_user_id)->forceFill([$field => $value])->save();
+            User::findOrFail($record->mentor_user_id)->forceFill([$field => $value])->save();
             (new SendMentorshipRequestMail($attempt->id))->handle();
             $this->assertSame('cancelled', $attempt->fresh()->status);
         }
@@ -102,7 +102,7 @@ class MentorshipMailTest extends TestCase
         Artisan::call('mentorship-requests:recover-mail-attempts', ['--attempt' => $attempt->id]);
         $this->assertSame('failed', $attempt->fresh()->status);
         $attempt->update(['enqueue_attempts' => 2]);
-        \App\Models\User::findOrFail($record->mentor_user_id)->update(['email' => 'changed@example.test']);
+        User::findOrFail($record->mentor_user_id)->update(['email' => 'changed@example.test']);
         Artisan::call('mentorship-requests:recover-mail-attempts', ['--attempt' => $attempt->id]);
         $this->assertSame('cancelled', $attempt->fresh()->status);
         $this->assertSame(1, MentorshipRequestMailAttempt::count());
@@ -131,7 +131,7 @@ class MentorshipMailTest extends TestCase
     {
         foreach (['accepted', 'declined'] as $outcome) {
             $record = $this->createRequest();
-            $mentor = \App\Models\User::findOrFail($record->mentor_user_id);
+            $mentor = User::findOrFail($record->mentor_user_id);
             $this->signIn($mentor);
             $service = app(DecideMentorshipRequest::class);
             $outcome === 'accepted' ? $service->accept($mentor, $record->id, 1) : $service->decline($mentor, $record->id, 1, 'PLATFORM ONLY NOTE');
@@ -155,11 +155,11 @@ class MentorshipMailTest extends TestCase
     {
         foreach (['accepted', 'declined'] as $outcome) {
             $record = $this->createRequest();
-            $mentor = \App\Models\User::findOrFail($record->mentor_user_id);
+            $mentor = User::findOrFail($record->mentor_user_id);
             $this->signIn($mentor);
             $service = app(DecideMentorshipRequest::class);
             $outcome === 'accepted' ? $service->accept($mentor, $record->id, 1) : $service->decline($mentor, $record->id, 1);
-            $mentor->update(['status' => 'inactive']);
+            $mentor->forceFill(['status' => 'inactive'])->save();
             $attempt = MentorshipRequestMailAttempt::where('request_id', $record->id)->where('event_type', $outcome)->where('user_id', $record->requester_id)->sole();
             (new SendMentorshipRequestMail($attempt->id))->handle();
             $this->assertSame($outcome === 'accepted' ? 'cancelled' : 'submitted', $attempt->fresh()->status);
