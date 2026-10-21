@@ -1,7 +1,7 @@
 ---
 phase: "04"
 plan: "01"
-status: awaiting_human
+status: resolved
 checkpoint_type: human-verify
 completed_tasks: ["04-01-01"]
 current_task: "04-01-01-human-check"
@@ -10,7 +10,7 @@ remaining_tasks: ["04-01-02"]
 # Mentor workspace clarity checkpoint
 
 Task 04-01-01 implementation is committed as `68af374`; its RED test commit is `2c807a8`.
-Human clarity verification is pending. Plan 04-01 and the phase remain incomplete.
+User replied `pass` after obtaining the local administrator account. Task 04-01-02 subsequently completed in 4edda7f. Plan 04-01 is complete; Phase 04 remains executing.
 
 ## What is ready
 
