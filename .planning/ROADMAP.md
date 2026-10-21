@@ -14,7 +14,7 @@ Build a curated public mentor/opportunity directory with secure individual accou
 - [x] **Phase 2: Accounts and requester profiles** — Students and startup representatives can securely access individual accounts and complete the profiles needed for mentorship. (completed 2026-10-09)
 - [x] **Phase 02.1: Email infrastructure and account email workflows** — Restore queued SMTP, verification and emailed recovery using Mailgun sandbox initially. (completed 2026-10-19)
 - [x] **Phase 3: Mentor onboarding and consent** — Trusted experts can join through all three paths, and administrators control publication while preserving mentor consent. (completed 2026-10-20)
-- [ ] **Phase 4: Mentor discovery and mentorship requests** — Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and private contact-card workflow.
+- [x] **Phase 4: Mentor discovery and mentorship requests** — Visitors discover suitable mentors, and eligible requesters complete a controlled accept/decline and private contact-card workflow. (completed 2026-10-21)
 - [ ] **Phase 5: Opportunities and administration** — Visitors discover published opportunities while administrators maintain content, users and filter categories.
 - [ ] **Phase 6: Operational reporting and launch** — Administrators can measure platform activity, and the consortium receives a usable, documented production platform.
 
@@ -167,7 +167,7 @@ Plans:
 
 Before implementing discovery/request screens, improve the existing administrator experience: clear navigation and page purposes; distinguish invitation, account creation, review and category management; explain lifecycle, review, visibility and mail statuses; make next actions and confirmations clear. Preserve authorization, consent and credential safeguards and the light-only theme. Confirm the revised workflows in human UAT. Source: Phase 03 UAT test 4; task: `.planning/todos/done/2026-10-20-clarify-admin-panel-navigation-and-workflows.md`.
 
-**Plans**: 9 plans; admin clarity delivered first in 04-01.
+**Plans**: 9/9 plans complete; admin clarity delivered first in 04-01.
 **Wave 1**
 - [x] 04-01-PLAN.md
 
@@ -247,7 +247,7 @@ Execution order: Phase 1 → 2 → 2.1 → 3 → 4 → 5 → 6.
 | 2. Accounts and requester profiles | 4/4 | Complete    | 2026-10-09 |
 | 2.1. Email infrastructure and account email workflows | 4/4 | Complete | 2026-10-19 |
 | 3. Mentor onboarding and consent | 12/12 | Complete    | 2026-10-20 |
-| 4. Mentor discovery and mentorship requests | 8/9 | In Progress | - |
+| 4. Mentor discovery and mentorship requests | 9/9 | Complete    | 2026-10-21 |
 | 5. Opportunities and administration | 0/TBD | Not started | - |
 | 6. Operational reporting and launch | 0/TBD | Not started | - |
 

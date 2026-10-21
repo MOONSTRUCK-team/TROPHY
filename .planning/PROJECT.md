@@ -2,7 +2,7 @@
 
 ## Scope restoration — 2026-10-12
 
-The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Account verification/recovery and authorized Mailgun sandbox receipt/redemption are verified in completed Phase 2.1. Mentor onboarding and decision email are validated in Phase 3; request email and timers remain Phase 4 work; production sender/DNS/EU evidence remains Phase 6. Follow the restored scope rather than older no-email criteria.
+The user has restored the initial PDF email and mentorship timer scope. The authoritative decisions are in `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-CONTEXT.md`; they supersede conflicting 2026-10-09 deferral statements below. Phase 2 remains complete against its historical scope. Phase 2.1 adds Mailgun sandbox setup, registration confirmation/resend and self-service emailed password recovery (60-minute links), retaining audited administrator recovery as a fallback. Users may edit profiles before verification; requests and mentor review submission require verification. Phase 3 restores mentor invitation/activation/approval and administrator emails. Phase 4 restores request/decision/contact emails, 7-day reminders and 14-day automatic request expiry. A verified sending domain and EU-processing evidence remain production requirements. Account verification/recovery and authorized Mailgun sandbox receipt/redemption are verified in completed Phase 2.1. Mentor onboarding and decision email are validated in Phase 3; request email and timers are validated in Phase 4; production sender/DNS/EU evidence remains Phase 6. Follow the restored scope rather than older no-email criteria.
 
 ## What This Is
 
@@ -23,6 +23,9 @@ Students and startups can find a trusted mentor and reach them through an accept
 
 ### Validated
 
+- ✓ Public mentor directory/detail, explicit keyword/multiselect Search, private request decisions/history/current contact cards, queued request mail and exact 7/14-day deadlines — Phase 4; 331 tests/6425 assertions, guarded browser and user usability pass.
+- ✓ Consolidated light-only Mentors workspace, independent status filters and full review/back context — Phase 4; human clarity passed.
+
 - ✓ Mentor profile completion, self-registration, invitation and administrator-created onboarding; recorded review decisions, independent public consent and hiding — Phase 3.
 - ✓ Mentor invitation/activation/review and administrator pending-review mail with durable private status — Phase 3; local SMTP evidence, not production inbox readiness.
 
@@ -38,10 +41,7 @@ Phase 1 goal verification passed on 2026-10-09: 20 tests/94 assertions, build/pl
 
 ### Active
 
-- [ ] Actual published mentor/opportunity directory workflows using the validated TROPHY homepage/shared shell.
-- [ ] Mentorship requests with mentor accept/decline, cancellation and accepted-only private contact cards. Restore 7-day unanswered-request reminders and 14-day automatic expiry in Phase 4.
-- [ ] Request/contact notifications and private platform status — Phase 4; account mail is validated in Phase 2.1 and mentor mail in Phase 3.
-- [ ] Clarify admin navigation, mentor workflows, status explanations and next actions as the first work of Phase 4; retain the light-only admin theme.
+- [ ] Published opportunity workflows using the validated TROPHY homepage/shared shell.
 - [ ] Opportunities, user moderation, filter taxonomies and required operational reports with date filters/CSV.
 - [ ] Responsive and accessible user journeys, performance/privacy verification and documented production handover.
 
@@ -57,7 +57,7 @@ Primary source: TROPHY_Networking_Platform_Product_Summary_v1.1.pdf, v1.1, 21 Se
 
 User-designated UI reference: https://trophy.fon.bg.ac.rs/. Page content and HTML/CSS establish magenta/slate brand declarations and public listing/detail patterns; rendered appearance still needs verification during UI design. Website project KPIs and WordPress plugins do not extend application scope. See intel/sources/ui-reference.md for exact evidence and unavailable routes.
 
-Accounts belong to individuals; startup details are attached to the representative's account. Vetting takes place outside the platform. No shared startup account or in-platform mentor evaluation is required. Phase 1 now includes the runnable Laravel application, homepage, model/wireframes and tested local queue/scheduler/SMTP capture. Accounts/requester profiles and account email are now validated in Phases 2/2.1. Mentor onboarding and request/contact workflows remain future phase work.
+Accounts belong to individuals; startup details are attached to the representative's account. Vetting takes place outside the platform. No shared startup account or in-platform mentor evaluation is required. Phase 1 now includes the runnable Laravel application, homepage, model/wireframes and tested local queue/scheduler/SMTP capture. Accounts/requester profiles and account email are now validated in Phases 2/2.1. Mentor onboarding is validated in Phase 3; discovery, requests, contact cards, request mail and deadlines are validated in Phase 4.
 
 ## Constraints
 
@@ -84,7 +84,11 @@ Accounts belong to individuals; startup details are attached to the representati
 | Separate reserved-recipient loopback probes from application notifications | Preserve useful queue/scheduler evidence without external sends | Verified in Phase 1 |
 | Keep mentor consent, review approval, administrator hiding and mail status independent | Preserve mentor control and honest operator status | Verified in Phase 3 |
 | PHP 8.5 and PostgreSQL 18; database-backed cache, sessions and queues without Redis | User runtime upgrade and deployment preference | Verified in Phase 3 final regression |
-| Improve admin-panel clarity first in Phase 4; use light theme only for now | Explicit user feedback during Phase 3 UAT | Scheduled; light-only theme implemented |
+| Improve admin-panel clarity first in Phase 4; use light theme only for now | Explicit user feedback during Phase 3 UAT | Verified in Phase 4; human clarity passed |
+
+| Native requester/incoming dialogs; separate full admin review; explicit Search and expertise ALL | User D-01–D-16 decisions; industry/support ANY chosen as implementation default | Verified in Phase 4 |
+| Shared PostgreSQL locks, pending-pair uniqueness and current accepted contacts | Enforce private relationship/activity and atomic decisions | Verified with process races in Phase 4 |
+| Delivery transport allowlist, reference-only jobs and zero-attempt recovery | Keep private bodies out of logs and make interrupted enqueue recoverable | Review findings fixed; final Phase 4 regression passed |
 
 No accepted ADRs were supplied; none of the proposed technical choices are ADR-locked. User-confirmed scope decisions take precedence over conflicting source priorities.
 
@@ -92,4 +96,4 @@ No accepted ADRs were supplied; none of the proposed technical choices are ADR-l
 
 Resolve during appropriate phase planning: exact framework versions/providers, refined fields/indexes, request-message retention, active-user/report date definitions, performance baseline, languages/localization and rendered reference design details. Do not infer an extra role, feature or numerical target from missing information.
 
-*Last updated: 2026-10-20 after Phase 3 completion; Phase 4 is next.*
+*Last updated: 2026-10-21 after Phase 4 completion; Phase 5 awaits planning.*

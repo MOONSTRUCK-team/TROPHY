@@ -67,27 +67,27 @@ User-confirmed restoration on 2026-10-12 supersedes the 2026-10-09 live-email/ti
 
 ### Mentor discovery
 
-- [ ] **DISC-01** (Must): Visitors and registered users can browse approved consenting mentors and open full profiles without logging in; cards show name, organization, expertise, support type and availability. Source: PDF §§3.1, 3.7.
-- [ ] **DISC-02** (Must): Users can filter mentors by expertise, industry/domain and support type and search by keyword. Source: PDF §§3.1, 3.7, 10.
-- [ ] **DISC-03** (Must): Public directory and profile responses never disclose mentor email or phone. Source: PDF §§3.1, 5.4.
-- [ ] **DISC-04** (Must): Visitors choosing Request mentorship are directed to login or student/startup registration. Source: PDF §§3.1, 4.4.
-- [ ] **DISC-05** (Should): Users can quickly clear and reapply mentor filters. Source: PDF §3.7.
+- [x] **DISC-01** (Must): Visitors and registered users can browse approved consenting mentors and open full profiles without logging in; cards show name, organization, expertise, support type and availability. Source: PDF §§3.1, 3.7.
+- [x] **DISC-02** (Must): Users can filter mentors by expertise, industry/domain and support type and search by keyword. Source: PDF §§3.1, 3.7, 10.
+- [x] **DISC-03** (Must): Public directory and profile responses never disclose mentor email or phone. Source: PDF §§3.1, 5.4.
+- [x] **DISC-04** (Must): Visitors choosing Request mentorship are directed to login or student/startup registration. Source: PDF §§3.1, 4.4.
+- [x] **DISC-05** (Should): Users can quickly clear and reapply mentor filters. Source: PDF §3.7.
 
 ### Mentorship requests
 
-- [ ] **REQ-01** (Must): An active student/startup representative with verified account email and complete profile sends support type and one short message to an eligible mentor. Source: PDF §§3.8, 4.4; restored 2026-10-12.
-- [ ] **REQ-02** (Must): Prevent a second pending request by the same requester to the same mentor; discovery matching uses categories and user-selected filters. Source: PDF §3.8.
-- [ ] **REQ-03** (Must): Mentors can view incoming requests with requester profiles and accept or decline each request. Source: PDF §§3.8, 4.4.
-- [ ] **REQ-04** (Should): A declining mentor can add a short note. Source: PDF §3.8.
-- [ ] **REQ-05** (Must): After acceptance, email each participant the counterpart's contact details and continue conversation outside the platform. Preserve accepted-only current private contact cards while both accounts are active; public/other-user/other-state contact disclosure remains forbidden. Check relationship and activity again before queued contact mail submission. Previously delivered contacts cannot be retracted. Source: PDF §§3.8, 4.4; restored 2026-10-12.
-- [ ] **REQ-06** (Must): Requesters can view request states and cancel pending requests; preserve request state records for reporting. Source: PDF §3.8.
+- [x] **REQ-01** (Must): An active student/startup representative with verified account email and complete profile sends support type and one short message to an eligible mentor. Source: PDF §§3.8, 4.4; restored 2026-10-12.
+- [x] **REQ-02** (Must): Prevent a second pending request by the same requester to the same mentor; discovery matching uses categories and user-selected filters. Source: PDF §3.8.
+- [x] **REQ-03** (Must): Mentors can view incoming requests with requester profiles and accept or decline each request. Source: PDF §§3.8, 4.4.
+- [x] **REQ-04** (Should): A declining mentor can add a short note. Source: PDF §3.8.
+- [x] **REQ-05** (Must): After acceptance, email each participant the counterpart's contact details and continue conversation outside the platform. Preserve accepted-only current private contact cards while both accounts are active; public/other-user/other-state contact disclosure remains forbidden. Check relationship and activity again before queued contact mail submission. Previously delivered contacts cannot be retracted. Source: PDF §§3.8, 4.4; restored 2026-10-12.
+- [x] **REQ-06** (Must): Requesters can view request states and cancel pending requests; preserve request state records for reporting. Source: PDF §3.8.
 - [ ] **REQ-07** (Must): Remind the mentor after 7 days of an unanswered request and automatically expire it after 14 days. Persist transitions atomically/idempotently; accepted, declined or cancelled requests receive no stale reminder/expiry. Invitation/activation validity is a separate 14-day security policy. Source: PDF §§3.8, 4.4; restored 2026-10-12.
-- [ ] **REQ-08** (Must): Only the requester, receiving mentor and administrators can access the stored request message. Source: PDF §5.4.
+- [x] **REQ-08** (Must): Only the requester, receiving mentor and administrators can access the stored request message. Source: PDF §5.4.
 
 ### Request notifications
 
-- [ ] **MAIL-03** (Must): Email mentors on new mentorship requests; preserve private incoming-request views. Source: PDF §3.9; restored 2026-10-12.
-- [ ] **MAIL-04** (Must): Email requesters acceptance, decline and expiry outcomes; declined requesters can return to discovery. Private request status remains available. Source: PDF §§3.8–3.9, 4.4; restored 2026-10-12.
+- [x] **MAIL-03** (Must): Email mentors on new mentorship requests; preserve private incoming-request views. Source: PDF §3.9; restored 2026-10-12.
+- [x] **MAIL-04** (Must): Email requesters acceptance, decline and expiry outcomes; declined requesters can return to discovery. Private request status remains available. Source: PDF §§3.8–3.9, 4.4; restored 2026-10-12.
 
 ### Opportunities
 
@@ -173,21 +173,21 @@ Each planned requirement has one owning phase. Cross-cutting privacy and credent
 | MENT-11 | Phase 3 | Should | Complete |
 | MAIL-01 | Phase 3 | Must | Complete |
 | MAIL-02 | Phase 3 | Must | Complete |
-| DISC-01 | Phase 4 | Must | Pending |
-| DISC-02 | Phase 4 | Must | Pending |
-| DISC-03 | Phase 4 | Must | Pending |
-| DISC-04 | Phase 4 | Must | Pending |
-| DISC-05 | Phase 4 | Should | Pending |
-| REQ-01 | Phase 4 | Must | Pending |
-| REQ-02 | Phase 4 | Must | Pending |
-| REQ-03 | Phase 4 | Must | Pending |
-| REQ-04 | Phase 4 | Should | Pending |
-| REQ-05 | Phase 4 | Must | Pending |
-| REQ-06 | Phase 4 | Must | Pending |
+| DISC-01 | Phase 4 | Must | Complete |
+| DISC-02 | Phase 4 | Must | Complete |
+| DISC-03 | Phase 4 | Must | Complete |
+| DISC-04 | Phase 4 | Must | Complete |
+| DISC-05 | Phase 4 | Should | Complete |
+| REQ-01 | Phase 4 | Must | Complete |
+| REQ-02 | Phase 4 | Must | Complete |
+| REQ-03 | Phase 4 | Must | Complete |
+| REQ-04 | Phase 4 | Should | Complete |
+| REQ-05 | Phase 4 | Must | Complete |
+| REQ-06 | Phase 4 | Must | Complete |
 | REQ-07 | Phase 4 | Must | Pending (restored 2026-10-12) |
-| REQ-08 | Phase 4 | Must | Pending |
-| MAIL-03 | Phase 4 | Must | Pending |
-| MAIL-04 | Phase 4 | Must | Pending |
+| REQ-08 | Phase 4 | Must | Complete |
+| MAIL-03 | Phase 4 | Must | Complete |
+| MAIL-04 | Phase 4 | Must | Complete |
 | OPP-01 | Phase 5 | Must | Pending |
 | OPP-02 | Phase 5 | Must | Pending |
 | OPP-03 | Phase 5 | Must | Pending |

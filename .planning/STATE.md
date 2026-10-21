@@ -1,42 +1,43 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 04
-current_phase_name: Mentor discovery and mentorship requests
-status: executing
-stopped_at: All 9 plans complete; final 331-test regression passed; goal verification in progress
-last_updated: "2026-10-21T10:19:29.069304+00:00"
+current_phase: 5
+current_phase_name: Opportunities and administration
+status: planning
+stopped_at: Phase 04 complete, ready to plan Phase 5
+last_updated: "2026-10-21T10:51:42.246Z"
 last_activity: 2026-10-21
-last_activity_desc: All 9 Phase04 plans complete; human usability passed; final review fixes under verification
-state_head: 7c6b770
+last_activity_desc: Phase 04 complete, transitioned to Phase 5
+state_head: 85f98d4313877f7ac7610b47c7187ce861d10a3e
 progress:
   total_phases: 7
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 32
-  completed_plans: 31
+  completed_plans: 32
+  percent: 71
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-20)
+See: .planning/PROJECT.md (updated 2026-10-21)
 
 **Core value:** Students and startups can find a trusted mentor and reach them through an accepted mentorship request.
-**Current focus:** Phase 4 — Mentor discovery and mentorship requests; admin-panel clarity first
+**Current focus:** Phase 5 — Opportunities and administration; not started
 
 ## Current Position
 
-Phase: 04 (Mentor discovery and mentorship requests) — EXECUTING
-Plan: 04-09 complete — final phase verification in progress
-Status: Executing Phase 04 — 9/9 plans complete; human pass recorded; final code-review fixes under verification
-Last activity: 2026-10-21 — Human pass recorded; two mail review findings fixed; final 331 tests/6425 assertions and format/build gates passed
+Phase: 5 — Opportunities and administration
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-10-21 — Phase 04 complete, transitioned to Phase 5
 
-Progress: [██████░░░░] 57% (4 of 7 phases complete)
+Progress: [███████░░░] 71% (5 of 7 phases complete)
 
 ## Performance Metrics
 
-- Total plans completed: 23 (Phases 1, 2, 2.1 and 3 complete)
+- Total plans completed: 32 (Phases 1, 2, 2.1, 3 and 4 complete)
 - Average duration: Not available
 - Total execution time: 0 hours
 - Last 5 plans: None
@@ -61,7 +62,7 @@ Full decisions in PROJECT.md.
 - Primary PDF v1.1 defines product scope; public TROPHY website defines UI reference.
 - Reports remain Must. The 2026-10-12 restoration supersedes the earlier email/timer deferral; mentor/request email and 7/14-day request timers remain required in their owning phases.
 - Keyword search is Must; other source Should items remain conditional.
-- The roadmap tracks 67 active requirements (61 Must, 6 Should), including EMAIL-01–05 and restored REQ-07. Foundation, accounts/requester profiles, account email and mentor onboarding are complete; mentorship requests remain Phase 4 work.
+- The roadmap tracks 67 active requirements (61 Must, 6 Should), including EMAIL-01–05 and restored REQ-07. Foundation, accounts/requester profiles, account email and mentor onboarding are complete; mentorship requests, mail and deadlines are complete in Phase 4.
 - Confirmed Laravel stack is not ADR-locked; later workflow choices follow current scope contracts.
 - [Phase 01]: Laravel 13, Filament 5, Livewire 4, Tailwind 4 and PostgreSQL confirmed; PHP 8.4 and Node 22 used for verified setup.
 - [Phase 2.1]: 2026-10-12 restores original email scope and 7-day reminder/14-day request expiry; Phase 2.1 context supersedes older deferrals. Mailgun sandbox first; fresh launch; profile editing before verification; emailed recovery 60 minutes with admin fallback.
@@ -70,9 +71,9 @@ Full decisions in PROJECT.md.
 
 ### Pending Todos
 
-Phase 4 starts with improving admin navigation, workflow labels, status explanations and next actions, per the user's UAT request. Task: `.planning/todos/done/2026-10-20-clarify-admin-panel-navigation-and-workflows.md`. Light-only admin theme is already implemented.
+Phase 4 admin navigation/clarity task is complete and verified through user feedback. Task: `.planning/todos/done/2026-10-20-clarify-admin-panel-navigation-and-workflows.md`. Light-only admin theme is already implemented.
 
-Phase 3 is complete: 12/12 plans, fresh goal verification 63/63, 13 requirements and 16 decisions accounted for, 257 tests/5203 assertions, 41 browser criteria at three widths, and 14 human plus 6 automated UAT passes. No open Phase 3 implementation or security blockers. Phase 04 plans 01–09 are complete. All nine plans complete; final goal verification follows the post-review mail-fix regression. Browser and human feedback passed. No Phase 05 advancement is authorized.
+Phase 3 is complete: 12/12 plans, fresh goal verification 63/63, 13 requirements and 16 decisions accounted for, 257 tests/5203 assertions, 41 browser criteria at three widths, and 14 human plus 6 automated UAT passes. No open Phase 3 implementation or security blockers. Phase 04 plans 01–09 are complete. Goal verification passed 28/28 with 15/15 requirements and 16/16 decisions; final regression passed 331 tests/6425 assertions. Browser and human feedback passed. Advisory UI refinements are recorded in 04-UI-REVIEW.md. Phase 05 planning/execution has not started.
 
 ### Blockers/Concerns
 
@@ -102,7 +103,7 @@ PDF Could extras: bookmarks, chart dashboard and simple overlap-based mentor sug
 
 ## Session Continuity
 
-Last session: 2026-10-21T10:06:46.295Z
-Stopped at: All 9 plans complete; final 331-test regression passed; goal verification in progress
-Resume file: .planning/phases/04-mentor-discovery-and-mentorship-requests/04-09-SUMMARY.md
-Next action: finish post-review regression and goal verification; no Phase05 execution authorized
+Last session: 2026-10-21T10:51:42Z
+Stopped at: Phase 04 complete, ready to plan Phase 5
+Resume file: None
+Next action: await user direction for Phase05; Phase04 is complete
