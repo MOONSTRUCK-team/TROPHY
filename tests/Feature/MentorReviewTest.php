@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Actions\Accounts\RegisterAccount;
 use App\Enums\MentorApprovalStatus;
+use App\Filament\Pages\MentorReview;
 use App\Filament\Pages\MentorReviews;
 use App\Models\AdminActionLog;
 use App\Models\MentorMailAttempt;
@@ -79,7 +80,7 @@ class MentorReviewTest extends TestCase
         // Selected RED uses only existing fixture, page and action APIs before this assertion.
         $profile = $this->pendingProfile();
         $this->administrator();
-        Livewire::test(MentorReviews::class)->call('reviewProfile', $profile->id)
+        Livewire::test(MentorReview::class, ['profile' => (string) $profile->id])
             ->assertSee('Request changes');
     }
 
@@ -246,17 +247,17 @@ class MentorReviewTest extends TestCase
         $admin = $this->administrator();
         app(ReviewMentorProfile::class)->reject($admin, $profile, $profile->content_version, 1);
         // The record must remain reachable through a real list action after leaving Pending.
-        Livewire::test(MentorReviews::class)->assertSee($profile->full_name)
-            ->assertSee('reviewProfile('.$profile->id.')', false)
-            ->call('reviewProfile', $profile->id)->assertSee('Reopen review')->assertSee('Hide profile');
+        Livewire::withQueryParams(['tab' => 'all'])->test(MentorReviews::class)->assertSee($profile->full_name)
+            ->assertSee('/admin/mentor-review/'.$profile->id, false);
+        Livewire::test(MentorReview::class, ['profile' => (string) $profile->id])->assertSee('Reopen review')->assertSee('Hide profile');
         app(ReviewMentorProfile::class)->reopen($admin, $profile->fresh(), $profile->fresh()->content_version, 1);
         $profile = app(SaveMentorProfile::class)->execute($profile->user, [], 1);
         app(ReviewMentorProfile::class)->approve($admin, $profile, $profile->content_version, 1);
         $profile->refresh();
         app(ManageMentorVisibility::class)->hide($admin, $profile, $profile->content_version, 1, 'Review restriction');
-        Livewire::test(MentorReviews::class)->assertSee($profile->full_name)
-            ->assertSee('reviewProfile('.$profile->id.')', false)
-            ->call('reviewProfile', $profile->id)->assertSee('Show profile');
+        Livewire::withQueryParams(['tab' => 'all'])->test(MentorReviews::class)->assertSee($profile->full_name)
+            ->assertSee('/admin/mentor-review/'.$profile->id, false);
+        Livewire::test(MentorReview::class, ['profile' => (string) $profile->id])->assertSee('Show profile');
     }
 
     public function test_changes_reject_reopen_and_hide_reauthorize_current_admin_and_credentials(): void
@@ -283,7 +284,7 @@ class MentorReviewTest extends TestCase
     {
         $profile = $this->pendingProfile();
         $this->administrator();
-        $page = Livewire::test(MentorReviews::class)->call('reviewProfile', $profile->id)
+        $page = Livewire::test(MentorReview::class, ['profile' => (string) $profile->id])
             ->call('requestChanges')->assertHasErrors('mentorMessage');
         app(SaveMentorProfile::class)->execute($profile->user, ['biography' => 'A revised pending biography'], 1);
         $page->set('mentorMessage', 'Clarify your experience')->set('internalNote', 'INTERNAL PAGE NOTE')
@@ -300,7 +301,7 @@ class MentorReviewTest extends TestCase
     {
         $profile = $this->pendingProfile();
         $this->administrator();
-        $page = Livewire::test(MentorReviews::class)->call('reviewProfile', $profile->id)
+        $page = Livewire::test(MentorReview::class, ['profile' => (string) $profile->id])
             ->call('confirmRejection')->assertSee('Confirm rejection')
             ->assertSee('The mentor cannot resubmit until an administrator reopens review.');
         $this->assertSame(MentorApprovalStatus::Pending, $profile->fresh()->approval_status);
@@ -369,7 +370,7 @@ class MentorReviewTest extends TestCase
     {
         $profile = $this->pendingProfile();
         $this->administrator();
-        $page = Livewire::test(MentorReviews::class)->call('reviewProfile', $profile->id)
+        $page = Livewire::test(MentorReview::class, ['profile' => (string) $profile->id])
             ->assertSet('reviewedVersion', $profile->content_version);
         foreach (['Željka Review Mentor', 'Review research lab', 'Principal investigator',
             'The reviewed biography.', 'private-contact@example.test', '+381 11 123456',
@@ -513,7 +514,7 @@ class MentorReviewTest extends TestCase
     {
         $profile = $this->pendingProfile();
         $this->administrator();
-        $page = Livewire::test(MentorReviews::class)->call('reviewProfile', $profile->id);
+        $page = Livewire::test(MentorReview::class, ['profile' => (string) $profile->id]);
         app(SaveMentorProfile::class)->execute($profile->user, ['organization' => 'New organization'], 1);
         $page->call('approve')->assertHasErrors('profile')
             ->assertSee('This profile changed after you opened it. Reload the profile and review the latest information before deciding.')
