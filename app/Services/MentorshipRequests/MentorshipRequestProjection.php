@@ -48,6 +48,7 @@ class MentorshipRequestProjection
                 'requester' => ['role' => $requester->role->value, 'fields' => $fields],
                 'can_cancel' => $owns && $record->status->value === 'pending',
                 'can_decide' => $receives && $record->status->value === 'pending',
+                'contact_card' => app(AcceptedContactCard::class)->fromLockedContext($viewer, $requester, $mentor, $requesterProfile, $mentorProfile, $record),
                 'back_url' => $viewer->isAdministrator() ? MentorReviews::getUrl() : route($receives ? 'mentorship-requests.incoming' : 'mentorship-requests.index'),
             ];
         });

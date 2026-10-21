@@ -26,6 +26,7 @@
                     <p>{{ $selected['requester']['role'] === 'startup' ? 'Startup representative' : 'Student' }}</p>
                     <dl>@foreach($selected['requester']['fields'] as $field)<dt>{{ $field['label'] }}</dt><dd>{{ $field['value'] ?? 'Not provided' }}</dd>@endforeach</dl>
                     @if($selected['decline_note'])<h3>Decline explanation</h3><p>{{ $selected['decline_note'] }}</p>@endif
+                    <x-accepted-contact-card :card="$selected['contact_card']" />
                     @if($selected['can_decide'])
                         <p>Unanswered requests expire at {{ $selected['expires_at'] }}.</p>
                         <form method="post" action="{{ route('mentorship-requests.accept', ['id' => $selected['id']]) }}" class="account-form">
