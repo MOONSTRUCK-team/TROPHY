@@ -48,6 +48,7 @@ class CreateMentorshipRequest
                     'mentor_user_id' => $mentor->id, 'status' => 'pending', 'created_at' => $now, 'updated_at' => $now,
                     'reminder_due_at' => $now->addDays(7), 'expires_at' => $now->addDays(14)])->save();
                 $request->admittedMentor = $public;
+                app(MentorshipRequestMailDelivery::class)->reserve($request, 'new_request');
 
                 return $request;
             });
@@ -55,7 +56,7 @@ class CreateMentorshipRequest
             if ($exception->getCode() === '23505' && str_contains($exception->getMessage(), 'mentorship_requests_one_pending_pair')) {
                 throw ValidationException::withMessages(['request' => 'You already have a pending request to this mentor.']);
             }
-            throw $exception;
+            throw new \RuntimeException('Mentorship request could not be saved.');
         }
     }
 }

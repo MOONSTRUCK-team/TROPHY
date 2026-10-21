@@ -72,20 +72,18 @@ class MentorshipMailTest extends TestCase
 
     public function test_dispatch_failure_keeps_request_and_bounded_enqueue_recovery_reuses_identity(): void
     {
-        Bus::shouldReceive('dispatch')->once()->andThrow(new \RuntimeException('secret transport details'));
-        $record = $this->createRequest();
+        DB::statement("ALTER TABLE jobs ADD CONSTRAINT owned_request_enqueue_fault CHECK (queue <> 'account-mail')");
+        try {
+            $record = $this->createRequest();
+        } finally {
+            DB::statement('ALTER TABLE jobs DROP CONSTRAINT owned_request_enqueue_fault');
+        }
         $attempt = MentorshipRequestMailAttempt::sole();
         $this->assertSame('failed', $attempt->status);
         $this->assertSame('enqueue', $attempt->failure_stage);
         $this->assertSame(1, $attempt->enqueue_attempts);
         $this->assertSame('pending', $record->fresh()->status->value);
-        Bus::swap(new \Illuminate\Bus\Dispatcher($this->app));
-        app('bus')->map([]);
         $this->travel(11)->seconds();
-        // Restore the real dispatcher including the queue resolver after the transient dispatch failure.
-        $this->app->forgetInstance(\Illuminate\Contracts\Bus\Dispatcher::class);
-        $this->app->forgetInstance(\Illuminate\Contracts\Bus\QueueingDispatcher::class);
-        Bus::clearResolvedInstance('bus');
         $this->assertSame(0, Artisan::call('mentorship-requests:recover-mail-attempts', ['--attempt' => $attempt->id]));
         $this->assertSame(1, MentorshipRequestMailAttempt::where('request_id', $record->id)->count());
         $this->assertSame(2, $attempt->fresh()->enqueue_attempts);
@@ -94,5 +92,38 @@ class MentorshipMailTest extends TestCase
         $this->assertSame('submitted', $attempt->fresh()->status);
         Artisan::call('mentorship-requests:recover-mail-attempts', ['--attempt' => $attempt->id]);
         Mail::assertSent(MentorshipRequestMail::class, 1);
+    }
+
+    public function test_enqueue_recovery_is_bounded_and_cancels_stale_recipient_without_replacement(): void
+    {
+        $record = $this->createRequest();
+        $attempt = MentorshipRequestMailAttempt::sole();
+        $attempt->update(['status' => 'failed', 'failure_stage' => 'enqueue', 'failed_at' => now(), 'next_enqueue_at' => now(), 'enqueue_attempts' => 3]);
+        Artisan::call('mentorship-requests:recover-mail-attempts', ['--attempt' => $attempt->id]);
+        $this->assertSame('failed', $attempt->fresh()->status);
+        $attempt->update(['enqueue_attempts' => 2]);
+        \App\Models\User::findOrFail($record->mentor_user_id)->update(['email' => 'changed@example.test']);
+        Artisan::call('mentorship-requests:recover-mail-attempts', ['--attempt' => $attempt->id]);
+        $this->assertSame('cancelled', $attempt->fresh()->status);
+        $this->assertSame(1, MentorshipRequestMailAttempt::count());
+        $this->assertSame(2, Artisan::call('mentorship-requests:recover-mail-attempts', ['--limit' => 101]));
+    }
+
+    public function test_submission_failure_is_sanitized_and_retry_does_not_claim_submitted(): void
+    {
+        $this->createRequest();
+        $attempt = MentorshipRequestMailAttempt::sole();
+        Mail::shouldReceive('to')->once()->andThrow(new \RuntimeException('PRIVATE PROVIDER SECRET'));
+        try {
+            (new SendMentorshipRequestMail($attempt->id))->handle();
+            $this->fail('Transport failure must be reported safely.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Mentorship request email submission failed.', $exception->getMessage());
+            $this->assertNull($exception->getPrevious());
+        }
+        $this->assertSame('queued', $attempt->fresh()->status);
+        (new SendMentorshipRequestMail($attempt->id))->failed(null);
+        $this->assertSame('submission', $attempt->fresh()->failure_stage);
+        $this->assertNull($attempt->fresh()->submitted_at);
     }
 }
