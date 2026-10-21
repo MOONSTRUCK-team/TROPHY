@@ -134,4 +134,43 @@ class MentorshipTimingTest extends TestCase
         $this->assertSame('cancelled', $attempt->fresh()->status);
         $this->assertSame(1, MentorshipRequestMailAttempt::where('event_type', 'reminder')->count());
     }
+
+    public function test_expiry_mail_enqueue_recovery_reuses_identity_and_recipient_change_cancels(): void
+    {
+        $request = $this->request();
+        $this->travelTo($request->expires_at);
+        DB::statement("ALTER TABLE jobs ADD CONSTRAINT owned_expiry_enqueue_fault CHECK (queue <> 'account-mail') NOT VALID");
+        try {
+            app(ProcessDueMentorshipRequests::class)->execute();
+        } finally {
+            DB::statement('ALTER TABLE jobs DROP CONSTRAINT owned_expiry_enqueue_fault');
+        }
+        $attempt = MentorshipRequestMailAttempt::where('event_type', 'expired')->sole();
+        $this->assertSame('failed', $attempt->status);
+        $this->travel(11)->seconds();
+        Artisan::call('mentorship-requests:recover-mail-attempts', ['--attempt' => $attempt->id]);
+        $this->assertSame('queued', $attempt->fresh()->status);
+        $this->assertSame(2, $attempt->fresh()->enqueue_attempts);
+        User::findOrFail($request->requester_id)->forceFill(['email' => 'changed-timing@example.test'])->save();
+        (new SendMentorshipRequestMail($attempt->id))->handle();
+        $this->assertSame('cancelled', $attempt->fresh()->status);
+        $this->assertSame(1, MentorshipRequestMailAttempt::where('event_type', 'expired')->count());
+    }
+
+    public function test_terminal_acceptance_cancels_queued_reminder_and_sweep_never_expires_accepted(): void
+    {
+        $request = $this->request();
+        $this->travelTo($request->reminder_due_at);
+        app(ProcessDueMentorshipRequests::class)->execute();
+        $attempt = MentorshipRequestMailAttempt::where('event_type', 'reminder')->sole();
+        $mentor = User::findOrFail($request->mentor_user_id);
+        $this->signIn($mentor);
+        app(DecideMentorshipRequest::class)->accept($mentor, $request->id, 1);
+        (new SendMentorshipRequestMail($attempt->id))->handle();
+        $this->assertSame('cancelled', $attempt->fresh()->status);
+        $this->travelTo($request->expires_at->addDay());
+        app(ProcessDueMentorshipRequests::class)->execute();
+        $this->assertSame('accepted', $request->fresh()->status->value);
+        $this->assertSame(0, MentorshipRequestMailAttempt::where('event_type', 'expired')->count());
+    }
 }
