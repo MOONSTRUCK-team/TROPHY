@@ -7,7 +7,7 @@
   "expected": "One atomic new request notification attempt",
   "actual": "Zero attempts after successful request persistence",
   "reportPath": ".planning/phases/04-mentor-discovery-and-mentorship-requests/04-06-red.xml",
-  "runStartedAt": "2026-10-21T00:00:00Z",
   "reportModifiedAt": "2026-10-21T09:44:16.539624+00:00",
-  "semanticAssessment": "Target executed and failed planned atomic notification reservation assertion; fixture succeeded."
+  "semanticAssessment": "Target executed and failed planned atomic notification reservation assertion; fixture succeeded.",
+  "freshnessCheck": "Report path was newly created by the recorded run; exact run-start timestamp was not captured. The earlier midnight value was an incorrect placeholder and has been removed."
 }

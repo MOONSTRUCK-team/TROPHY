@@ -4,16 +4,22 @@ namespace Tests\Feature;
 
 use App\Jobs\SendMentorshipRequestMail;
 use App\Mail\MentorshipRequestMail;
+use App\Models\MentorshipRequest;
 use App\Models\MentorshipRequestMailAttempt;
 use App\Models\User;
+use App\Services\MentorshipRequests\CancelMentorshipRequest;
 use App\Services\MentorshipRequests\CreateMentorshipRequest;
 use App\Services\MentorshipRequests\DecideMentorshipRequest;
+use App\Services\MentorshipRequests\ProcessDueMentorshipRequests;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\Process\Process;
 use Tests\Support\MentorshipFixtures;
 use Tests\TestCase;
 
@@ -33,6 +39,8 @@ class MentorshipMailTest extends TestCase
     {
         $mentor = $this->requestMentor();
         $user = $this->requester();
+        $mentor->user->forceFill(['email' => 'mail-mentor-'.$mentor->user_id.'@example.test'])->save();
+        $user->forceFill(['email' => 'mail-requester-'.$user->id.'@example.test'])->save();
         $this->signIn($user);
 
         return app(CreateMentorshipRequest::class)->execute($user, $mentor->id, $this->requestData($mentor, $message), 1);
@@ -164,5 +172,168 @@ class MentorshipMailTest extends TestCase
             (new SendMentorshipRequestMail($attempt->id))->handle();
             $this->assertSame($outcome === 'accepted' ? 'cancelled' : 'submitted', $attempt->fresh()->status);
         }
+    }
+
+    public function test_real_database_worker_submits_all_event_families_to_owned_local_smtp(): void
+    {
+        $this->assertSame(0, DB::transactionLevel());
+        $this->freezeTime();
+        $sink = new Process(['node', base_path('scripts/smtp-capture.cjs')], base_path());
+        $sink->setTimeout(10);
+        $sink->start();
+        $smtpOwned = [];
+        $captureFiles = function () use ($sink) {
+            preg_match_all('/^Captured ([0-9]+-[a-f0-9-]+\.eml)$/m', $sink->getOutput(), $matches);
+
+            return array_map(fn ($name) => storage_path('app/private/mail-capture/'.$name), array_unique($matches[1]));
+        };
+        try {
+            $this->assertTrue($sink->waitUntil(fn () => str_contains($sink->getOutput(), 'Local SMTP capture at 127.0.0.1:2525')) && $sink->isRunning());
+            $sink->setTimeout(60);
+            config(['mail.default' => 'capture', 'mail.from.address' => 'request-test-'.bin2hex(random_bytes(6)).'@example.test']);
+            Mail::swap(new MailManager($this->app));
+            $worker = function () {
+                foreach (DB::table('jobs')->where('queue', 'account-mail')->get() as $job) {
+                    $payload = json_decode($job->payload, true, flags: JSON_THROW_ON_ERROR);
+                    $this->assertSame(SendMentorshipRequestMail::class, $payload['data']['commandName']);
+                    $this->assertTrue(! str_contains($payload['data']['command'], 'O:'));
+                }
+                foreach (MentorshipRequestMailAttempt::where('status', 'queued')->pluck('recipient') as $recipient) {
+                    $this->assertTrue(str_ends_with($recipient, '.test'));
+                }
+                $this->assertSame(0, Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'account-mail', '--stop-when-empty' => true, '--sleep' => 0, '--timeout' => 10]));
+            };
+            DB::statement("ALTER TABLE jobs ADD CONSTRAINT owned_smtp_enqueue_fault CHECK (queue <> 'account-mail') NOT VALID");
+            try {
+                $first = $this->createRequest('SMTP FULL ORIGINAL <script>学生</script>');
+                $smtpOwned[] = $first->id;
+            } finally {
+                DB::statement('ALTER TABLE jobs DROP CONSTRAINT owned_smtp_enqueue_fault');
+            }
+            $originalAttempt = MentorshipRequestMailAttempt::where('request_id', $first->id)->sole();
+            $this->assertSame('failed', $originalAttempt->status);
+            $this->travel(11)->seconds();
+            Artisan::call('mentorship-requests:recover-mail-attempts', ['--attempt' => $originalAttempt->id]);
+            $this->assertSame('queued', $originalAttempt->fresh()->status);
+            $this->assertSame(2, $originalAttempt->fresh()->enqueue_attempts);
+            $worker();
+            $owner = User::findOrFail($first->requester_id);
+            $this->signIn($owner);
+            app(CancelMentorshipRequest::class)->execute($owner, $first->id, 1);
+            foreach (['accepted', 'declined'] as $event) {
+                $record = $this->createRequest('SMTP FULL ORIGINAL <script>学生</script>');
+                $smtpOwned[] = $record->id;
+                $mentor = User::findOrFail($record->mentor_user_id);
+                $this->signIn($mentor);
+                $event === 'accepted' ? app(DecideMentorshipRequest::class)->accept($mentor, $record->id, 1)
+                    : app(DecideMentorshipRequest::class)->decline($mentor, $record->id, 1, 'SMTP PLATFORM ONLY NOTE');
+                $mentor->mentorProfile()->update(['contact_email' => 'current-smtp-profile@example.test']);
+                $worker();
+            }
+            $timed = $this->createRequest('SMTP FULL ORIGINAL <script>学生</script>');
+            $smtpOwned[] = $timed->id;
+            $this->travelTo($timed->reminder_due_at);
+            app(ProcessDueMentorshipRequests::class)->execute();
+            $worker();
+            $this->travelTo($timed->expires_at);
+            app(ProcessDueMentorshipRequests::class)->execute();
+            $worker();
+            foreach (['email', 'inactive'] as $change) {
+                $staleRecord = $this->createRequest();
+                $smtpOwned[] = $staleRecord->id;
+                $mentor = User::findOrFail($staleRecord->mentor_user_id);
+                $mentor->forceFill($change === 'email' ? ['email' => 'changed-smtp-'.$mentor->id.'@example.test'] : ['status' => 'inactive'])->save();
+                $worker();
+                $this->assertSame('cancelled', MentorshipRequestMailAttempt::where('request_id', $staleRecord->id)->sole()->status);
+            }
+            // Requeued submitted attempt is consumed without another SMTP submission.
+            $submitted = MentorshipRequestMailAttempt::where('event_type', 'accepted')->firstOrFail();
+            dispatch((new SendMentorshipRequestMail($submitted->id))->onConnection('database')->onQueue('account-mail'));
+            $worker();
+            $files = $captureFiles();
+            $this->assertCount(7, $files);
+            $messages = array_map(fn ($file) => quoted_printable_decode(file_get_contents($file)), $files);
+            foreach (MentorshipRequestMailAttempt::where('status', 'submitted')->get() as $attempt) {
+                $subject = match ($attempt->event_type) {
+                    'new_request' => 'New TROPHY mentorship request', 'accepted' => 'Your TROPHY mentorship request was accepted',
+                    'declined' => 'Your TROPHY mentorship request was declined', 'reminder' => 'Reminder: unanswered TROPHY mentorship request',
+                    'expired' => 'Your TROPHY mentorship request expired',
+                };
+                $matching = array_filter($messages, fn ($mime) => str_contains($mime, 'To: '.$attempt->recipient)
+                    && str_contains($mime, 'Subject: '.$subject)
+                    && str_contains($mime, route('mentorship-requests.show', $attempt->request_id)));
+                $this->assertCount(1, $matching, 'One exact authenticated link and recipient per submitted event.');
+            }
+            foreach (['New TROPHY mentorship request' => 2, 'Your TROPHY mentorship request was accepted' => 2,
+                'Your TROPHY mentorship request was declined' => 1, 'Reminder: unanswered TROPHY mentorship request' => 1,
+                'Your TROPHY mentorship request expired' => 1] as $subject => $count) {
+                $typed = array_values(array_filter($messages, fn ($mime) => str_contains($mime, 'Subject: '.$subject)));
+                $this->assertCount($count, $typed, 'Exact family submission count.');
+                foreach ($typed as $mime) {
+                    $this->assertTrue(str_contains($mime, 'View request'));
+                    $this->assertTrue(! str_contains($mime, 'SMTP PLATFORM ONLY NOTE'));
+                    $this->assertTrue(! str_contains($mime, '<script>'));
+                    $this->assertTrue(! str_contains($mime, 'delivered to your inbox'));
+                    $this->assertTrue(str_contains($mime, 'SMTP FULL ORIGINAL') === ($subject === 'New TROPHY mentorship request'));
+                }
+            }
+            $accepted = array_filter($messages, fn ($mime) => str_contains($mime, 'Subject: Your TROPHY mentorship request was accepted'));
+            $this->assertCount(1, array_filter($accepted, fn ($mime) => str_contains($mime, 'current-smtp-profile@example.test')));
+            $this->assertCount(1, array_filter($accepted, fn ($mime) => str_contains($mime, 'requester-private@example.test')));
+            $this->assertSame(7, MentorshipRequestMailAttempt::where('status', 'submitted')->count());
+            $this->assertSame(0, DB::table('jobs')->count());
+            $this->assertSame(0, DB::table('failed_jobs')->count());
+        } finally {
+            if ($sink->isRunning()) {
+                $sink->stop(1);
+            }
+            foreach ($captureFiles() as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+            $attemptIds = MentorshipRequestMailAttempt::whereIn('request_id', $smtpOwned)->pluck('id')->all();
+            foreach (DB::table('jobs')->where('queue', 'account-mail')->get() as $row) {
+                $payload = json_decode($row->payload, true, flags: JSON_THROW_ON_ERROR);
+                if (($payload['data']['commandName'] ?? null) === SendMentorshipRequestMail::class) {
+                    $job = unserialize(Crypt::decrypt($payload['data']['command']), ['allowed_classes' => [SendMentorshipRequestMail::class]]);
+                    if (in_array($job->attemptId, $attemptIds, true)) {
+                        DB::table('jobs')->where('id', $row->id)->delete();
+                    }
+                }
+            }
+            MentorshipRequestMailAttempt::whereIn('id', $attemptIds)->delete();
+            MentorshipRequest::whereIn('id', $smtpOwned)->delete();
+        }
+    }
+
+    public function test_private_message_and_decline_note_database_failures_are_sanitized_without_bindings(): void
+    {
+        DB::statement("ALTER TABLE mentorship_requests ADD CONSTRAINT owned_private_message_fault CHECK (message <> 'PRIVATE SQL SENTINEL') NOT VALID");
+        try {
+            $this->createRequest('PRIVATE SQL SENTINEL');
+            $this->fail('Expected a sanitized insert failure.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Mentorship request could not be saved.', $exception->getMessage());
+            $this->assertNull($exception->getPrevious());
+            $this->assertTrue(! str_contains((string) $exception, 'PRIVATE SQL SENTINEL'));
+        } finally {
+            DB::statement('ALTER TABLE mentorship_requests DROP CONSTRAINT owned_private_message_fault');
+        }
+        $record = $this->createRequest();
+        $mentor = User::findOrFail($record->mentor_user_id);
+        $this->signIn($mentor);
+        DB::statement("ALTER TABLE mentorship_requests ADD CONSTRAINT owned_private_note_fault CHECK (decline_note IS DISTINCT FROM 'PRIVATE NOTE SENTINEL') NOT VALID");
+        try {
+            app(DecideMentorshipRequest::class)->decline($mentor, $record->id, 1, 'PRIVATE NOTE SENTINEL');
+            $this->fail('Expected sanitized decision failure.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Mentorship request decision could not be saved.', $exception->getMessage());
+            $this->assertNull($exception->getPrevious());
+            $this->assertTrue(! str_contains((string) $exception, 'PRIVATE NOTE SENTINEL'));
+        } finally {
+            DB::statement('ALTER TABLE mentorship_requests DROP CONSTRAINT owned_private_note_fault');
+        }
+        $this->assertSame('pending', $record->fresh()->status->value);
     }
 }
