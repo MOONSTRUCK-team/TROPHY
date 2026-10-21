@@ -26,6 +26,7 @@ class MentorshipTimingTest extends TestCase
         parent::setUp();
         $this->assertSame('trophy_testing', DB::connection()->getDatabaseName());
         $this->freezeTime();
+        config(['mail.default' => 'smtp']);
         Mail::fake();
     }
 

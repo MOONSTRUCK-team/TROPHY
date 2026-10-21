@@ -8,6 +8,7 @@ use App\Services\MentorshipRequests\CancelMentorshipRequest;
 use App\Services\MentorshipRequests\CreateMentorshipRequest;
 use App\Services\MentorshipRequests\DecideMentorshipRequest;
 use App\Services\MentorshipRequests\MentorshipRequestContext;
+use App\Services\MentorshipRequests\MentorshipRequestMailDelivery;
 use App\Services\MentorshipRequests\ProcessDueMentorshipRequests;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Carbon;
@@ -37,6 +38,7 @@ $data = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERRO
 $index = (int) $argv[2];
 $operation = $data['operations'][$index - 1];
 Carbon::setTestNow($data['times'][$index - 1] ?? $data['now']);
+config(['mail.default' => 'smtp']);
 Mail::fake();
 file_put_contents($argv[1].'.ready'.$index, 'ready');
 $deadline = microtime(true) + 10;
@@ -57,6 +59,8 @@ try {
         'decline' => app(DecideMentorshipRequest::class)->decline($actor, $data['request_id'], 1, 'Private decline'),
         'cancel' => app(CancelMentorshipRequest::class)->execute($actor, $data['request_id'], 1),
         'sweep' => app(ProcessDueMentorshipRequests::class)->execute(),
+        'enqueue' => app(MentorshipRequestMailDelivery::class)->enqueue($data['attempt_id'], false),
+        'recover' => app(MentorshipRequestMailDelivery::class)->enqueue($data['attempt_id']),
         'mail' => (new SendMentorshipRequestMail($data['attempt_id']))->handle(),
         'contact' => DB::transaction(function () use ($data) {
             [, , , $profile] = app(MentorshipRequestContext::class)->lock($data['requester_id'], $data['profile_id']);

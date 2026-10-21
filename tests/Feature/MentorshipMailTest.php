@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\MentorshipRequests\CancelMentorshipRequest;
 use App\Services\MentorshipRequests\CreateMentorshipRequest;
 use App\Services\MentorshipRequests\DecideMentorshipRequest;
+use App\Services\MentorshipRequests\MentorshipRequestMailDelivery;
 use App\Services\MentorshipRequests\ProcessDueMentorshipRequests;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -32,6 +33,7 @@ class MentorshipMailTest extends TestCase
         parent::setUp();
         $this->assertSame('trophy_testing', DB::connection()->getDatabaseName());
         $this->withoutVite();
+        config(['mail.default' => 'smtp']);
         Mail::fake();
     }
 
@@ -44,6 +46,55 @@ class MentorshipMailTest extends TestCase
         $this->signIn($user);
 
         return app(CreateMentorshipRequest::class)->execute($user, $mentor->id, $this->requestData($mentor, $message), 1);
+    }
+
+    public function test_non_delivery_transports_never_receive_private_message_or_contacts(): void
+    {
+        foreach (['log', 'array', 'failover'] as $transport) {
+            foreach (['new_request', 'accepted'] as $event) {
+                $record = $this->createRequest('PRIVATE TRANSPORT SENTINEL');
+                if ($event === 'accepted') {
+                    $mentor = User::findOrFail($record->mentor_user_id);
+                    $this->signIn($mentor);
+                    app(DecideMentorshipRequest::class)->accept($mentor, $record->id, 1);
+                }
+                $attempt = MentorshipRequestMailAttempt::where('request_id', $record->id)->where('event_type', $event)->firstOrFail();
+                config(['mail.default' => 'unsafe-test', 'mail.mailers.unsafe-test' => ['transport' => $transport, 'mailers' => ['smtp', 'log']]]);
+                $rejected = false;
+                try {
+                    (new SendMentorshipRequestMail($attempt->id))->handle();
+                } catch (\RuntimeException $exception) {
+                    $rejected = true;
+                    $this->assertSame('Mentorship request email submission failed.', $exception->getMessage());
+                    $this->assertNull($exception->getPrevious());
+                }
+                $this->assertTrue($rejected, 'Non-delivery transport must be rejected before receiving the private mailable.');
+                Mail::assertNothingSent();
+                $this->assertSame('queued', $attempt->fresh()->status);
+                $this->assertNull($attempt->fresh()->submitted_at);
+            }
+        }
+    }
+
+    public function test_committed_zero_enqueue_reservations_are_recovered_by_id_and_bounded_batch_once(): void
+    {
+        foreach (['id', 'batch'] as $mode) {
+            $record = $this->createRequest();
+            $attempt = MentorshipRequestMailAttempt::where('request_id', $record->id)->sole();
+            // Durable state at a process exit between domain commit and callback enqueue.
+            $jobId = DB::table('jobs')->max('id');
+            DB::table('jobs')->where('id', $jobId)->delete();
+            $attempt->update(['enqueue_attempts' => 0]);
+            $before = DB::table('jobs')->count();
+            $options = $mode === 'id' ? ['--attempt' => $attempt->id] : ['--limit' => 1];
+            $this->assertSame(0, Artisan::call('mentorship-requests:recover-mail-attempts', $options));
+            $this->assertSame(1, $attempt->fresh()->enqueue_attempts);
+            $this->assertSame($before + 1, DB::table('jobs')->count());
+            Artisan::call('mentorship-requests:recover-mail-attempts', $options);
+            app(MentorshipRequestMailDelivery::class)->enqueue($attempt->id, false);
+            $this->assertSame($before + 1, DB::table('jobs')->count());
+            $this->assertSame(1, MentorshipRequestMailAttempt::where('request_id', $record->id)->count());
+        }
     }
 
     public function test_new_request_reserves_one_after_commit_encrypted_full_message_notification(): void
@@ -121,7 +172,7 @@ class MentorshipMailTest extends TestCase
     {
         $this->createRequest();
         $attempt = MentorshipRequestMailAttempt::sole();
-        Mail::shouldReceive('to')->once()->andThrow(new \RuntimeException('PRIVATE PROVIDER SECRET'));
+        Mail::shouldReceive('mailer')->with('smtp')->once()->andThrow(new \RuntimeException('PRIVATE PROVIDER SECRET'));
         try {
             (new SendMentorshipRequestMail($attempt->id))->handle();
             $this->fail('Transport failure must be reported safely.');

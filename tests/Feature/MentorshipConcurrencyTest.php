@@ -113,6 +113,19 @@ class MentorshipConcurrencyTest extends TestCase
         }
     }
 
+    public function test_initial_enqueue_and_recovery_compete_for_one_original_job(): void
+    {
+        $data = $this->fixture();
+        $attempt = MentorshipRequestMailAttempt::where('request_id', $data['request_id'])->sole();
+        DB::table('jobs')->where('id', DB::table('jobs')->max('id'))->delete();
+        $attempt->update(['enqueue_attempts' => 0]);
+        $results = $this->race($data + ['attempt_id' => $attempt->id], ['enqueue', 'recover']);
+        $this->assertSame(['success', 'success'], array_column($results, 'outcome'));
+        $this->assertSame(1, $attempt->fresh()->enqueue_attempts);
+        $this->assertSame(1, DB::table('jobs')->count());
+        $this->assertSame(1, MentorshipRequestMailAttempt::where('request_id', $data['request_id'])->count());
+    }
+
     public function test_concurrent_duplicate_creates_produce_one_pending_request_and_event(): void
     {
         $data = $this->fixture(false);
