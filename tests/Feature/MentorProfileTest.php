@@ -149,7 +149,7 @@ class MentorProfileTest extends TestCase
         ]);
         $this->get(route('account.mentor'))->assertOk()->assertSeeInOrder(['Alpha active', 'Zebra active'])
             ->assertSee('Sample expertise_areas')->assertSee('Unavailable')->assertDontSee('Secret unused inactive')
-            ->assertSee('name="industry_domains[]"', false)->assertSee('<fieldset', false);
+            ->assertSee('name="industry_domains[]"', false)->assertSee('<details', false);
         $profile = app(SaveMentorProfile::class)->execute($user, $data, 1);
         $this->assertContains('expertise_areas', app(MentorProfileCompleteness::class)->missingFields($profile));
         $this->assertDatabaseCount('mentor_profile_expertise_area', 1);

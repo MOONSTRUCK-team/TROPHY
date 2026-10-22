@@ -19,13 +19,10 @@ class MentorDirectory
                 }
             });
         }
-        foreach ($filters['expertise'] ?? [] as $id) {
-            $query->whereHas('expertiseAreas', fn ($q) => $q->where('active', true)->where('expertise_areas.id', $id));
-        }
-        // Industry and support choices are alternatives within a group; groups combine with AND.
-        foreach (['industries' => ['industryDomains', 'industry_domains'], 'support' => ['supportTypes', 'support_types']] as $group => [$relation, $table]) {
-            if ($filters[$group] ?? []) {
-                $query->whereHas($relation, fn ($q) => $q->where('active', true)->whereIn($table.'.id', $filters[$group]));
+        // Every selected category is required, within and across filter groups.
+        foreach (['expertise' => ['expertiseAreas', 'expertise_areas'], 'industries' => ['industryDomains', 'industry_domains'], 'support' => ['supportTypes', 'support_types']] as $group => [$relation, $table]) {
+            foreach ($filters[$group] ?? [] as $id) {
+                $query->whereHas($relation, fn ($q) => $q->where('active', true)->where($table.'.id', $id));
             }
         }
         $results = $query->orderBy('full_name')->orderBy('id')->paginate(12, ['mentor_profiles.*'], 'page', $page);

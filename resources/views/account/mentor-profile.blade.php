@@ -67,22 +67,11 @@
                 @foreach($keys as $key)
                     @php([$label, $max] = $fields[$key])
                     @if(in_array($key, ['expertise_areas', 'industry_domains', 'support_types']))
-                        <fieldset id="{{ $key }}" tabindex="-1" @if($errors->has($key) || $errors->has($key.'.*')) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>
-                            <legend>{{ $label }} @if(in_array($key, $missing)) — Missing @endif</legend>
-                            <input type="hidden" name="{{ $key }}" value="">
-                            @if(!$catalogs[$key]->contains(fn ($choice) => $choice->active))
-                                <p>Categories are being prepared. You can save your progress now.</p>
-                            @endif
-                            @foreach($catalogs[$key] as $choice)
-                                <label class="checkbox-row" for="{{ $key }}-{{ $choice->id }}">
-                                    <input id="{{ $key }}-{{ $choice->id }}" type="checkbox" name="{{ $key }}[]" value="{{ $choice->id }}" @checked(in_array($choice->id, (array) old($key, $selected[$key])))>
-                                    <span>{{ $choice->name }}@if(!$choice->active) — Unavailable; remove this choice or select an active category.@endif</span>
-                                </label>
-                            @endforeach
-                            @if($errors->has($key) || $errors->has($key.'.*'))
-                                <p id="{{ $key }}-error" class="field-error">{{ $errors->first($key) ?: $errors->first($key.'.*') }}</p>
-                            @endif
-                        </fieldset>
+                        <input type="hidden" name="{{ $key }}" value="">
+                        <x-multi-select :id="$key" :label="$label.(in_array($key, $missing) ? ' — Missing' : '')"
+                            :name="$key" :options="$catalogs[$key]->toArray()" :selected="(array) old($key, $selected[$key])"
+                            :hint="!$catalogs[$key]->contains(fn ($choice) => $choice->active) ? 'Categories are being prepared. You can save your progress now.' : null"
+                            :error="$errors->first($key) ?: $errors->first($key.'.*')" />
                     @else
                         <label for="{{ $key }}">{{ $label }} @if(in_array($key, $missing))<span>— Missing</span>@endif</label>
                         @if($key === 'availability')

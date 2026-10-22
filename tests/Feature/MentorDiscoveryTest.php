@@ -133,23 +133,51 @@ class MentorDiscoveryTest extends TestCase
         $this->get('/mentors?'.http_build_query(['search' => 'ŽELJKA']))->assertOk()->assertSee($literal->full_name);
     }
 
-    public function test_expertise_requires_all_and_industry_support_alternatives_constrain_groups(): void
+    public function test_each_filter_group_requires_every_selected_category(): void
     {
-        $both = $this->mentor('Both expertise');
-        $one = $this->mentor('One expertise');
-        $extra = DB::table('expertise_areas')->insertGetId(['name' => 'Shared extra', 'active' => true]);
-        $first = $both->expertiseAreas()->value('expertise_areas.id');
-        $both->expertiseAreas()->attach($extra);
-        $one->expertiseAreas()->sync([$first]);
-        $query = ['expertise' => [$first, $extra],
-            'industries' => [$both->industryDomains()->value('industry_domains.id'), $one->industryDomains()->value('industry_domains.id')],
-            'support' => [$both->supportTypes()->value('support_types.id')]];
-        $this->get('/mentors?'.http_build_query($query))->assertOk()->assertSee('Both expertise')->assertDontSee('One expertise');
-        $query['expertise'] = [$first];
-        $query['support'][] = $one->supportTypes()->value('support_types.id');
-        $this->get('/mentors?'.http_build_query($query))->assertOk()->assertSee('Both expertise')->assertSee('One expertise');
-        $query['industries'] = [$one->industryDomains()->value('industry_domains.id')];
-        $this->get('/mentors?'.http_build_query($query))->assertOk()->assertSee('One expertise')->assertDontSee('Both expertise');
+        foreach (['expertise' => ['expertiseAreas', 'expertise_areas'], 'industries' => ['industryDomains', 'industry_domains'], 'support' => ['supportTypes', 'support_types']] as $group => [$relation, $table]) {
+            $both = $this->mentor('All '.$group);
+            $firstOnly = $this->mentor('First only '.$group);
+            $secondOnly = $this->mentor('Second only '.$group);
+            $first = $both->$relation()->value($table.'.id');
+            $second = DB::table($table)->insertGetId(['name' => 'Second '.$group, 'active' => true]);
+            $both->$relation()->attach($second);
+            $firstOnly->$relation()->sync([$first]);
+            $secondOnly->$relation()->sync([$second]);
+
+            $response = $this->get('/mentors?'.http_build_query([$group => [$first, $second]]))->assertOk();
+            $this->assertSame([$both->id], array_column($response->viewData('mentors')->items(), 'id'));
+            $this->assertSame(1, $response->viewData('mentors')->total());
+            $response->assertSee('2 selected');
+
+            $response = $this->get('/mentors?'.http_build_query([$group => [$first]]))->assertOk();
+            $this->assertEqualsCanonicalizing([$both->id, $firstOnly->id], array_column($response->viewData('mentors')->items(), 'id'));
+        }
+    }
+
+    public function test_all_filter_groups_and_keyword_must_match_together(): void
+    {
+        $matching = $this->mentor('Complete match');
+        $wrongKeyword = $this->mentor('Different name');
+        $partial = [];
+        foreach (['expertise', 'industries', 'support'] as $group) {
+            $partial[$group] = $this->mentor('Complete except '.$group);
+        }
+        $query = ['search' => 'Complete'];
+        foreach (['expertise' => ['expertiseAreas', 'expertise_areas'], 'industries' => ['industryDomains', 'industry_domains'], 'support' => ['supportTypes', 'support_types']] as $group => [$relation, $table]) {
+            $first = $matching->$relation()->value($table.'.id');
+            $second = DB::table($table)->insertGetId(['name' => 'Additional '.$group, 'active' => true]);
+            $matching->$relation()->attach($second);
+            $wrongKeyword->$relation()->sync([$first, $second]);
+            foreach ($partial as $missingGroup => $profile) {
+                $profile->$relation()->sync($missingGroup === $group ? [$first] : [$first, $second]);
+            }
+            $query[$group] = [$first, $second];
+        }
+        $response = $this->get('/mentors?'.http_build_query($query))->assertOk();
+        $this->assertSame([$matching->id], array_column($response->viewData('mentors')->items(), 'id'));
+        $query['search'] = 'No match';
+        $this->get('/mentors?'.http_build_query($query))->assertOk()->assertSee('No mentors match your search.');
     }
 
     public function test_search_rejects_inactive_unknown_and_malformed_filter_values(): void

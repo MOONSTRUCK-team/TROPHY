@@ -40,15 +40,9 @@
         <fieldset>
             <legend>Expertise and support (optional)</legend>
             @foreach(['expertise_areas' => ['Expertise areas', $expertiseChoices], 'industry_domains' => ['Industry / domain', $industryChoices], 'support_types' => ['Support offered', $supportChoices]] as $field => [$label, $choices])
-                <div>
-                    <label for="create-mentor-{{ $field }}">{{ $label }}</label>
-                    <select id="create-mentor-{{ $field }}" wire:model="profile.{{ $field }}" multiple aria-describedby="create-mentor-{{ $field }}-error" @if($errors->has('profile.'.$field) || $errors->has('profile.'.$field.'.*')) aria-invalid="true" @endif>
-                        @foreach($choices as $choice)<option value="{{ $choice->id }}">{{ $choice->name }}</option>@endforeach
-                    </select>
-                    @if($errors->has('profile.'.$field) || $errors->has('profile.'.$field.'.*'))
-                        <p id="create-mentor-{{ $field }}-error" class="field-error">{{ $errors->first('profile.'.$field) ?: $errors->first('profile.'.$field.'.*') }}</p>
-                    @endif
-                </div>
+                <x-multi-select :id="'create-mentor-'.$field" :label="$label" :options="$choices->toArray()"
+                    :selected="$profile[$field] ?? []" :wire-model="'profile.'.$field"
+                    :error="$errors->first('profile.'.$field) ?: $errors->first('profile.'.$field.'.*')" />
             @endforeach
         </fieldset>
         <fieldset>
