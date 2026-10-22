@@ -37,13 +37,14 @@
             <p>{{ $profiles->total() }} {{ $profiles->total() === 1 ? 'mentor' : 'mentors' }}{{ $tab === 'waiting' ? ' waiting for review' : ' matching this view' }}.</p>
             <ul class="mentor-workspace-list">
                 @foreach($profiles as $profile)
-                    <li wire:key="workspace-mentor-{{ $profile->id }}">
+                    <li class="mentor-clickable-card" wire:key="workspace-mentor-{{ $profile->id }}">
+                        <a class="mentor-card-link mentor-workspace-card-link" aria-label="Review profile for {{ $profile->full_name ?: 'Incomplete mentor profile' }}" href="{{ \App\Filament\Pages\MentorReview::getUrl(['profile' => $profile->id, 'tab' => $tab, 'filters' => $filters, 'page' => $page]) }}">
                         <div class="mentor-workspace-card-header">
                             <div>
                                 <h3>{{ $profile->full_name ?: 'Incomplete mentor profile' }}</h3>
                                 @if($profile->organization)<p>{{ $profile->organization }}</p>@endif
                             </div>
-                            <x-filament::button tag="a" color="gray" :href="\App\Filament\Pages\MentorReview::getUrl(['profile' => $profile->id, 'tab' => $tab, 'filters' => $filters, 'page' => $page])">Review profile</x-filament::button>
+                            <span class="mentor-card-action">Review profile</span>
                         </div>
                         <dl class="mentor-workspace-statuses">
                             @foreach($filterOptions as $axis => $options)
@@ -53,6 +54,7 @@
                                 </div>
                             @endforeach
                         </dl>
+                        </a>
                     </li>
                 @endforeach
             </ul>

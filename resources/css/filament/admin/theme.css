@@ -2,6 +2,7 @@
 @import '../../multi-select.css';
 @import '../../page-scrollbars.css';
 @import '../../pagination.css';
+@import '../../mentor-cards.css';
 @import './mentor-review.css';
 @source '../../../views/filament/**/*.blade.php';
 .assistance-form { max-width: 700px; }
@@ -101,6 +102,8 @@
 .mentor-status-badge { display: inline-block; padding: 4px 8px; border: 1px solid #E5E4E8; border-radius: 8px; background: #FAF9FB; color: #2F3742; font-size: 14px; }
 .mentor-admin-content .mentor-workspace-list { gap: 12px; }
 .mentor-admin-content .mentor-workspace-list > li { padding: 16px; }
+.mentor-admin-content .mentor-workspace-list > li.mentor-clickable-card { padding: 0; }
+.mentor-workspace-card-link { padding: 16px; }
 .mentor-workspace-card-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .mentor-workspace-card-header > div { min-width: 0; }
 .mentor-workspace-card-header > a { flex-shrink: 0; }
