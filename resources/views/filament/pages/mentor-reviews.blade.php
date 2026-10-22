@@ -5,9 +5,12 @@
         <h2 id="workspace-list-heading">{{ $tab === 'waiting' ? 'Waiting for review' : 'All mentors' }}</h2>
         @if($tab === 'waiting')
             <p>Record the result of external vetting after reviewing the complete profile. Review the current version before making a decision.</p>
+            <div class="mentor-browser-content">
         @else
             <p>Filter each status separately. Approval and public-display consent are independent. Public display still requires an active verified account, a complete approved profile, current consent and no administrator restriction.</p>
-            <form method="get" action="{{ \App\Filament\Pages\MentorReviews::getUrl() }}" class="mentor-workspace-filters">
+            <div class="mentor-browser-content">
+            @if($profiles->isEmpty())<span id="mentor-results" class="mentor-results-anchor" aria-hidden="true"></span>@endif
+            <form id="mentor-filters" method="get" action="{{ \App\Filament\Pages\MentorReviews::getUrl() }}#mentor-results" class="mentor-workspace-filters">
                 <input type="hidden" name="tab" value="all">
                 @foreach($filterOptions as $axis => $options)
                     <x-dropdown :id="'mentor-filter-'.$axis" :name="'filters['.$axis.']'"
@@ -16,13 +19,15 @@
                         :selected="$filters[$axis] ?? ''" />
                 @endforeach
                 <x-filament::button type="submit">Apply filters</x-filament::button>
-                <a href="{{ \App\Filament\Pages\MentorReviews::getUrl(['tab' => 'all']) }}">Clear filters</a>
+                <a href="{{ \App\Filament\Pages\MentorReviews::getUrl(['tab' => 'all']) }}#mentor-results">Clear filters</a>
             </form>
         @endif
+        @if($profiles->isEmpty() && $tab === 'waiting')<span id="mentor-results" class="mentor-results-anchor" aria-hidden="true"></span>@endif
+        <section @unless($profiles->isEmpty()) id="mentor-results" @endunless class="mentor-results {{ $profiles->isEmpty() ? 'mentor-results-empty' : '' }}" aria-label="Mentor review results">
         @if($profiles->isEmpty())
             @if($page > 1)
                 <p>No mentors on this page.</p>
-                <a href="{{ \App\Filament\Pages\MentorReviews::getUrl(['tab' => $tab, 'filters' => $filters]) }}">Return to the first page</a>
+                <a href="{{ \App\Filament\Pages\MentorReviews::getUrl(['tab' => $tab, 'filters' => $filters]) }}#mentor-results">Return to the first page</a>
             @elseif($tab === 'waiting')
                 <p>No profiles await review.</p>
                 <p>New submissions appear here when ready. Check All mentors for drafts or profiles that need changes.</p>
@@ -60,6 +65,8 @@
             </ul>
             {{ $profiles->onEachSide(1)->links('components.pagination', ['label' => 'Mentor review pages']) }}
         @endif
+        </section>
+        </div>
     </section>
     </div>
 </x-filament-panels::page>

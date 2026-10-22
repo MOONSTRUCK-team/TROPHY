@@ -261,5 +261,6 @@ class MentorDiscoveryTest extends TestCase
         $this->assertSame(array_slice($ids, 0, 12), array_column($first->viewData('mentors')->items(), 'id'));
         $this->assertSame([$ids[12]], array_column($second->viewData('mentors')->items(), 'id'));
         $this->assertStringContainsString('search=Same', $first->viewData('mentors')->nextPageUrl());
+        $this->assertStringEndsWith('#mentor-results', $first->viewData('mentors')->nextPageUrl());
     }
 }

@@ -26,7 +26,7 @@ class MentorDirectory
             }
         }
         $results = $query->orderBy('full_name')->orderBy('id')->paginate(12, ['mentor_profiles.*'], 'page', $page);
-        $results->appends($filters);
+        $results->appends($filters)->fragment('mentor-results');
         // Recheck publication under fresh locks; only allowlisted arrays reach a view.
         $results->setCollection($results->getCollection()->map(fn ($profile) => $this->publication->project($profile))->filter()->values());
 

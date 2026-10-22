@@ -177,7 +177,7 @@ class MentorWorkspaceTest extends TestCase
             ->assertSee('aria-label="Mentor review pages"', false)
             ->assertSee('aria-current="page" aria-label="Page 2"', false)
             ->assertSee('aria-disabled="true">Next', false)
-            ->assertSee('href="'.e(url('/admin/mentor-reviews').'?tab=all&filters%5Bapproval%5D=pending&page=1').'"', false);
+            ->assertSee('href="'.e(url('/admin/mentor-reviews').'?tab=all&filters%5Bapproval%5D=pending&page=1#mentor-results').'"', false);
     }
 
     public function test_category_catalogs_paginate_independently_and_keep_page_state_during_edits(): void
@@ -243,7 +243,7 @@ class MentorWorkspaceTest extends TestCase
         ]))->assertOk()->assertSee('Review Full Page Mentor')->assertSee('Back to mentors')
             ->assertSee('href="'.e(url('/admin/mentor-reviews').'?'.http_build_query([
                 'tab' => 'all', 'filters' => ['approval' => 'draft'], 'page' => 2,
-            ])).'"', false)->assertDontSee('evil.example');
+            ]).'#mentor-results').'"', false)->assertDontSee('evil.example');
     }
 
     public function test_full_page_authorization_and_reload_cannot_switch_the_locked_profile(): void

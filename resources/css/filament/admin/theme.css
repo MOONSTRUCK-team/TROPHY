@@ -3,6 +3,7 @@
 @import '../../page-scrollbars.css';
 @import '../../pagination.css';
 @import '../../mentor-cards.css';
+@import '../../mentor-results.css';
 @import './mentor-review.css';
 @source '../../../views/filament/**/*.blade.php';
 .assistance-form { max-width: 700px; }
