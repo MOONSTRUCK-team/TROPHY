@@ -1,0 +1,3 @@
+/* Hide the document scrollbar without disabling wheel, touch or keyboard scrolling. */
+html, body { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
