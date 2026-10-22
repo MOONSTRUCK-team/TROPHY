@@ -86,3 +86,15 @@
 @media (max-width: 620px) {
     .mentor-admin-content .assistance-form { padding: 24px; }
 }
+
+/* Shared mentor workspace; all states use the panel's light palette. */
+.mentor-workspace-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #E5E4E8; padding-bottom: 16px; }
+.mentor-workspace-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid #8b929b; border-radius: 8px; color: #2F3742; background: #FFFFFF; text-decoration: none; }
+.mentor-workspace-tabs a[aria-current=page] { color: #FFFFFF; background: #A52667; border-color: #A52667; font-weight: 600; }
+.mentor-workspace-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: end; gap: 16px; margin: 24px 0; }
+.mentor-workspace-filters > div { display: grid; gap: 8px; }
+.mentor-workspace-filters a { color: #A52667; text-decoration: underline; padding: 8px; min-height: 44px; }
+.mentor-workspace-statuses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; }
+.mentor-admin-content .mentor-workspace-statuses dt { margin: 0; }
+.mentor-status-badge { display: inline-block; padding: 4px 8px; border: 1px solid #E5E4E8; border-radius: 8px; background: #FAF9FB; color: #2F3742; font-size: 14px; }
+.mentor-admin-content .mentor-email-explanation { font-size: 14px; }

@@ -15,6 +15,8 @@ use Livewire\Attributes\Locked;
 
 class CreateMentor extends Page
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $title = 'Create mentor';
 
     protected string $view = 'filament.pages.create-mentor';
@@ -32,7 +34,9 @@ class CreateMentor extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->fresh()?->isAdministrator() ?? false;
+        $user = auth()->user()?->fresh();
+
+        return $user?->isAdministrator() && $user->credential_version === (int) session('credential_version');
     }
 
     public function create(): void

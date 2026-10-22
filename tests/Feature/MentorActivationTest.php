@@ -75,11 +75,12 @@ class MentorActivationTest extends TestCase
         $admin = User::factory()->create(['role' => 'administrator']);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
-        // The existing panel must expose the third onboarding path to administrators.
-        // This request deliberately exercises an existing HTTP route before the
-        // creation page exists, so RED is a missing navigation assertion.
+        // Mentor administration now starts in the shared Mentors workspace.
         $this->actingAs($admin)->withSession(['credential_version' => $admin->credential_version])
             ->get('/admin')
+            ->assertOk()
+            ->assertSee('href="'.url('/admin/mentor-reviews').'"', false);
+        $this->get('/admin/mentor-reviews')
             ->assertOk()
             ->assertSee('href="'.url('/admin/create-mentor').'"', false);
     }

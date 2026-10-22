@@ -44,6 +44,6 @@ class RequesterProfileController extends Controller
             return redirect($destination->afterProfile($r));
         }
 
-        return redirect()->route('account.profile')->with('status', $complete ? 'Your profile is complete. You are ready to request mentorship when requests open.' : 'Your progress is saved. Add the missing information to complete your profile.');
+        return redirect()->route('account.profile')->with('status', $complete ? 'Your profile is complete. You can now request mentorship.' : 'Your progress is saved. Add the missing information to complete your profile.');
     }
 }

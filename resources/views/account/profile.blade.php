@@ -1,4 +1,4 @@
-<x-layout title="Your profile — TROPHY"><section class="account-panel"><p class="eyebrow">YOUR ACCOUNT</p><h1>{{ $startup ? 'Startup representative profile' : 'Student profile' }}</h1><x-form-feedback />
+<x-layout title="Your profile — TROPHY"><section class="account-panel"><p class="eyebrow">YOUR ACCOUNT</p><h1>{{ $startup ? 'Startup representative profile' : 'Student profile' }}</h1><p><a class="text-link" href="{{ route('mentorship-requests.index') }}">My requests</a> · <a class="text-link" href="{{ route('mentors.index') }}">Find a mentor</a></p><x-form-feedback />
 <div class="completion-notice" role="status"><strong>Your profile is {{ $missing ? 'incomplete' : 'complete' }}.</strong>
 @if($missing)
 <p>Add the following before requesting mentorship:</p><ul>@foreach($missing as $key)<li><a href="#{{ $key }}">{{ $fields[$key][0] }}</a></li>@endforeach</ul>
