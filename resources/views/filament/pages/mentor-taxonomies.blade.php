@@ -19,24 +19,26 @@
         </x-filament::button>
     </form>
     @foreach($catalogs as $table => $categories)
-        <section>
-            <h2>{{ ['expertise_areas' => 'Expertise areas', 'industry_domains' => 'Industry / domain', 'support_types' => 'Support offered'][$table] }}</h2>
-            @if($categories->isEmpty())
+        <section class="mentor-category-section" aria-labelledby="{{ $table }}-heading">
+            <h2 id="{{ $table }}-heading">{{ ['expertise_areas' => 'Expertise areas', 'industry_domains' => 'Industry / domain', 'support_types' => 'Support offered'][$table] }}</h2>
+            @if($categories->total() === 0)
                 <p>No categories yet. Add a category to make it available for profile completion.</p>
             @else
-                <ul>
+                @if($categories->isEmpty())<p>No categories on this page. <a href="{{ $categories->url(1) }}">Return to the first page</a></p>@endif
+                <ul class="mentor-category-list">
                     @foreach($categories as $category)
                         <li wire:key="{{ $table }}-{{ $category->id }}">
-                            <p>{{ $category->name }} — {{ $category->active ? 'Active' : 'Inactive' }}</p>
-                            <div class="mentor-admin-actions">
-                            <x-filament::button color="gray" wire:click="editCategory('{{ $table }}', {{ $category->id }})" wire:loading.attr="disabled">Rename category</x-filament::button>
-                            <x-filament::button color="gray" wire:click="setActive('{{ $table }}', {{ $category->id }}, {{ $category->active ? 'false' : 'true' }})" wire:loading.attr="disabled">
-                                {{ $category->active ? 'Deactivate category' : 'Activate category' }}
+                            <div class="mentor-category-name"><span>{{ $category->name }}</span><span class="mentor-status-badge">{{ $category->active ? 'Active' : 'Inactive' }}</span></div>
+                            <div class="mentor-category-actions">
+                            <x-filament::button color="gray" aria-label="Rename category {{ $category->name }}" wire:click="editCategory('{{ $table }}', {{ $category->id }})" wire:loading.attr="disabled">Rename</x-filament::button>
+                            <x-filament::button color="gray" :aria-label="($category->active ? 'Deactivate' : 'Activate').' category '.$category->name" wire:click="setActive('{{ $table }}', {{ $category->id }}, {{ $category->active ? 'false' : 'true' }})" wire:loading.attr="disabled">
+                                {{ $category->active ? 'Deactivate' : 'Activate' }}
                             </x-filament::button>
                             </div>
                         </li>
                     @endforeach
                 </ul>
+                {{ $categories->onEachSide(1)->links('components.pagination', ['label' => ['expertise_areas' => 'Expertise area pages', 'industry_domains' => 'Industry / domain pages', 'support_types' => 'Support offered pages'][$table]]) }}
             @endif
         </section>
     @endforeach

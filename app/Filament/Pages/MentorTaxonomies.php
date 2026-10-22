@@ -7,6 +7,7 @@ use App\Services\Mentors\MentorProfileCompleteness;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 
 class MentorTaxonomies extends Page
 {
@@ -19,6 +20,15 @@ class MentorTaxonomies extends Page
     public ?int $categoryId = null;
 
     public string $name = '';
+
+    #[Url(as: 'expertise_page')]
+    public mixed $expertisePage = 1;
+
+    #[Url(as: 'industry_page')]
+    public mixed $industryPage = 1;
+
+    #[Url(as: 'support_page')]
+    public mixed $supportPage = 1;
 
     #[Locked]
     public ?string $statusMessage = null;
@@ -69,6 +79,17 @@ class MentorTaxonomies extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        return ['catalogs' => collect(MentorProfileCompleteness::TAXONOMIES)->map(fn ($relation, $table) => DB::table($table)->orderBy('name')->orderBy('id')->get())];
+        $pages = [];
+        foreach (['expertise_page' => 'expertisePage', 'industry_page' => 'industryPage', 'support_page' => 'supportPage'] as $query => $property) {
+            $this->$property = is_scalar($this->$property) && preg_match('/^[1-9][0-9]{0,5}$/D', (string) $this->$property)
+                ? (int) $this->$property : 1;
+            $pages[$query] = $this->$property;
+        }
+
+        return ['catalogs' => collect([
+            'expertise_areas' => 'expertise_page', 'industry_domains' => 'industry_page', 'support_types' => 'support_page',
+        ])->map(fn ($pageName, $table) => DB::table($table)->orderBy('name')->orderBy('id')
+            ->paginate(10, ['id', 'name', 'active'], $pageName, $pages[$pageName])
+            ->withPath(static::getUrl())->appends(array_diff_key($pages, [$pageName => true])))];
     }
 }
