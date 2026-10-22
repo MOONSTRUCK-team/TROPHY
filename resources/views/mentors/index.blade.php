@@ -45,6 +45,6 @@
                 </div>
             @endforelse
         </div>
-        {{ $mentors->links() }}
+        {{ $mentors->onEachSide(1)->links('components.pagination') }}
     </section>
 </x-layout>

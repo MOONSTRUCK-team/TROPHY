@@ -111,8 +111,15 @@ class MentorDiscoveryTest extends TestCase
             $this->mentor(sprintf('Visible %02d', $i));
             $this->mentor(sprintf('AAA Hidden %02d', $i), ['hidden_at' => now()]);
         }
-        $this->get('/mentors')->assertOk()->assertSee('Visible 00')->assertSee('Visible 11')->assertDontSee('Visible 12')->assertDontSee('AAA Hidden');
+        $this->get('/mentors')->assertOk()->assertSee('Visible 00')->assertSee('Visible 11')->assertDontSee('Visible 12')->assertDontSee('AAA Hidden')
+            ->assertSee('aria-label="Mentor result pages"', false)
+            ->assertSee('aria-disabled="true">Previous', false)
+            ->assertSee('aria-current="page" aria-label="Page 1"', false)
+            ->assertSee('rel="next">Next', false);
         $response = $this->get('/mentors?page=2')->assertOk()->assertSee('Visible 12')->assertDontSee('Visible 00');
+        $response->assertSee('rel="prev">Previous', false)
+            ->assertSee('aria-current="page" aria-label="Page 2"', false)
+            ->assertSee('aria-disabled="true">Next', false);
         $this->assertSame(13, $response->viewData('mentors')->total());
     }
 
