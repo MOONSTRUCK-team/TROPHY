@@ -5,15 +5,9 @@
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
     <x-form-feedback :field-ids="['catalog' => 'catalog', 'name' => 'category-name']" />
     <form wire:submit="saveCategory" class="account-form" aria-busy="false" wire:loading.attr="aria-busy">
-        <div>
-        <label for="catalog">Catalog</label>
-        <select id="catalog" wire:model.live="catalog" wire:change="$set('categoryId', null)" @error('catalog') aria-invalid="true" aria-describedby="catalog-error" @enderror>
-            <option value="expertise_areas">Expertise areas</option>
-            <option value="industry_domains">Industry / domain</option>
-            <option value="support_types">Support offered</option>
-        </select>
-        @error('catalog')<p id="catalog-error" class="field-error">{{ $message }}</p>@enderror
-        </div>
+        <x-dropdown id="catalog" label="Catalog" wire-model="catalog" :wire-live="true" :selected="$catalog"
+            :options="[['id' => 'expertise_areas', 'name' => 'Expertise areas'], ['id' => 'industry_domains', 'name' => 'Industry / domain'], ['id' => 'support_types', 'name' => 'Support offered']]"
+            :error="$errors->first('catalog')" />
         <div>
         <label for="category-name">Category name{{ $categoryId ? ' — rename selected category' : ' — add category' }}</label>
         <input id="category-name" type="text" wire:model="name" maxlength="255" required @if($errors->has('name')) aria-invalid="true" aria-describedby="category-name-error" @endif>

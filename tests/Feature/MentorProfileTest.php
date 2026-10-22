@@ -188,6 +188,22 @@ class MentorProfileTest extends TestCase
         }
     }
 
+    public function test_switching_catalog_discards_the_previous_category_edit_target(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->actingAs($admin)->withSession(['credential_version' => 1]);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $id = DB::table('expertise_areas')->insertGetId(['name' => 'Original expertise', 'active' => true]);
+
+        Livewire::test(MentorTaxonomies::class)
+            ->call('editCategory', 'expertise_areas', $id)->assertSet('categoryId', $id)
+            ->set('catalog', 'support_types')->assertSet('categoryId', null)
+            ->set('name', 'New support')->call('saveCategory')->assertHasNoErrors();
+
+        $this->assertDatabaseHas('expertise_areas', ['id' => $id, 'name' => 'Original expertise']);
+        $this->assertDatabaseHas('support_types', ['name' => 'New support']);
+    }
+
     public function test_taxonomy_mutations_recheck_current_administrator_and_credentials_in_service(): void
     {
         foreach ([['status' => 'inactive'], ['status' => 'suspended'], ['role' => 'mentor'], ['credential_version' => 2]] as $change) {

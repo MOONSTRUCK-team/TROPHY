@@ -25,7 +25,7 @@ class CreateMentor extends Page
 
     public string $email = '';
 
-    public array $profile = ['expertise_areas' => [], 'industry_domains' => [], 'support_types' => []];
+    public array $profile = ['expertise_areas' => [], 'industry_domains' => [], 'support_types' => [], 'availability' => 'available'];
 
     public string $internalNote = '';
 

@@ -12,15 +12,10 @@
             <form method="get" action="{{ \App\Filament\Pages\MentorReviews::getUrl() }}" class="mentor-workspace-filters">
                 <input type="hidden" name="tab" value="all">
                 @foreach($filterOptions as $axis => $options)
-                    <div>
-                        <label for="mentor-filter-{{ $axis }}">{{ ['approval' => 'Approval', 'consent' => 'Public-display consent', 'visibility' => 'Administrator visibility restriction', 'joining' => 'Joining path', 'lifecycle' => 'Invitation / activation', 'transport' => 'Latest mentor email attempt'][$axis] }}</label>
-                        <select id="mentor-filter-{{ $axis }}" name="filters[{{ $axis }}]">
-                            <option value="">Any</option>
-                            @foreach($options as $value => $label)
-                                <option value="{{ $value }}" @selected(($filters[$axis] ?? '') === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <x-dropdown :id="'mentor-filter-'.$axis" :name="'filters['.$axis.']'"
+                        :label="['approval' => 'Approval', 'consent' => 'Public-display consent', 'visibility' => 'Administrator visibility restriction', 'joining' => 'Joining path', 'lifecycle' => 'Invitation / activation', 'transport' => 'Latest mentor email attempt'][$axis]"
+                        :options="collect(['' => 'Any'] + $options)->map(fn ($label, $value) => ['id' => $value, 'name' => $label])->values()->all()"
+                        :selected="$filters[$axis] ?? ''" />
                 @endforeach
                 <x-filament::button type="submit">Apply filters</x-filament::button>
                 <a href="{{ \App\Filament\Pages\MentorReviews::getUrl(['tab' => 'all']) }}">Clear filters</a>

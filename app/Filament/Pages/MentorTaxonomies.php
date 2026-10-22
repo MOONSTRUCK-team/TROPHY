@@ -41,6 +41,11 @@ class MentorTaxonomies extends Page
         $this->statusMessage = 'Category saved.';
     }
 
+    public function updatedCatalog(): void
+    {
+        $this->categoryId = null;
+    }
+
     public function editCategory(string $catalog, int $id): void
     {
         abort_unless(static::canAccess(), 403);

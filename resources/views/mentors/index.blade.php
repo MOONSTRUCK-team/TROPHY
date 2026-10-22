@@ -9,7 +9,7 @@
             <input id="mentor-search" type="search" name="search" maxlength="200" value="{{ $applied['search'] }}" placeholder="Name, organization or experience">
             <div class="mentor-filter-groups">
                 @foreach(['expertise' => 'Expertise', 'industries' => 'Industry / domain', 'support' => 'Support offered'] as $group => $label)
-                    <x-multi-select :id="'mentor-'.$group" :label="$label" :name="$group"
+                    <x-dropdown :multiple="true" :id="'mentor-'.$group" :label="$label" :name="$group"
                         :options="$choices[$group]" :selected="$applied[$group]" />
                 @endforeach
             </div>
