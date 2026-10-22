@@ -4,7 +4,9 @@ An English-first mentor and opportunity application. Phase 1 provides the runtim
 
 ## Local setup
 
-Prerequisites: PHP 8.5+ with PDO PostgreSQL, Composer 2, PostgreSQL 18 and Node 22.12+ with npm. Dependency versions are pinned in `composer.lock` and `package-lock.json`. On macOS: `brew install php@8.5 composer postgresql@18 node@22`. Put `/opt/homebrew/opt/php@8.5/bin`, `/opt/homebrew/opt/postgresql@18/bin` and `/opt/homebrew/opt/node@22/bin` first on PATH when using these keg-only packages.
+Prerequisites: PHP 8.5.12+ with PDO PostgreSQL, Composer 2, PostgreSQL 18 and Node 22.12+ with npm. Dependency versions are pinned in `composer.lock` and `package-lock.json`. On macOS: `brew install php@8.5 composer postgresql@18 node@22`. Put `/opt/homebrew/opt/php@8.5/bin`, `/opt/homebrew/opt/postgresql@18/bin` and `/opt/homebrew/opt/node@22/bin` first on PATH when using these keg-only packages.
+
+PHP 8.5.12 is the security minimum for CVE-2026-109618 and CVE-2026-109619; see the [PHP advisory](https://www.php.net/archive/2026.php#2026-10-21-5). After upgrading PHP, restart the web server and any running queue/scheduler workers so they load the patched binary. Check the actual web-server runtime as well as `php -v`; deployed hosts must be patched separately.
 
 Start your persistent local PostgreSQL server (`brew services start postgresql@18` on Homebrew), then create **two separate databases** owned by your local development role:
 
