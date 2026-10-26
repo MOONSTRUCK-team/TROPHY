@@ -11,16 +11,18 @@ use App\Filament\Pages\MentorTaxonomies;
 use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
+use App\Models\MentorshipRequest;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Support\MentorshipFixtures;
 
 class MentorWorkspaceTest extends TestCase
 {
-    use RefreshDatabase;
+    use MentorshipFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -63,7 +65,7 @@ class MentorWorkspaceTest extends TestCase
     public function test_workspace_navigation_preserves_old_authorized_urls_and_light_only_panel(): void
     {
         $this->administrator();
-        foreach (['mentor-invitations', 'create-mentor', 'mentor-taxonomies'] as $slug) {
+        foreach (['mentor-invitations', 'create-mentor'] as $slug) {
             $this->get('/admin/'.$slug)->assertOk()->assertSee('Waiting for review')->assertSee('All mentors');
         }
         $this->assertTrue(MentorReviews::shouldRegisterNavigation());
@@ -106,6 +108,31 @@ class MentorWorkspaceTest extends TestCase
                 $this->assertDatabaseCount('support_types', 1);
             }
         }
+    }
+
+    public function test_retiring_support_preserves_pivot_and_original_request_then_reactivates(): void
+    {
+        $mentor = $this->requestMentor();
+        $requester = $this->requester();
+        $this->signIn($requester);
+        $data = $this->requestData($mentor);
+        $this->post('/mentors/'.$mentor->id.'/requests', $data)->assertOk();
+        $record = MentorshipRequest::sole();
+        $requestBefore = $record->getAttributes();
+        $pivotBefore = (array) DB::table('mentor_profile_support_type')->where('support_type_id', $data['support_type_id'])->sole();
+        $categoryBefore = (array) DB::table('support_types')->where('id', $data['support_type_id'])->sole();
+        $this->administrator();
+        $page = Livewire::test(MentorTaxonomies::class)
+            ->call('setActive', 'support_types', $data['support_type_id'], false)->assertHasNoErrors()
+            ->assertSee('saved relationships remain.')->assertSee('Inactive');
+        $categoryAfter = (array) DB::table('support_types')->where('id', $data['support_type_id'])->sole();
+        unset($categoryBefore['active'], $categoryBefore['updated_at'], $categoryAfter['active'], $categoryAfter['updated_at']);
+        $this->assertSame($categoryBefore, $categoryAfter);
+        $this->assertSame($pivotBefore, (array) DB::table('mentor_profile_support_type')->where('support_type_id', $data['support_type_id'])->sole());
+        $this->assertSame($requestBefore, $record->fresh()->getAttributes());
+        $page->call('setActive', 'support_types', $data['support_type_id'], true)->assertHasNoErrors()->assertSee('Category activated.');
+        $this->assertDatabaseHas('support_types', ['id' => $data['support_type_id'], 'active' => true]);
+        $this->assertSame($requestBefore, $record->fresh()->getAttributes());
     }
 
     public function test_workspace_filters_approval_consent_hiding_and_joining_independently(): void
