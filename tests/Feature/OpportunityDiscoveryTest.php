@@ -77,4 +77,63 @@ class OpportunityDiscoveryTest extends TestCase
             $this->assertNull(app(OpportunityDirectory::class)->publicDetail($past->id)['external_link']);
         }
     }
+    public function test_filters_use_inclusive_belgrade_days_and_future_then_recent_past_order(): void
+    {
+        $old = $this->item('Older', '2026-10-24 22:00:00', category: 'funding');
+        $recent = $this->item('Recent', '2026-10-25 22:59:59.999999', category: 'funding');
+        $start = $this->item('Start', '2026-10-25 23:00:00', category: 'funding');
+        $tie = $this->item('Tie', '2026-10-25 23:00:00', category: 'funding');
+        $end = $this->item('End', '2026-10-26 22:59:59.999999', category: 'funding');
+        $this->item('Outside', '2026-10-26 23:00:00', category: 'funding');
+        $this->item('Wrong category', '2026-10-26 12:00:00');
+        $query = '/opportunities?category=funding&from=2026-10-26&to=2026-10-26&include_past=1';
+        $this->get($query)->assertOk()->assertViewHas('opportunities', fn ($rows) => $rows->pluck('id')->all() === [$start->id, $tie->id, $end->id]);
+        $rows = $this->get('/opportunities?category=funding&include_past=1')->assertOk()->viewData('opportunities');
+        $this->assertSame([$recent->id, $old->id], array_slice($rows->pluck('id')->all(), -2));
+        $this->get('/opportunities?category=funding&from=2026-10-25&to=2026-10-25&include_past=1')->assertOk()
+            ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('id')->all() === [$recent->id, $old->id]);
+        $this->get('/opportunities?from=2026-10-25&to=2026-10-25')->assertOk()->assertSee('No opportunities match your search.');
+        $this->get('/opportunities?include_past=1')->assertSee(route('opportunities.show', $old->id));
+    }
+
+    public function test_invalid_filters_fail_validation_and_pagination_keeps_only_applied_values(): void
+    {
+        foreach (['category[]=event', 'category=other', 'from[]=2026-10-26', 'from=2026-02-30', 'to=tomorrow',
+            'from=2026-10-27&to=2026-10-26', 'include_past[]=1', 'include_past=yes', 'page[]=1', 'page=0', 'page=100001'] as $query) {
+            $this->getJson('/opportunities?'.$query)->assertUnprocessable();
+        }
+        for ($i = 0; $i < 14; $i++) {
+            $this->item('Paged '.$i, '2026-10-27 12:00:00', category: 'program');
+        }
+        $response = $this->get('/opportunities?category=program&include_past=1&from=2026-10-26&to=2026-10-28&junk=discard&page=2')->assertOk();
+        $rows = $response->viewData('opportunities');
+        $this->assertSame(14, $rows->total());
+        $this->assertCount(2, $rows->items());
+        $this->assertStringContainsString('category=program', $rows->url(1));
+        $this->assertStringContainsString('include_past=1', $rows->url(1));
+        $this->assertStringContainsString('from=2026-10-26', $rows->url(1));
+        $this->assertStringContainsString('to=2026-10-28', $rows->url(1));
+        $this->assertStringEndsWith('#opportunity-results', $rows->url(1));
+        $this->assertStringNotContainsString('junk', $rows->url(1));
+        $response->assertSee('Page 2 of 2')->assertSee('Clear filters')->assertSee('type="submit"', false)
+            ->assertSee('method="get"', false)->assertDontSee('name="page"', false);
+        $this->get('/opportunities')->assertViewHas('applied', fn ($applied) => $applied === ['category' => '', 'from' => '', 'to' => '', 'include_past' => false]);
+    }
+
+    public function test_production_home_uses_three_current_public_cards_while_samples_need_no_records(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Sample content')->assertSee('These examples are fictional.')->assertSee('Ideas into Impact');
+        $this->item('Homepage past', '2026-10-01 12:00:00');
+        $this->item('Homepage draft', '2026-10-27 12:00:00', 'draft');
+        $this->item('Homepage archived', '2026-10-27 12:00:00', 'archived');
+        $ids = [];
+        for ($i = 0; $i < 4; $i++) {
+            $ids[] = $this->item('Home current '.$i, '2026-10-27 12:00:00')->id;
+        }
+        $this->app['env'] = 'production';
+        $response = $this->get('/')->assertOk()->assertSeeInOrder(['Home current 0', 'Home current 1', 'Home current 2'])
+            ->assertDontSee('Home current 3')->assertDontSee('Homepage past')->assertDontSee('Homepage draft')->assertDontSee('Homepage archived')
+            ->assertDontSee('Sample content')->assertDontSee('Ideas into Impact')->assertSee(route('opportunities.show', $ids[0]));
+        $this->assertCount(3, $response->viewData('opportunities'));
+    }
 }
