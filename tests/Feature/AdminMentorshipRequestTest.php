@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\MentorshipRequests\AdminMentorshipRequestProjection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Symfony\Component\Process\Process;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Tests\Support\MentorshipFixtures;
 use Tests\TestCase;
@@ -191,6 +192,131 @@ class AdminMentorshipRequestTest extends TestCase
             $this->fail('Inactive cached actor admitted');
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             $this->assertSame(403, $e->getStatusCode());
+        }
+    }
+
+    public function test_reads_at_microsecond_deadline_boundaries_are_idempotent_and_never_reserve_mail(): void
+    {
+        $this->freezeTime();
+        $id = $this->record();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->signIn($admin);
+        $record = DB::table('mentorship_requests')->find($id);
+        $expiry = \Illuminate\Support\Carbon::parse($record->expires_at);
+        $before = DB::table('mentorship_requests')->orderBy('id')->get()->toJson();
+        $attempts = DB::table('mentorship_request_mail_attempts')->get()->toJson();
+        $jobs = DB::table('jobs')->get()->toJson();
+        $writes = [];
+        DB::listen(function ($query) use (&$writes) {
+            if (preg_match('/^\s*(insert|update|delete)\b/i', $query->sql)) {
+                $writes[] = $query->sql;
+            }
+        });
+        foreach ([-1, 0, 1] as $offset) {
+            $this->travelTo($expiry->copy()->addMicroseconds($offset));
+            for ($repeat = 0; $repeat < 2; $repeat++) {
+                $snapshot = app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
+                $this->assertSame('pending', $snapshot['status']);
+                $this->assertNull($snapshot['facts']['expired_at']);
+                $this->assertNull($snapshot['facts']['responded_at']);
+                $this->assertSame(['created_at'], array_column($snapshot['timeline'], 'event'));
+                $this->assertSame('pending', app(AdminMentorshipRequestProjection::class)->browse($admin, 1)['requests'][0]['status']);
+                $this->get('/admin/mentorship-request-detail/'.$id)->assertOk()->assertSee('Pending')->assertSee('Not recorded');
+            }
+        }
+        $this->assertSame([], $writes);
+        $this->assertSame($before, DB::table('mentorship_requests')->orderBy('id')->get()->toJson());
+        $this->assertSame($attempts, DB::table('mentorship_request_mail_attempts')->get()->toJson());
+        $this->assertSame($jobs, DB::table('jobs')->get()->toJson());
+    }
+
+    public function test_read_context_selects_no_private_contact_or_credential_payloads(): void
+    {
+        $id = $this->record();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->signIn($admin);
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) { $queries[] = $query->sql; });
+        app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
+        foreach ($queries as $sql) {
+            $this->assertDoesNotMatchRegularExpression('/select\s+\*\s+from\s+"(?:users|student_profiles|startup_profiles|mentor_profiles)"/i', $sql, 'Read contexts must select narrow non-contact fields');
+            $this->assertDoesNotMatchRegularExpression('/"(?:contact_email|contact_phone|email|password|remember_token)"/i', $sql);
+        }
+    }
+
+    public function test_concurrent_admin_snapshot_and_participant_transition_are_bounded_and_consistent(): void
+    {
+        $this->assertSame('pgsql', DB::connection()->getDriverName());
+        $this->assertSame(0, DB::transactionLevel());
+        $this->freezeTime();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        // Repeat with independent committed fixtures; never reset or access a developer database.
+        for ($iteration = 0; $iteration < 3; $iteration++) {
+            $id = $this->record();
+            $identity = DB::table('mentorship_requests')->find($id);
+            $file = tempnam(sys_get_temp_dir(), 'trophy-admin-request-');
+            chmod($file, 0600);
+            file_put_contents($file, json_encode(['admin_id' => $admin->id, 'mentor_id' => $identity->mentor_user_id,
+                'request_id' => $id, 'now' => now()->format('Y-m-d\TH:i:s.uP')], JSON_THROW_ON_ERROR));
+            $workers = [];
+            try {
+                foreach ([1, 2] as $index) {
+                    $worker = new Process([PHP_BINARY, base_path('tests/Support/admin-request-race-worker.php'), $file, (string) $index], base_path(),
+                        ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => 'trophy_testing', 'DB_URL' => '',
+                            'APP_CONFIG_CACHE' => $file.'.config', 'QUEUE_CONNECTION' => 'database', 'MAIL_MAILER' => 'array', 'BCRYPT_ROUNDS' => '4']);
+                    $worker->setTimeout(20);
+                    $worker->start();
+                    $workers[] = $worker;
+                }
+                $deadline = microtime(true) + 10;
+                while (! is_file($file.'.ready1') || ! is_file($file.'.ready2')) {
+                    foreach ($workers as $worker) {
+                        $this->assertTrue($worker->isRunning(), $worker->getErrorOutput().$worker->getOutput());
+                        $worker->checkTimeout();
+                    }
+                    $this->assertLessThan($deadline, microtime(true), 'Owned workers readiness timed out');
+                    usleep(10000);
+                }
+                file_put_contents($file.'.go', 'go');
+                $results = [];
+                foreach ($workers as $worker) {
+                    $worker->wait();
+                    $this->assertTrue($worker->isSuccessful(), $worker->getErrorOutput().$worker->getOutput());
+                    $results[] = json_decode($worker->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+                }
+                [$read, $write] = $results;
+                $this->assertSame('declined', $write['status']);
+                $this->assertContains($read['status'], ['pending', 'declined']);
+                $this->assertSame([], $read['writes']);
+                $this->assertSame($read['status'] === 'pending', $read['facts']['responded_at'] === null);
+                $this->assertSame($read['status'] === 'pending' ? ['created_at'] : ['created_at', 'responded_at'], array_column($read['timeline'], 'event'));
+                $this->assertSame('declined', DB::table('mentorship_requests')->where('id', $id)->value('status'));
+                $this->assertSame('Race decision', DB::table('mentorship_requests')->where('id', $id)->value('decline_note'));
+                // Only the real participant transition may reserve decision mail.
+                $this->assertSame(['declined'], DB::table('mentorship_request_mail_attempts')->where('request_id', $id)->distinct()->pluck('event_type')->all());
+                $this->signIn($admin);
+                $before = DB::table('mentorship_requests')->where('id', $id)->get()->toJson();
+                $attempts = DB::table('mentorship_request_mail_attempts')->where('request_id', $id)->get()->toJson();
+                $jobs = DB::table('jobs')->get()->toJson();
+                for ($repeat = 0; $repeat < 2; $repeat++) {
+                    $snapshot = app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
+                    $this->assertSame('declined', $snapshot['status']);
+                }
+                $this->assertSame($before, DB::table('mentorship_requests')->where('id', $id)->get()->toJson());
+                $this->assertSame($attempts, DB::table('mentorship_request_mail_attempts')->where('request_id', $id)->get()->toJson());
+                $this->assertSame($jobs, DB::table('jobs')->get()->toJson());
+            } finally {
+                foreach ($workers as $worker) {
+                    if ($worker->isRunning()) {
+                        $worker->stop(1);
+                    }
+                }
+                foreach ([$file, $file.'.ready1', $file.'.ready2', $file.'.go'] as $path) {
+                    if (is_file($path)) {
+                        unlink($path);
+                    }
+                }
+            }
         }
     }
 }
