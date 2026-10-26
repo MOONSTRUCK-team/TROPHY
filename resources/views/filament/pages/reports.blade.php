@@ -15,6 +15,7 @@
             <p>{{ $summary['date_basis'] }}</p>
             <p>Applied range: {{ $appliedFrom ?? 'All time' }} to {{ $appliedTo ?? 'All time' }}. Generated at {{ $summary['generated_at'] }}.</p>
             @if($tab === 'users')<p>Enabled means currently active. Missing profiles are incomplete; administrator completeness is N/A.</p>@endif
+            @if($tab === 'requests')<p>Response hours include only accepted/declined requests with a response timestamp. One request may contribute to multiple current expertise groups; those groups need not sum to the overall total.</p>@endif
             <x-filament::button wire:click="exportCsv" wire:loading.attr="disabled" :disabled="$errors->isNotEmpty()">Export {{ \App\Services\Reporting\OperationalReport::TABS[$tab] }} CSV</x-filament::button>
             <div class="overflow-x-auto">
                 <table class="w-full text-left">

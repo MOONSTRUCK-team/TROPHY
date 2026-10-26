@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class OperationalReport
 {
-    public const TABS = ['users' => 'Users', 'mentor-onboarding' => 'Mentor onboarding'];
+    public const TABS = ['users' => 'Users', 'mentor-onboarding' => 'Mentor onboarding', 'requests' => 'Requests'];
 
     public function assertAuthorized(User $actor, int $credentialVersion): void
     {
@@ -24,14 +24,16 @@ class OperationalReport
     public function summarize(User $actor, int $credentialVersion, string $tab, ?string $from, ?string $to): array
     {
         $this->assertAuthorized($actor, $credentialVersion);
-        $methods = ['users' => 'users', 'mentor-onboarding' => 'mentorOnboarding'];
+        $methods = ['users' => 'users', 'mentor-onboarding' => 'mentorOnboarding', 'requests' => 'requests'];
         abort_unless(isset($methods[$tab]), 422);
         [$start, $end] = $this->localBounds($from, $to);
 
         return ['tab' => $tab, 'from' => $from ?: null, 'to' => $to ?: null,
-            'date_basis' => $tab === 'users'
-                ? 'Registration date; current account and profile state (Europe/Belgrade)'
-                : 'Account creation date with current joining path/approval state; original invitation issuance date with all later transport attempts (Europe/Belgrade). Activation credentials excluded.',
+            'date_basis' => match ($tab) {
+                'users' => 'Registration date; current account and profile state (Europe/Belgrade)',
+                'mentor-onboarding' => 'Account creation date with current joining path/approval state; original invitation issuance date with all later transport attempts (Europe/Belgrade). Activation credentials excluded.',
+                'requests' => 'Submission date; current stored outcomes, including responses after the selected period (Europe/Belgrade).',
+            },
             'generated_at' => now()->utc()->toIso8601String(), 'rows' => $this->{$methods[$tab]}($start, $end)];
     }
 
@@ -74,6 +76,38 @@ class OperationalReport
             ->whereIn('invitation_id', (clone $cohort)->select('id'))->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         foreach (['queued' => 'Queued', 'submitted' => 'Submitted (transport accepted)', 'failed' => 'Failed', 'cancelled' => 'Cancelled'] as $status => $label) {
             $rows[] = $this->row('Attempts for invitations originally issued in period', 'Transport attempts', $label, (int) ($attempts[$status] ?? 0), 'attempts');
+        }
+
+        return $rows;
+    }
+
+    private function requests(?Carbon $start, ?Carbon $end): array
+    {
+        $cohort = $this->bounded(DB::table('mentorship_requests as r'), 'r.created_at', $start, $end);
+        $outcomes = (clone $cohort)->selectRaw('r.status, count(*) as total')->groupBy('r.status')->pluck('total', 'status');
+        $rows = [$this->row('Requests', 'Total', 'All requests', (int) $outcomes->sum(), 'requests')];
+        foreach (['pending', 'accepted', 'declined', 'cancelled', 'expired'] as $status) {
+            $rows[] = $this->row('Current outcomes', 'Requests', ucfirst($status), (int) ($outcomes[$status] ?? 0), 'requests');
+        }
+        $response = (clone $cohort)->whereIn('r.status', ['accepted', 'declined'])->whereNotNull('r.responded_at')
+            ->selectRaw('count(*) as sample, avg(extract(epoch from (r.responded_at - r.created_at)) / 3600) as hours')->first();
+        $rows[] = $this->row('Response time', 'Sample count', 'Accepted/declined with response timestamp', (int) $response->sample, 'responses');
+        $rows[] = $this->row('Response time', 'Mean submission to response', 'Accepted/declined with response timestamp', $response->sample ? number_format((float) $response->hours, 1, '.', '') : 'N/A', 'hours');
+        $roles = (clone $cohort)->join('users as u', 'u.id', '=', 'r.requester_id')
+            ->selectRaw('u.role, count(*) as total')->groupBy('u.role')->pluck('total', 'role');
+        foreach (['student' => 'Student', 'startup' => 'Startup'] as $role => $label) {
+            $rows[] = $this->row('Requester type', 'Requests', $label, (int) ($roles[$role] ?? 0), 'requests');
+        }
+        $support = (clone $cohort)->join('support_types as s', 's.id', '=', 'r.support_type_id')
+            ->selectRaw('s.id, s.name, count(*) as total')->groupBy('s.id', 's.name')->orderBy('s.name')->orderBy('s.id')->get();
+        foreach ($support as $group) {
+            $rows[] = $this->row('Stored support choice', 'Requests', $group->name, (int) $group->total, 'requests');
+        }
+        $expertise = (clone $cohort)->leftJoin('mentor_profile_expertise_area as p', 'p.mentor_profile_id', '=', 'r.mentor_profile_id')
+            ->leftJoin('expertise_areas as e', 'e.id', '=', 'p.expertise_area_id')
+            ->selectRaw('e.id, e.name, count(distinct r.id) as total')->groupBy('e.id', 'e.name')->orderBy('e.name')->orderBy('e.id')->get();
+        foreach ($expertise as $group) {
+            $rows[] = $this->row("Requests by mentor's current expertise", 'Distinct requests', $group->name ?? 'No current expertise', (int) $group->total, 'requests');
         }
 
         return $rows;
