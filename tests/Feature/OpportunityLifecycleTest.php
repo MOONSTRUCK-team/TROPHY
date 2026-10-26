@@ -7,6 +7,7 @@ use App\Models\AdminActionLog;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Services\Opportunities\OpportunityLifecycle;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -18,7 +19,18 @@ use Tests\TestCase;
 
 class OpportunityLifecycleTest extends TestCase
 {
-    use DatabaseMigrations;
+    use DatabaseMigrations {
+        runDatabaseMigrations as private migrateTestingDatabase;
+    }
+
+    public function runDatabaseMigrations(): void
+    {
+        if (config('database.default') !== 'pgsql' || config('database.connections.pgsql.database') !== 'trophy_testing'
+            || DB::selectOne('select current_database() as name')->name !== 'trophy_testing') {
+            throw new \LogicException('Opportunity tests require trophy_testing before any migration.');
+        }
+        $this->migrateTestingDatabase();
+    }
 
     private array $ownedAdmins = [];
 
@@ -201,6 +213,55 @@ class OpportunityLifecycleTest extends TestCase
             }
         }
         $this->assertSame(4, AdminActionLog::count());
+    }
+
+    public function test_additive_migration_preserves_preexisting_account_recovery_review_and_invitation_rows(): void
+    {
+        $migration = require database_path('migrations/2026_10_26_090000_create_opportunities_and_extend_admin_action_logs.php');
+        $migration->down();
+        $admin = $this->admin();
+        $target = User::factory()->create();
+        $issuance = DB::table('admin_action_logs')->insertGetId(['actor_id' => $admin->id, 'target_user_id' => $target->id, 'action' => 'recovery_issued']);
+        DB::table('admin_action_logs')->insert(['actor_id' => $admin->id, 'target_user_id' => $target->id, 'action' => 'recovery_redeemed', 'issuance_id' => $issuance]);
+        DB::table('admin_action_logs')->insert(['actor_id' => $admin->id, 'target_user_id' => $target->id, 'action' => 'mentor_approved', 'reviewed_content_version' => 7]);
+        $invitation = DB::table('mentor_invitations')->insertGetId(['purpose' => 'invitation', 'email' => 'historic@example.test',
+            'full_name' => 'Historic Mentor', 'authorizing_admin_id' => $admin->id, 'token_hash' => str_repeat('b', 64), 'expires_at' => now()->addDays(14)]);
+        DB::table('admin_action_logs')->insert(['actor_id' => $admin->id, 'invitation_id' => $invitation, 'action' => 'mentor_invited']);
+        $before = DB::table('admin_action_logs')->orderBy('id')->get()->map(fn ($row) => (array) $row)->all();
+        $migration->up();
+        foreach ($before as $row) {
+            $this->assertEquals($row, array_intersect_key((array) DB::table('admin_action_logs')->find($row['id']), $row));
+        }
+        $this->assertSame(4, AdminActionLog::count());
+        $this->assertSame($issuance, AdminActionLog::where('action', 'recovery_redeemed')->sole()->issuance_id);
+    }
+
+    public function test_database_rejects_malformed_lifecycle_states_and_incomplete_durable_subjects(): void
+    {
+        $admin = $this->admin();
+        $draft = app(OpportunityLifecycle::class)->saveDraft($admin, $this->data(), 1);
+        foreach ([['status' => 'scheduled'], ['category' => 'invalid'], ['content_version' => 0],
+            ['status' => 'published'], ['status' => 'archived'], ['archived_from_status' => 'published']] as $changes) {
+            try {
+                DB::transaction(fn () => DB::table('opportunities')->where('id', $draft->id)->update($changes));
+                $this->fail('Expected database lifecycle constraint.');
+            } catch (QueryException $exception) {
+                $this->assertSame('23514', $exception->errorInfo[0]);
+            }
+        }
+        foreach ([[], ['target_type' => 'opportunity'], ['target_type' => 'opportunity', 'target_id' => 1, 'target_label' => 'Target'],
+            ['target_type' => 'other', 'target_id' => 1, 'target_label' => 'Target', 'target_snapshot' => '{}'],
+            ['target_type' => 'opportunity', 'target_id' => 0, 'target_label' => 'Target', 'target_snapshot' => '{}'],
+            ['target_type' => 'opportunity', 'target_id' => 1, 'target_label' => ' ', 'target_snapshot' => '{}']] as $subject) {
+            try {
+                DB::transaction(fn () => DB::table('admin_action_logs')->insert(['actor_id' => $admin->id, 'action' => 'opportunity_deleted'] + $subject));
+                $this->fail('Expected database subject constraint.');
+            } catch (QueryException $exception) {
+                $this->assertSame('23514', $exception->errorInfo[0]);
+            }
+        }
+        $this->assertSame(OpportunityStatus::Draft, $draft->fresh()->status);
+        $this->assertSame(1, AdminActionLog::count());
     }
 
     public function test_archive_transition_is_available_to_remove_content_reversibly(): void
