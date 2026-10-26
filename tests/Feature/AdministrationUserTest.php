@@ -3,20 +3,28 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\Users;
+use App\Models\AdminActionLog;
+use App\Models\MentorshipRequest;
 use App\Models\User;
 use App\Services\Administration\ManageAccountStatus;
+use App\Services\Mentors\MentorPublication;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\Process\Process;
 use Tests\Support\MentorshipFixtures;
 use Tests\TestCase;
 
 class AdministrationUserTest extends TestCase
 {
-    use MentorshipFixtures, DatabaseMigrations {
+    use DatabaseMigrations, MentorshipFixtures {
         runDatabaseMigrations as private migrateTestingDatabase;
     }
 
@@ -109,7 +117,7 @@ class AdministrationUserTest extends TestCase
         try {
             app(ManageAccountStatus::class)->deactivate($other, $admin, 2, 'Remove last operator');
             $this->fail('Inactive actor accepted');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+        } catch (HttpException $e) {
             $this->assertSame(403, $e->getStatusCode());
         }
         $this->assertTrue($admin->fresh()->isAdministrator());
@@ -126,7 +134,7 @@ class AdministrationUserTest extends TestCase
         $requester = $this->requester();
         $this->signIn($requester);
         $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor))->assertOk();
-        $record = \App\Models\MentorshipRequest::latest('id')->firstOrFail();
+        $record = MentorshipRequest::latest('id')->firstOrFail();
         $this->signIn($mentor->user);
         $this->post('/mentorship-requests/'.$record->id.'/accept')->assertRedirect();
         foreach (['pending', 'declined', 'cancelled', 'expired'] as $status) {
@@ -147,7 +155,7 @@ class AdministrationUserTest extends TestCase
         $target = User::factory()->create();
         $token = Password::broker('users')->createToken($target);
         DB::table('sessions')->insert(['id' => 'rollback-session', 'user_id' => $target->id, 'payload' => '', 'last_activity' => time()]);
-        \Illuminate\Support\Facades\Event::listen('eloquent.creating: App\\Models\\AdminActionLog', function ($entry) {
+        Event::listen('eloquent.creating: App\\Models\\AdminActionLog', function ($entry) {
             if ($entry->action === 'account_deactivated') {
                 throw new \RuntimeException('Owned audit failure');
             }
@@ -175,7 +183,7 @@ class AdministrationUserTest extends TestCase
         $workers = [];
         try {
             foreach ([0, 1] as $index) {
-                $worker = new \Symfony\Component\Process\Process([PHP_BINARY, base_path('tests/Support/account-status-race-worker.php'), $file, (string) $index], base_path(),
+                $worker = new Process([PHP_BINARY, base_path('tests/Support/account-status-race-worker.php'), $file, (string) $index], base_path(),
                     ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => 'trophy_testing', 'DB_URL' => '',
                         'APP_CONFIG_CACHE' => $file.'.config', 'MAIL_MAILER' => 'array', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array']);
                 $worker->setTimeout(20);
@@ -301,7 +309,7 @@ class AdministrationUserTest extends TestCase
         $this->assertSame($before, $after);
         $this->assertSame(2, $target->fresh()->credential_version);
         $this->assertDatabaseHas('admin_action_logs', ['action' => 'account_restored', 'target_user_id' => $target->id, 'actor_id' => $admin->id]);
-        $events = \App\Models\AdminActionLog::where('target_user_id', $target->id)->orderBy('id')->get();
+        $events = AdminActionLog::where('target_user_id', $target->id)->orderBy('id')->get();
         $this->assertSame(['account_deactivated', 'account_restored'], $events->pluck('action')->all());
         foreach ($events as $event) {
             $this->assertSame($admin->id, $event->actor_id);
@@ -324,16 +332,16 @@ class AdministrationUserTest extends TestCase
         $target = User::factory()->create();
         $devices = [];
         $switch = function ($id) {
-            \Illuminate\Support\Facades\Auth::forgetGuards();
+            Auth::forgetGuards();
             app('session')->forgetDrivers();
             app()->forgetInstance('session.store');
             $this->withCookie(config('session.cookie'), $id);
         };
         foreach ([1, 2] as $device) {
-            $id = \Illuminate\Support\Str::random(40);
+            $id = Str::random(40);
             DB::table('sessions')->insert(['id' => $id, 'user_id' => $target->id,
-                'payload' => base64_encode(json_encode(['_token' => \Illuminate\Support\Str::random(40),
-                    \Illuminate\Support\Facades\Auth::guard()->getName() => $target->id, 'credential_version' => 1])), 'last_activity' => time()]);
+                'payload' => base64_encode(json_encode(['_token' => Str::random(40),
+                    Auth::guard()->getName() => $target->id, 'credential_version' => 1])), 'last_activity' => time()]);
             $devices[] = $id;
             $switch($id);
             $this->get('/account/settings')->assertOk();
@@ -360,7 +368,7 @@ class AdministrationUserTest extends TestCase
         foreach ([[], ['approval_status' => 'pending'], ['public_consent_at' => null], ['consent_withdrawn_at' => now()],
             ['hidden_at' => now(), 'hide_reason' => 'Prior hiding'], ['biography' => null], ['availability' => 'not_accepting_requests']] as $facts) {
             $mentor = $this->requestMentor($facts);
-            $publication = app(\App\Services\Mentors\MentorPublication::class);
+            $publication = app(MentorPublication::class);
             $wasPublic = $publication->isPublic($mentor);
             $before = $mentor->fresh()->getRawOriginal();
             $admin = $this->administrator();
@@ -375,7 +383,7 @@ class AdministrationUserTest extends TestCase
         $admin = $this->administrator();
         app(ManageAccountStatus::class)->deactivate($admin, $mentor->user, 1, 'Reason');
         app(ManageAccountStatus::class)->restore($admin, $mentor->user, 1);
-        $this->assertFalse(app(\App\Services\Mentors\MentorPublication::class)->isPublic($mentor));
+        $this->assertFalse(app(MentorPublication::class)->isPublic($mentor));
     }
 
     public function test_disabled_guidance_uses_safe_support_contact_and_never_internal_reason(): void
@@ -420,7 +428,7 @@ class AdministrationUserTest extends TestCase
             try {
                 app(ManageAccountStatus::class)->restore($actor, $target, 1);
                 $this->fail('Unauthorized restore accepted');
-            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            } catch (HttpException $e) {
                 $this->assertSame(403, $e->getStatusCode());
             }
         }

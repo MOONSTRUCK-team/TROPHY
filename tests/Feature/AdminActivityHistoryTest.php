@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Filament\Pages\ActivityHistory;
 use App\Models\AdminActionLog;
 use App\Models\User;
+use App\Services\Administration\ManageAccountStatus;
 use App\Services\Opportunities\OpportunityLifecycle;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\Support\MentorshipFixtures;
 use Tests\TestCase;
@@ -17,7 +19,7 @@ class AdminActivityHistoryTest extends TestCase
 {
     private array $ownedAdmins = [];
 
-    use MentorshipFixtures, DatabaseMigrations {
+    use DatabaseMigrations, MentorshipFixtures {
         runDatabaseMigrations as private migrateTestingDatabase;
     }
 
@@ -222,7 +224,7 @@ class AdminActivityHistoryTest extends TestCase
         try {
             $page->set('selectedId', $event->id + 1);
             $this->fail('Selected identity is writable');
-        } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+        } catch (CannotUpdateLockedPropertyException) {
             $this->assertTrue(true);
         }
         $page = Livewire::test(ActivityHistory::class);
@@ -241,7 +243,7 @@ class AdminActivityHistoryTest extends TestCase
         $this->travelTo(now()->startOfSecond());
         $admin = $this->administrator();
         $target = User::factory()->create(['name' => 'Moderated Member']);
-        $moderation = app(\App\Services\Administration\ManageAccountStatus::class);
+        $moderation = app(ManageAccountStatus::class);
         $moderation->deactivate($admin, $target, 1, 'REASON NEVER SEARCHED');
         $moderation->restore($admin, $target, 1);
         $service = app(OpportunityLifecycle::class);

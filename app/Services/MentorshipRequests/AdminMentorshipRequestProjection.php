@@ -83,7 +83,7 @@ class AdminMentorshipRequestProjection
                 ->leftJoin('student_profiles as sp', 'sp.user_id', '=', 'u.id')
                 ->leftJoin('startup_profiles as tp', 'tp.user_id', '=', 'u.id')
                 ->select(['r.id', 'r.requester_id', 'r.mentor_user_id', 'u.role as requester_role', 'm.full_name as mentor_name', 's.name as support_name', 'r.status', 'r.created_at', 'r.expires_at', 'r.responded_at', 'r.cancelled_at', 'r.expired_at'])
-                ->selectRaw("COALESCE(sp.full_name, tp.full_name, u.name) as requester_name");
+                ->selectRaw('COALESCE(sp.full_name, tp.full_name, u.name) as requester_name');
             if ($state['status'] !== 'all') {
                 $query->where('r.status', $state['status']);
             }

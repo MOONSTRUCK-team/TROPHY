@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\MentorProfile;
 use App\Models\User;
-use App\Services\Mentors\MentorProfileCompleteness;
 use App\Services\Mentors\ManageMentorTaxonomy;
+use App\Services\Mentors\MentorProfileCompleteness;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;

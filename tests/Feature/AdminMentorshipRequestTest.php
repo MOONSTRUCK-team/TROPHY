@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\MentorshipRequestDetail;
+use App\Filament\Pages\MentorshipRequests;
 use App\Models\User;
 use App\Services\MentorshipRequests\AdminMentorshipRequestProjection;
-use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
-use Symfony\Component\Process\Process;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\Process\Process;
 use Tests\Support\MentorshipFixtures;
 use Tests\TestCase;
 
@@ -67,7 +72,7 @@ class AdminMentorshipRequestTest extends TestCase
         $this->assertSame($before, DB::table('mentorship_requests')->whereIn('id', $ids)->orderBy('id')->get()->toJson());
         $this->assertDatabaseCount('mentorship_request_mail_attempts', 0);
         $this->assertDatabaseCount('jobs', 0);
-        Livewire::test(\App\Filament\Pages\MentorshipRequests::class)->assertSee('Request #')->assertDontSee('mentor-private@example.test');
+        Livewire::test(MentorshipRequests::class)->assertSee('Request #')->assertDontSee('mentor-private@example.test');
     }
 
     public function test_service_and_page_reject_nonadministrators_stale_and_inactive_admins(): void
@@ -76,15 +81,17 @@ class AdminMentorshipRequestTest extends TestCase
             $actor = User::factory()->create($attributes);
             $this->actingAs($actor)->withSession(['credential_version' => 1]);
             $queries = [];
-            DB::listen(function ($query) use (&$queries) { $queries[] = $query->sql; });
+            DB::listen(function ($query) use (&$queries) {
+                $queries[] = $query->sql;
+            });
             try {
                 app(AdminMentorshipRequestProjection::class)->browse($actor, 1);
                 $this->fail('Unauthorized reader admitted');
-            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            } catch (HttpException $e) {
                 $this->assertSame(403, $e->getStatusCode());
             }
             $this->assertFalse(collect($queries)->contains(fn ($sql) => str_contains($sql, 'mentorship_requests')));
-            Livewire::test(\App\Filament\Pages\MentorshipRequests::class)->assertForbidden();
+            Livewire::test(MentorshipRequests::class)->assertForbidden();
         }
     }
 
@@ -143,14 +150,14 @@ class AdminMentorshipRequestTest extends TestCase
             $this->assertEquals($before, DB::table('mentorship_requests')->find($id));
         }
         try {
-            Livewire::test(\App\Filament\Pages\MentorshipRequestDetail::class, ['request' => (string) $id])->set('routeRequestId', $id + 1);
+            Livewire::test(MentorshipRequestDetail::class, ['request' => (string) $id])->set('routeRequestId', $id + 1);
             $this->fail('Locked id accepted tampering');
-        } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+        } catch (CannotUpdateLockedPropertyException) {
             $this->assertTrue(true);
         }
         foreach (['accept', 'decline', 'cancel', 'retryMail'] as $method) {
-            $this->assertFalse(method_exists(\App\Filament\Pages\MentorshipRequestDetail::class, $method));
-            $this->assertFalse(method_exists(\App\Filament\Pages\MentorshipRequests::class, $method));
+            $this->assertFalse(method_exists(MentorshipRequestDetail::class, $method));
+            $this->assertFalse(method_exists(MentorshipRequests::class, $method));
             $this->assertFalse(method_exists(AdminMentorshipRequestProjection::class, $method));
         }
         foreach (['0', '-1', 'abc', '01', '9999999999999999999', '99999999'] as $invalid) {
@@ -168,21 +175,23 @@ class AdminMentorshipRequestTest extends TestCase
             $actor = User::factory()->create(['role' => $role, 'credential_version' => $role === 'administrator' ? 2 : 1]);
             $this->actingAs($actor)->withSession(['credential_version' => 1]);
             $queries = [];
-            DB::listen(function ($query) use (&$queries) { $queries[] = $query->sql; });
+            DB::listen(function ($query) use (&$queries) {
+                $queries[] = $query->sql;
+            });
             try {
                 app(AdminMentorshipRequestProjection::class)->detail($actor, $id, 1);
                 $this->fail('Unauthorized detail admitted');
-            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            } catch (HttpException $e) {
                 $this->assertSame(403, $e->getStatusCode());
             }
             $this->assertFalse(collect($queries)->contains(fn ($sql) => str_contains($sql, 'mentorship_requests')));
-            Livewire::test(\App\Filament\Pages\MentorshipRequestDetail::class, ['request' => (string) $id])->assertForbidden();
+            Livewire::test(MentorshipRequestDetail::class, ['request' => (string) $id])->assertForbidden();
         }
         $admin = User::factory()->create(['role' => 'administrator']);
         try {
             app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
             $this->fail('Spoofed actor admitted');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+        } catch (HttpException $e) {
             $this->assertSame(403, $e->getStatusCode());
         }
         $this->signIn($admin);
@@ -190,7 +199,7 @@ class AdminMentorshipRequestTest extends TestCase
         try {
             app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
             $this->fail('Inactive cached actor admitted');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+        } catch (HttpException $e) {
             $this->assertSame(403, $e->getStatusCode());
         }
     }
@@ -202,7 +211,7 @@ class AdminMentorshipRequestTest extends TestCase
         $admin = User::factory()->create(['role' => 'administrator']);
         $this->signIn($admin);
         $record = DB::table('mentorship_requests')->find($id);
-        $expiry = \Illuminate\Support\Carbon::parse($record->expires_at);
+        $expiry = Carbon::parse($record->expires_at);
         $before = DB::table('mentorship_requests')->orderBy('id')->get()->toJson();
         $attempts = DB::table('mentorship_request_mail_attempts')->get()->toJson();
         $jobs = DB::table('jobs')->get()->toJson();
@@ -236,7 +245,9 @@ class AdminMentorshipRequestTest extends TestCase
         $admin = User::factory()->create(['role' => 'administrator']);
         $this->signIn($admin);
         $queries = [];
-        DB::listen(function ($query) use (&$queries) { $queries[] = $query->sql; });
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = $query->sql;
+        });
         app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
         foreach ($queries as $sql) {
             $this->assertDoesNotMatchRegularExpression('/select\s+\*\s+from\s+"(?:users|student_profiles|startup_profiles|mentor_profiles)"/i', $sql, 'Read contexts must select narrow non-contact fields');

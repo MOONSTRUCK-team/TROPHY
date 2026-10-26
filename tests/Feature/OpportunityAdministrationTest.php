@@ -9,6 +9,7 @@ use App\Services\Opportunities\OpportunityLifecycle;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -198,7 +199,7 @@ class OpportunityAdministrationTest extends TestCase
             try {
                 Livewire::test(Opportunities::class)->set($field, $value);
                 $this->fail('Client replaced locked '.$field);
-            } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+            } catch (CannotUpdateLockedPropertyException) {
                 $this->assertTrue(true, $field.' is locked');
             }
         }

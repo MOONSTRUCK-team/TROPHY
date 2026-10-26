@@ -5,6 +5,8 @@ use App\Services\Administration\ManageAccountStatus;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 if (getenv('APP_ENV') !== 'testing' || getenv('DB_CONNECTION') !== 'pgsql'
     || getenv('DB_DATABASE') !== 'trophy_testing' || getenv('DB_URL')
@@ -35,11 +37,11 @@ while (! is_file($argv[1].'.go')) {
 try {
     app(ManageAccountStatus::class)->deactivate($actor, $target, 1, 'Concurrent operator removal');
     echo 'success';
-} catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+} catch (HttpException $e) {
     if ($e->getStatusCode() !== 403) {
         throw $e;
     }
     echo 'denied';
-} catch (\Illuminate\Validation\ValidationException) {
+} catch (ValidationException) {
     echo 'denied';
 }
