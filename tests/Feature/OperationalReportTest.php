@@ -71,6 +71,74 @@ class OperationalReportTest extends TestCase
         return $rows;
     }
 
+    public function test_onboarding_uses_account_and_original_issuance_cohorts_with_independent_transport(): void
+    {
+        Carbon::setTestNow('2026-10-27 12:00:00 UTC');
+        $admin = $this->administrator();
+        $mentor = $this->requestMentor(['joining_path' => 'invitation', 'approval_status' => 'changes_requested']);
+        DB::table('users')->where('id', $mentor->user_id)->update(['created_at' => '2026-10-25 12:00:00']);
+        foreach (['accepted', 'cancelled', 'expired', 'open', 'outside', 'activation'] as $index => $state) {
+            $id = DB::table('mentor_invitations')->insertGetId([
+                'purpose' => $state === 'activation' ? 'activation' : 'invitation',
+                'email' => $state.'@example.test', 'full_name' => 'PRIVATE INVITATION CANARY',
+                'internal_notes' => 'PRIVATE INVITATION NOTES', 'authorizing_admin_id' => $admin->id,
+                'token_hash' => hash('sha256', $state), 'generation' => 3,
+                'created_at' => $state === 'outside' ? '2026-10-24 21:59:59' : '2026-10-25 12:00:00',
+                'updated_at' => now(), 'expires_at' => in_array($state, ['accepted', 'cancelled', 'expired']) ? now() : now()->addDay(),
+                'accepted_at' => $state === 'accepted' ? now() : null,
+                'activated_at' => $state === 'activation' ? now() : null,
+                'cancelled_at' => in_array($state, ['accepted', 'cancelled']) ? now() : null,
+            ]);
+            foreach (['queued', 'submitted', 'failed', 'cancelled'] as $generation => $status) {
+                DB::table('mentor_mail_attempts')->insert([
+                    'id' => (string) \Illuminate\Support\Str::uuid(), 'invitation_id' => $id,
+                    'event_type' => $state === 'activation' ? 'activation' : 'invitation',
+                    'event_key' => $state.$status, 'generation' => $generation + 1,
+                    'recipient' => $state.'@example.test', 'status' => $status, 'created_at' => now(),
+                ]);
+            }
+        }
+        $before = $this->domainFacts();
+        $page = Livewire::test(Reports::class)->call('selectTab', 'mentor-onboarding')->assertOk()
+            ->set('from', '2026-10-25')->set('to', '2026-10-25')->call('applyFilters')->assertHasNoErrors();
+        $summary = $page->get('summary');
+        $this->assertSame(1, $this->value($summary, 'Mentor accounts', 'Total', 'All paths'));
+        $this->assertSame(1, $this->value($summary, 'Current joining path', 'Accounts', 'Invitation'));
+        $this->assertSame(1, $this->value($summary, 'Current approval state', 'Accounts', 'Changes requested'));
+        $this->assertSame(4, $this->value($summary, 'Invitations originally issued in period', 'Total', 'All invitations'));
+        foreach (['Accepted', 'Cancelled', 'Expired', 'Open'] as $state) {
+            $this->assertSame(1, $this->value($summary, 'Invitations originally issued in period', 'Current lifecycle', $state));
+        }
+        foreach (['Queued', 'Submitted (transport accepted)', 'Failed', 'Cancelled'] as $state) {
+            $this->assertSame(4, $this->value($summary, 'Attempts for invitations originally issued in period', 'Transport attempts', $state));
+        }
+        $this->assertSummaryCsv($page->instance());
+        $page->call('applyFilters')->call('exportCsv')->assertFileDownloaded('mentor-onboarding-summary.csv');
+        $this->assertSame($before, $this->domainFacts());
+        $this->assertStringNotContainsString('PRIVATE INVITATION', json_encode($summary));
+        Carbon::setTestNow();
+    }
+
+    private function domainFacts(): array
+    {
+        $facts = [];
+        foreach (['mentor_invitations', 'mentor_mail_attempts', 'mentorship_requests', 'mentorship_request_mail_attempts', 'jobs', 'admin_action_logs'] as $table) {
+            $facts[$table] = DB::table($table)->orderBy('id')->get()->toJson();
+        }
+
+        return $facts;
+    }
+
+    private function assertSummaryCsv(Reports $page): void
+    {
+        $summary = $page->summary;
+        $csv = $this->csv($page);
+        $this->assertCount(count($summary['rows']) + 1, $csv);
+        foreach ($summary['rows'] as $i => $row) {
+            $this->assertSame(array_map('strval', [$summary['tab'], $summary['from'] ?? '', $summary['to'] ?? '', $summary['date_basis'], ...array_values($row), $summary['generated_at']]), $csv[$i + 1]);
+        }
+    }
+
     public function test_zero_date_is_rejected_without_widening(): void
     {
         $this->administrator();
