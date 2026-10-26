@@ -46,7 +46,7 @@ class Reports extends Page
     {
         abort_unless(static::canAccess(), 403);
         $this->validate(['from' => ['nullable', 'string'], 'to' => ['nullable', 'string']]);
-        $summary = app(OperationalReport::class)->summarize(auth()->user(), (int) session('credential_version'), $this->tab, $this->from ?: null, $this->to ?: null);
+        $summary = app(OperationalReport::class)->summarize(auth()->user(), (int) session('credential_version'), $this->tab, $this->from === '' ? null : $this->from, $this->to === '' ? null : $this->to);
         $this->summary = $summary;
         $this->appliedFrom = $summary['from'];
         $this->appliedTo = $summary['to'];

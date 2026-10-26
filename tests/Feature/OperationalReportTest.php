@@ -4,14 +4,16 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\Reports;
 use App\Models\User;
-use App\Services\Reporting\OperationalReport;
-use App\Services\Profiles\ProfileCompleteness;
 use App\Services\Mentors\MentorProfileCompleteness;
+use App\Services\Profiles\ProfileCompleteness;
+use App\Services\Reporting\OperationalReport;
+use Carbon\Carbon;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\MentorshipFixtures;
 use Tests\TestCase;
 
@@ -83,7 +85,7 @@ class OperationalReportTest extends TestCase
         $admin = $this->administrator();
         foreach ([['2026-10-25', '2026-10-24 22:00:00', '2026-10-25 23:00:00'], ['2026-03-29', '2026-03-28 23:00:00', '2026-03-29 22:00:00']] as [$day, $start, $end]) {
             // users.created_at has second precision: PostgreSQL rounds fractional seconds.
-            foreach ([\Carbon\Carbon::parse($start)->subSecond(), \Carbon\Carbon::parse($start), \Carbon\Carbon::parse($end)->subSecond(), \Carbon\Carbon::parse($end)] as $date) {
+            foreach ([Carbon::parse($start)->subSecond(), Carbon::parse($start), Carbon::parse($end)->subSecond(), Carbon::parse($end)] as $date) {
                 DB::table('users')->insert(['name' => 'Boundary', 'email' => uniqid().'@example.test', 'password' => 'unused', 'role' => 'student', 'status' => 'active', 'created_at' => $date->format('Y-m-d H:i:s.u')]);
             }
             $service = app(OperationalReport::class);
@@ -119,8 +121,12 @@ class OperationalReportTest extends TestCase
         $page->set('from', '2026-10-26')->set('to', '2026-10-25')->call('applyFilters')->assertHasErrors(['to']);
         $page->call('exportCsv')->assertStatus(422);
         $page = Livewire::test(Reports::class)->set('from', '2027-01-01')->call('applyFilters')->assertHasNoErrors();
+        $page->set('from', '2026-02-30')->call('applyFilters')->assertHasErrors(['from']);
+        $page->set('from', '2027-01-01')->call('applyFilters')->assertHasNoErrors();
         $page->call('exportCsv')->assertFileDownloaded('users-summary.csv');
         $this->assertSame(0, $this->value($page->get('summary'), 'Accounts', 'Registered', 'All roles'));
+        $page->set('from', '2025-01-01')->set('to', '2025-01-01')->call('applyFilters');
+        $this->assertSame(1, $this->value($page->get('summary'), 'Accounts', 'Registered', 'All roles'));
     }
 
     public function test_current_completeness_and_minimized_projection_across_roles(): void
@@ -166,7 +172,7 @@ class OperationalReportTest extends TestCase
                 try {
                     app(OperationalReport::class)->summarize($actor, 1, 'users', null, null);
                     $this->fail('Unauthorized service read');
-                } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                } catch (HttpException $e) {
                     $this->assertSame(403, $e->getStatusCode());
                 }
             }
@@ -184,7 +190,7 @@ class OperationalReportTest extends TestCase
                 try {
                     app(OperationalReport::class)->assertAuthorized($admin, 1);
                     $this->fail('Stale direct service access');
-                } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                } catch (HttpException $e) {
                     $this->assertSame(403, $e->getStatusCode());
                 }
                 DB::table('users')->where('id', $admin->id)->update(['status' => 'active', 'role' => 'administrator', 'credential_version' => 1]);
