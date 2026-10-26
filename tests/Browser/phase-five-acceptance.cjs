@@ -74,11 +74,19 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     assert.deepEqual(await calendar.locator('.date-picker-weekdays span').allTextContents(), ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], 'Monday-first calendar');
     await calendar.getByRole('spinbutton', { name: 'Year', exact: true }).fill(year);
     await calendar.getByRole('spinbutton', { name: 'Year', exact: true }).press('Tab');
-    await calendar.getByRole('combobox', { name: 'Month', exact: true }).selectOption(String(Number(month) - 1));
+    await chooseMonth(page, id, Number(month) - 1);
     await calendar.locator(`[data-date="${value}"]`).click();
     assert.equal(page.url(), before, 'date selection remains pending until Search');
     assert.equal(await page.locator('#' + id + '-value').innerText(), value.split('-').reverse().join('.') + '.', 'numeric Serbian picker display');
     assert.equal(await page.locator(`input[type=hidden][name="${id.endsWith('from') ? 'from' : 'to'}"]`).inputValue(), value);
+  }
+  function monthName(index) {
+    return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][index];
+  }
+  async function chooseMonth(page, id, month) {
+    await page.locator('#' + id + '-month').click();
+    await page.locator('#' + id + '-month-options').getByRole('option', { name: monthName(month), exact: true }).click();
+    await page.waitForFunction(({ id, month }) => document.getElementById(id + '-month-selection')?.textContent === month, { id, month: monthName(month) });
   }
   async function dateKeyboard(page) {
     const trigger = page.locator('#opportunity-from');
@@ -88,13 +96,13 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await shot(page, 'guest-calendar', page.viewportSize().width);
     const first = await page.locator(':focus').getAttribute('data-date');
     assert.ok(first, 'opening focuses a calendar day');
-    assert.equal(await calendar.getByRole('combobox', { name: 'Month', exact: true }).inputValue(), String(Number(first.split('-')[1]) - 1), 'month selector matches opened calendar');
+    assert.equal(await page.locator('#opportunity-from-month-selection').innerText(), monthName(Number(first.split('-')[1]) - 1), 'month selector matches opened calendar');
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(first => Date.parse(document.activeElement?.dataset.date) - Date.parse(first) === 86400000, first);
     await page.keyboard.press('ArrowDown');
     await page.waitForFunction(first => Date.parse(document.activeElement?.dataset.date) - Date.parse(first) === 8 * 86400000, first);
     const moved = await page.locator(':focus').getAttribute('data-date');
-    assert.equal(await calendar.getByRole('combobox', { name: 'Month', exact: true }).inputValue(), String(Number(moved.split('-')[1]) - 1), 'month selector follows keyboard navigation');
+    assert.equal(await page.locator('#opportunity-from-month-selection').innerText(), monthName(Number(moved.split('-')[1]) - 1), 'month selector follows keyboard navigation');
     assert.equal((Date.parse(moved) - Date.parse(first)) / 86400000, 8, 'arrows move by day and week');
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('input[type=hidden][name=from]').inputValue(), moved);
@@ -111,6 +119,75 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     assert.equal(await trigger.evaluate(el => el === document.activeElement), true, 'Clear returns focus');
     const values = await page.locator('#opportunity-filters').evaluate(form => new FormData(form).getAll('from'));
     assert.deepEqual(values, [''], 'one successful value per date field');
+  }
+  async function compactCalendar(page, width) {
+    const trigger = page.locator('#opportunity-from');
+    const calendar = page.locator('#opportunity-from-calendar');
+    const month = page.locator('#opportunity-from-month');
+    const monthText = page.locator('#opportunity-from-month-selection');
+    const menu = page.locator('#opportunity-from-month-options');
+    const year = calendar.getByLabel('Year', { exact: true });
+    await page.evaluate(() => {
+      window.calendarMonthChanges = [];
+      document.getElementById('opportunity-from').closest('.date-picker').addEventListener('dropdown-change', event => window.calendarMonthChanges.push(event.detail));
+    });
+    await trigger.click();
+    const heights = [];
+    for (const [targetYear, targetMonth, cells] of [[2021, 1, 28], [2026, 3, 35], [2026, 7, 42]]) {
+      await year.fill(String(targetYear));
+      await year.press('Tab');
+      await chooseMonth(page, 'opportunity-from', targetMonth);
+      await page.waitForFunction(cells => document.querySelectorAll('#opportunity-from-calendar .date-picker-cell').length === cells, cells);
+      assert.equal(await calendar.locator('.date-picker-cell').count(), cells, 'only required calendar weeks render');
+      const geometry = await calendar.evaluate(el => {
+        const rect = selector => el.querySelector(selector).getBoundingClientRect();
+        const month = rect('.date-picker-month summary');
+        const year = rect('input[aria-label=Year]');
+        return { monthHeight: month.height, yearHeight: year.height, aligned: Math.abs(month.top - year.top),
+          clearGap: rect('.date-picker-clear').top - rect('.date-picker-days').bottom, height: el.getBoundingClientRect().height };
+      });
+      assert.equal(geometry.monthHeight, 36);
+      assert.equal(geometry.yearHeight, 36);
+      assert.ok(geometry.aligned <= 1, 'compact month/year controls align');
+      assert.ok(Math.abs(geometry.clearGap) <= 1, 'Clear directly follows the final week');
+      heights.push(geometry.height);
+    }
+    assert.ok(Math.abs(heights[1] - heights[0] - 44) <= 1 && Math.abs(heights[2] - heights[1] - 44) <= 1, 'four/five/six weeks grow by one day row');
+    await calendar.getByRole('button', { name: 'Next month', exact: true }).click();
+    await page.waitForFunction(() => document.getElementById('opportunity-from-month-selection').textContent === 'September');
+    await calendar.getByRole('button', { name: 'Previous month', exact: true }).click();
+    await page.waitForFunction(() => document.getElementById('opportunity-from-month-selection').textContent === 'August');
+    await year.fill('2027');
+    await year.press('Tab');
+    assert.equal(await monthText.innerText(), 'August', 'year change retains synchronized month');
+    await year.fill('2026');
+    await year.press('Tab');
+    await chooseMonth(page, 'opportunity-from', 0);
+    await calendar.locator('[data-date="2026-01-31"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => document.activeElement?.dataset.date === '2026-02-01');
+    assert.equal(await monthText.innerText(), 'February', 'keyboard crossing synchronizes shared month');
+    const changes = await page.evaluate(() => window.calendarMonthChanges);
+    assert.ok(changes.length >= 4 && changes.every(change => change.id === 'opportunity-from-month' && typeof change.value === 'number' && change.value >= 0 && change.value <= 11), 'public month change payload stays numeric');
+    await month.click();
+    const optionGeometry = await menu.getByRole('option', { name: 'February', exact: true }).boundingBox();
+    assert.equal(optionGeometry.height, 36, 'month options use compact shared styling');
+    await shot(page, 'guest-calendar-month-menu', width);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.isVisible(), false, 'first Escape closes month menu');
+    assert.equal(await calendar.isVisible(), true, 'first Escape preserves calendar');
+    assert.equal(await month.evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await calendar.isVisible(), false, 'second Escape closes calendar');
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
+    await trigger.click();
+    await month.click();
+    await page.getByRole('heading', { name: 'Opportunities', exact: true }).click();
+    assert.equal(await calendar.isVisible(), false, 'outside dismisses calendar with nested menu');
+    await trigger.click();
+    assert.equal(await menu.isVisible(), false, 'reopening calendar leaves month menu closed');
+    await calendar.getByRole('button', { name: 'Clear date', exact: true }).click();
   }
   async function opportunityFilterGeometry(page, width) {
     await page.locator('#opportunity-from').waitFor({ state: 'visible' });
@@ -174,9 +251,9 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await page.waitForFunction(id => Boolean(document.activeElement?.dataset.date) && document.getElementById(id + '-calendar').contains(document.activeElement), id);
       await checkRing(page.locator(':focus'));
       const calendar = page.locator('#' + id + '-calendar');
-      for (const label of ['Month', 'Year']) {
-        await calendar.getByLabel(label, { exact: true }).focus();
-        await checkRing(calendar.getByLabel(label, { exact: true }));
+      for (const control of [page.locator('#' + id + '-month'), calendar.getByLabel('Year', { exact: true })]) {
+        await control.focus();
+        await checkRing(control);
       }
       await page.keyboard.press('Escape');
       assert.equal(await trigger.evaluate(el => el === document.activeElement), true, 'Escape returns date trigger focus');
@@ -230,6 +307,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await opportunityFilterGeometry(guest, width);
       await opportunityDateFocus(guest, width);
       await dateKeyboard(guest);
+      await compactCalendar(guest, width);
       const titles = await guest.locator('.opportunity-card h2, .opportunity-card h3').allTextContents();
       assert.deepEqual(titles.filter(title => title.startsWith(f.prefix)), Array.from({ length: 12 }, (_, i) => `${f.prefix} Upcoming ${String(i).padStart(2, '0')}`), 'stable upcoming date/id order');
       assert.equal((await guest.locator('main').innerText()).includes(f.prefix + ' Past'), false);

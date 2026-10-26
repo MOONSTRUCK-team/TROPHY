@@ -39,7 +39,7 @@
     get cells() {
         const offset = (this.date(this.year, this.month, 1).getUTCDay() + 6) % 7;
         const days = this.date(this.year, this.month + 1, 0).getUTCDate();
-        return Array.from({ length: 42 }, (_, index) => {
+        return Array.from({ length: Math.ceil((offset + days) / 7) * 7 }, (_, index) => {
             const day = index - offset + 1;
             return { key: index, day: day &gt; 0 &amp;&amp; day &lt;= days ? day : null, value: day &gt; 0 &amp;&amp; day &lt;= days ? this.iso(this.date(this.year, this.month, day)) : '' };
         });
@@ -57,7 +57,11 @@
             this.focusDay();
         });
     },
-    close(restore = true) { this.open = false; if (restore) this.$refs.trigger.focus(); },
+    close(restore = true) {
+        this.$dispatch('dropdown-close', { id: {{ \Illuminate\Support\Js::from($id.'-month') }} });
+        this.open = false;
+        if (restore) this.$refs.trigger.focus();
+    },
     select(value) { this.value = value; this.close(); },
     changeMonth(month, year = this.year) {
         year = Math.min(9999, Math.max(1, Number(year) || this.year));
@@ -75,7 +79,8 @@
         this.showMonth(this.iso(date)); this.focusDay();
     }
 }" @click.outside="close(false)" @keydown.escape="if (open) { $event.preventDefault(); $event.stopPropagation(); close(); }"
-    @focusout="if (!$el.contains($event.relatedTarget)) open = false">
+    @focusout="if (!$el.contains($event.relatedTarget)) close(false)"
+    @dropdown-change="if ($event.detail.id === {{ \Illuminate\Support\Js::from($id.'-month') }}) changeMonth($event.detail.value)">
     <div :hidden="enhanced">
         <label for="{{ $id }}-native">{{ $label }}</label>
         <input id="{{ $id }}-native" type="date" name="{{ $name }}" value="{{ $value }}" :disabled="enhanced">
@@ -97,9 +102,8 @@
                 <button type="button" aria-label="Next month" :disabled="year === 9999 &amp;&amp; month === 11" @click="changeMonth(month + 1)">›</button>
             </div>
             <div class="date-picker-month-controls">
-                <select aria-label="Month" @change="changeMonth($event.target.value)">
-                    <template x-for="(name, index) in months" :key="name"><option :value="index" :selected="index === month" x-text="name"></option></template>
-                </select>
+                <x-dropdown :id="$id.'-month'" label="Month" alpine-model="month" :numeric-values="true" :hide-label="true" compact-class="date-picker-month"
+                    :selected="0" :options="collect(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'])->map(fn ($name, $index) => ['id' => $index, 'name' => $name])->all()" />
                 <input type="number" aria-label="Year" min="1" max="9999" step="1" :value="year" @change="changeMonth(month, $event.target.value); $el.value = year" @keydown.enter.prevent="changeMonth(month, $event.target.value); $el.value = year; focusDay()">
             </div>
             <div class="date-picker-weekdays" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
