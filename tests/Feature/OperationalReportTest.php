@@ -1,0 +1,258 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\Reports;
+use App\Models\User;
+use App\Services\Mentors\MentorProfileCompleteness;
+use App\Services\Profiles\ProfileCompleteness;
+use App\Services\Reporting\OperationalReport;
+use Carbon\Carbon;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Support\MentorshipFixtures;
+use Tests\TestCase;
+
+class OperationalReportTest extends TestCase
+{
+    use DatabaseMigrations, MentorshipFixtures {
+        runDatabaseMigrations as private migrateTestingDatabase;
+    }
+
+    public function runDatabaseMigrations(): void
+    {
+        if (config('database.default') !== 'pgsql' || config('database.connections.pgsql.database') !== 'trophy_testing'
+            || DB::selectOne('select current_database() as name')->name !== 'trophy_testing') {
+            throw new \LogicException('Report tests require trophy_testing.');
+        }
+        $this->migrateTestingDatabase();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+    }
+
+    private function administrator(): User
+    {
+        $admin = User::factory()->create(['role' => 'administrator', 'created_at' => '2025-01-01']);
+        $this->signIn($admin);
+
+        return $admin;
+    }
+
+    private function value(array $summary, string $section, string $metric, string $group): mixed
+    {
+        return collect($summary['rows'])->first(fn ($row) => $row['section'] === $section && $row['metric'] === $metric && $row['group'] === $group)['value'];
+    }
+
+    private function csv(Reports $page): array
+    {
+        ob_start();
+        $page->exportCsv()->sendContent();
+        $raw = ob_get_clean();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $raw);
+        $this->assertStringContainsString("\r\n", $raw);
+        $stream = fopen('php://temp', 'w+');
+        fwrite($stream, substr($raw, 3));
+        rewind($stream);
+        $rows = [];
+        while (($row = fgetcsv($stream, escape: '')) !== false) {
+            $rows[] = $row;
+        }
+        fclose($stream);
+
+        return $rows;
+    }
+
+    public function test_zero_date_is_rejected_without_widening(): void
+    {
+        $this->administrator();
+        $page = Livewire::test(Reports::class)->set('from', '2026-10-25')->set('to', '2026-10-25')->call('applyFilters');
+        $summary = $page->get('summary');
+        $page->set('from', '0')->call('applyFilters')->assertHasErrors(['from']);
+        $this->assertSame($summary, $page->get('summary'));
+    }
+
+    public function test_both_dst_days_use_independent_local_midnights_and_one_sided_bounds(): void
+    {
+        $admin = $this->administrator();
+        foreach ([['2026-10-25', '2026-10-24 22:00:00', '2026-10-25 23:00:00'], ['2026-03-29', '2026-03-28 23:00:00', '2026-03-29 22:00:00']] as [$day, $start, $end]) {
+            // users.created_at has second precision: PostgreSQL rounds fractional seconds.
+            foreach ([Carbon::parse($start)->subSecond(), Carbon::parse($start), Carbon::parse($end)->subSecond(), Carbon::parse($end)] as $date) {
+                DB::table('users')->insert(['name' => 'Boundary', 'email' => uniqid().'@example.test', 'password' => 'unused', 'role' => 'student', 'status' => 'active', 'created_at' => $date->format('Y-m-d H:i:s.u')]);
+            }
+            $service = app(OperationalReport::class);
+            $summary = $service->summarize($admin, 1, 'users', $day, $day);
+            $this->assertSame(2, $this->value($summary, 'Accounts', 'Registered', 'All roles'));
+            $this->assertSame($summary['rows'], $service->summarize($admin, 1, 'users', $day, $day)['rows']);
+        }
+        $service = app(OperationalReport::class);
+        $this->assertSame(3, $this->value($service->summarize($admin, 1, 'users', '2026-10-25', null), 'Accounts', 'Registered', 'All roles'));
+        $this->assertSame(4, $this->value($service->summarize($admin, 1, 'users', null, '2026-03-29'), 'Accounts', 'Registered', 'All roles'));
+        $this->assertSame(9, $this->value($service->summarize($admin, 1, 'users', null, null), 'Accounts', 'Registered', 'All roles'));
+        $this->assertSame(0, $this->value($service->summarize($admin, 1, 'users', '2027-01-01', null), 'Accounts', 'Registered', 'All roles'));
+    }
+
+    public function test_drafts_and_database_changes_preserve_snapshot_invalid_search_blocks_download_until_valid_search(): void
+    {
+        $this->administrator();
+        $page = Livewire::test(Reports::class);
+        $summary = $page->get('summary');
+        $csv = $this->csv($page->instance());
+        User::factory()->create();
+        $page->set('from', '2027-01-01');
+        $this->assertSame($summary, $page->get('summary'));
+        $this->assertSame($csv, $this->csv($page->instance()));
+        foreach (['2026-02-30', '2026-1-01', '1899-01-01', '10000-01-01', 'bad', ['bad'], []] as $bad) {
+            $page->set('from', $bad)->call('applyFilters')->assertHasErrors(['from']);
+            $this->assertSame($summary, $page->get('summary'));
+            $page->call('exportCsv')->assertStatus(422);
+            // A new request retains the last good cohort; recovery requires a valid Search.
+            $page = Livewire::test(Reports::class)->set('from', '2027-01-01')->call('applyFilters');
+            $summary = $page->get('summary');
+        }
+        $page->set('from', '2026-10-26')->set('to', '2026-10-25')->call('applyFilters')->assertHasErrors(['to']);
+        $page->call('exportCsv')->assertStatus(422);
+        $page = Livewire::test(Reports::class)->set('from', '2027-01-01')->call('applyFilters')->assertHasNoErrors();
+        $page->set('from', '2026-02-30')->call('applyFilters')->assertHasErrors(['from']);
+        $page->set('from', '2027-01-01')->call('applyFilters')->assertHasNoErrors();
+        $page->call('exportCsv')->assertFileDownloaded('users-summary.csv');
+        $this->assertSame(0, $this->value($page->get('summary'), 'Accounts', 'Registered', 'All roles'));
+        $page->set('from', '2025-01-01')->set('to', '2025-01-01')->call('applyFilters');
+        $this->assertSame(1, $this->value($page->get('summary'), 'Accounts', 'Registered', 'All roles'));
+    }
+
+    public function test_current_completeness_and_minimized_projection_across_roles(): void
+    {
+        $admin = $this->administrator();
+        $student = $this->requester();
+        $startup = $this->requester('startup');
+        $mentor = $this->requestMentor(['full_name' => 'PRIVATE NAME CANARY', 'contact_phone' => 'PRIVATE PHONE CANARY', 'biography' => 'PRIVATE BIO CANARY']);
+        $this->assertTrue(app(ProfileCompleteness::class)->isComplete($student->studentProfile));
+        $this->assertTrue(app(ProfileCompleteness::class)->isComplete($startup->startupProfile));
+        $this->assertTrue(app(MentorProfileCompleteness::class)->isComplete($mentor));
+        $page = Livewire::test(Reports::class);
+        foreach (['Student', 'Startup', 'Mentor'] as $role) {
+            $this->assertSame(1, $this->value($page->get('summary'), 'Current profile completeness', 'Complete', $role));
+        }
+        $this->assertSame(1, $this->value($page->get('summary'), 'Current profile completeness', 'N/A', 'Administrator'));
+        $student->studentProfile->update(['goals' => null, 'completed_at' => now()]);
+        DB::table('expertise_areas')->whereIn('id', $mentor->expertiseAreas()->pluck('expertise_areas.id'))->update(['active' => false]);
+        $page->call('applyFilters');
+        foreach (['Student', 'Mentor'] as $role) {
+            $this->assertSame(1, $this->value($page->get('summary'), 'Current profile completeness', 'Incomplete', $role));
+        }
+        $serialized = json_encode([$page->get('summary'), $this->csv($page->instance())]);
+        foreach (['PRIVATE NAME CANARY', 'PRIVATE PHONE CANARY', 'PRIVATE BIO CANARY', $admin->email, $admin->password, 'requester-private@example.test', 'mentor-private@example.test'] as $private) {
+            $this->assertStringNotContainsString($private, $serialized);
+            $page->assertDontSee($private);
+        }
+        foreach ($page->get('summary')['rows'] as $row) {
+            $this->assertSame(['section', 'metric', 'group', 'value', 'unit'], array_keys($row));
+        }
+    }
+
+    public function test_guest_roles_actor_forgery_and_stale_access_are_denied_before_profile_reads(): void
+    {
+        $this->get('/admin/reports')->assertRedirect('/admin/login');
+        $admin = $this->administrator();
+        foreach (['student', 'startup', 'mentor'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+            $this->signIn($user);
+            $this->get('/admin/reports')->assertForbidden();
+            Livewire::test(Reports::class)->assertForbidden();
+            foreach ([$admin, $user] as $actor) {
+                try {
+                    app(OperationalReport::class)->summarize($actor, 1, 'users', null, null);
+                    $this->fail('Unauthorized service read');
+                } catch (HttpException $e) {
+                    $this->assertSame(403, $e->getStatusCode());
+                }
+            }
+        }
+        foreach ([['status', 'inactive'], ['status', 'suspended'], ['role', 'student'], ['credential_version', 2]] as [$field, $value]) {
+            foreach (['$refresh', 'applyFilters', 'selectTab', 'exportCsv'] as $action) {
+                $this->signIn($admin->fresh());
+                $page = Livewire::test(Reports::class);
+                DB::table('users')->where('id', $admin->id)->update([$field => $value]);
+                DB::enableQueryLog();
+                DB::flushQueryLog();
+                $page->call($action, ...($action === 'selectTab' ? ['users'] : []))->assertForbidden();
+                $this->assertStringNotContainsString('profiles', collect(DB::getQueryLog())->pluck('query')->implode('\n'));
+                DB::disableQueryLog();
+                try {
+                    app(OperationalReport::class)->assertAuthorized($admin, 1);
+                    $this->fail('Stale direct service access');
+                } catch (HttpException $e) {
+                    $this->assertSame(403, $e->getStatusCode());
+                }
+                DB::table('users')->where('id', $admin->id)->update(['status' => 'active', 'role' => 'administrator', 'credential_version' => 1]);
+            }
+        }
+    }
+
+    public function test_applied_state_is_locked_and_invalid_tab_cannot_dispatch(): void
+    {
+        $this->administrator();
+        foreach (['summary' => [], 'appliedFrom' => '2020-01-01', 'appliedTo' => '2027-01-01', 'tab' => 'users;drop'] as $property => $value) {
+            try {
+                Livewire::test(Reports::class)->set($property, $value);
+                $this->fail('Client changed locked '.$property);
+            } catch (CannotUpdateLockedPropertyException) {
+                $this->assertTrue(true);
+            }
+        }
+        Livewire::test(Reports::class)->call('selectTab', 'assertAuthorized')->assertStatus(422);
+    }
+
+    public function test_csv_writer_round_trips_unicode_and_neutralizes_formula_and_control_prefixes(): void
+    {
+        $this->administrator();
+        $page = Livewire::test(Reports::class)->instance();
+        $labels = ["Čačak, \"science\"\r\nnext", '=1+1', '+cmd', '-cmd', '@cmd', '＝1', '＋1', '－1', '＠1', "\u{200B}\u{00A0}=1", "\tplain", "\nplain", "\rplain", 'Plain text'];
+        // Trusted server-side summary injection exercises the writer future taxonomy tabs share.
+        $page->summary['rows'] = array_map(fn ($group) => ['section' => 'Taxonomy', 'metric' => 'Count', 'group' => $group, 'value' => 2, 'unit' => 'accounts'], $labels);
+        $rows = $this->csv($page);
+        foreach ($labels as $index => $label) {
+            $this->assertSame(in_array($index, [0, 13]) ? $label : "'".$label, $rows[$index + 1][6]);
+            $this->assertSame('2', $rows[$index + 1][7]);
+        }
+    }
+
+    public function test_administrator_opens_filters_and_exports_users(): void
+    {
+        $this->administrator();
+        $student = $this->requester();
+        $student->forceFill(['created_at' => '2026-10-25 12:00:00'])->save();
+        foreach (['inactive', 'suspended', 'invited'] as $status) {
+            User::factory()->create(['role' => 'student', 'status' => $status, 'created_at' => '2026-10-25 12:00:00']);
+        }
+        $this->get('/admin/reports')->assertOk()->assertSee('Reports');
+        $page = Livewire::test(Reports::class)->set('from', '2026-10-25')->set('to', '2026-10-25')->call('applyFilters')->assertHasNoErrors();
+        $summary = $page->get('summary');
+        $this->assertSame(4, $this->value($summary, 'Accounts', 'Registered', 'All roles'));
+        $this->assertSame(1, $this->value($summary, 'Accounts', 'Currently enabled', 'All roles'));
+        $this->assertSame(1, $this->value($summary, 'Current profile completeness', 'Complete', 'Student'));
+        $this->assertSame(3, $this->value($summary, 'Current profile completeness', 'Incomplete', 'Student'));
+        $response = $page->instance()->exportCsv();
+        $stream = fopen('php://temp', 'w+');
+        ob_start();
+        $response->sendContent();
+        fwrite($stream, substr(ob_get_clean(), 3));
+        rewind($stream);
+        $header = fgetcsv($stream, escape: '');
+        $this->assertSame(['report', 'from', 'to', 'date_basis', 'section', 'metric', 'group', 'value', 'unit', 'generated_at'], $header);
+        foreach ($summary['rows'] as $row) {
+            $this->assertSame(array_map('strval', [$summary['tab'], $summary['from'], $summary['to'], $summary['date_basis'], ...array_values($row), $summary['generated_at']]), fgetcsv($stream, escape: ''));
+        }
+        $this->assertFalse(fgetcsv($stream, escape: ''));
+        fclose($stream);
+    }
+}
