@@ -14,7 +14,6 @@
                 <x-date-picker id="opportunity-to" name="to" label="To date" :value="$applied['to']" />
             </div>
             <label for="opportunity-past"><input id="opportunity-past" type="checkbox" name="include_past" value="1" @checked($applied['include_past'])> Include past opportunities</label>
-            <p>Dates use Europe/Belgrade time and include both selected days. Choose filters, then press Search to update results.</p>
             <div class="hero-actions"><button class="button" type="submit">Search</button><a class="text-link" href="{{ route('opportunities.index') }}#opportunity-results">Clear filters</a></div>
         </form>
         <section @if($opportunities->total() > 3) id="opportunity-results" @endif class="mentor-results {{ $opportunities->isEmpty() ? 'mentor-results-empty' : '' }}" aria-label="Opportunity search results">
