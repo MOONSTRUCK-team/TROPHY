@@ -31,6 +31,8 @@ class Opportunities extends Page
 
     public string $internalNote = '';
 
+    public string $reason = '';
+
     #[Locked]
     public ?int $selectedId = null;
 
@@ -56,7 +58,7 @@ class Opportunities extends Page
     public function newOpportunity(): void
     {
         abort_unless(static::canAccess(), 403);
-        $this->reset('form', 'internalNote', 'selectedId', 'selectedVersion', 'snapshot', 'confirmingAction', 'statusMessage');
+        $this->reset('form', 'internalNote', 'reason', 'selectedId', 'selectedVersion', 'snapshot', 'confirmingAction', 'statusMessage');
         $this->resetValidation();
     }
 
@@ -77,10 +79,12 @@ class Opportunities extends Page
         $this->selectedId = $record->id;
         $this->selectedVersion = $record->content_version;
         $this->snapshot = ['title' => $record->title, 'status' => $record->status->value,
+            'archived_from_status' => $record->archived_from_status, 'archive_reason' => $record->archive_reason,
             'published_at' => $record->published_at?->timezone('Europe/Belgrade')->format('Y-m-d H:i:s T')];
         $this->form = $record->only(['title', 'category', 'description', 'source', 'external_link']);
         $this->form['occurs_at'] = $record->occurs_at->timezone('Europe/Belgrade')->format('Y-m-d\TH:i:s');
         $this->internalNote = '';
+        $this->reason = '';
         $this->confirmingAction = null;
         $this->statusMessage = null;
         $this->resetValidation();
@@ -98,11 +102,16 @@ class Opportunities extends Page
             if (Validator::make(['date' => $data['occurs_at'] ?? null], ['date' => 'required|date'])->passes()) {
                 $data['occurs_at'] = Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->utc()->toIso8601String();
             }
-            $record = app(OpportunityLifecycle::class)->saveDraft(auth()->user(), $data,
-                (int) session('credential_version'), $this->selectedId ? $this->selectedRecord() : null,
-                $this->selectedVersion, $this->internalNote);
+            $service = app(OpportunityLifecycle::class);
+            $selected = $this->selectedId ? $this->selectedRecord() : null;
+            $record = ($this->snapshot['status'] ?? null) === OpportunityStatus::Published->value
+                ? $service->savePublished(auth()->user(), $selected, $data, $this->selectedVersion ?? 0,
+                    (int) session('credential_version'), $this->internalNote)
+                : $service->saveDraft(auth()->user(), $data, (int) session('credential_version'), $selected,
+                    $this->selectedVersion, $this->internalNote);
             $this->loadRecord($record);
-            $this->statusMessage = 'Draft saved. It is private until you confirm Publish.';
+            $this->statusMessage = $record->status === OpportunityStatus::Published
+                ? 'Published changes saved. They are public immediately.' : 'Draft saved. It is private until you confirm Publish.';
         } catch (ValidationException $e) {
             $this->showErrors($e);
         }
@@ -110,28 +119,68 @@ class Opportunities extends Page
 
     public function confirmPublish(): void
     {
+        $this->beginConfirmation('publish', ['draft']);
+    }
+
+    public function confirmArchive(): void
+    {
+        $this->beginConfirmation('archive', ['draft', 'published']);
+    }
+
+    public function confirmRestore(): void
+    {
+        $this->beginConfirmation('restore', ['archived']);
+    }
+
+    private function beginConfirmation(string $action, array $states): void
+    {
         abort_unless(static::canAccess(), 403);
-        $this->confirmingAction = 'publish';
+        abort_unless($this->selectedId && in_array($this->snapshot['status'] ?? null, $states, true), 422);
+        $this->resetValidation();
+        $this->reason = '';
+        $this->statusMessage = null;
+        $this->confirmingAction = $action;
     }
 
     public function cancelConfirmation(): void
     {
         abort_unless(static::canAccess(), 403);
         $this->confirmingAction = null;
+        $this->reason = '';
         $this->resetValidation();
     }
 
     public function publish(): void
     {
+        $this->performLifecycleAction('publish');
+    }
+
+    public function archive(): void
+    {
+        $this->performLifecycleAction('archive');
+    }
+
+    public function restore(): void
+    {
+        $this->performLifecycleAction('restore');
+    }
+
+    private function performLifecycleAction(string $action): void
+    {
         abort_unless(static::canAccess(), 403);
-        abort_unless($this->confirmingAction === 'publish', 422);
+        abort_unless($this->confirmingAction === $action, 422);
         $this->statusMessage = null;
         $this->resetValidation();
         try {
-            $record = app(OpportunityLifecycle::class)->publish(auth()->user(), $this->selectedRecord(),
-                $this->selectedVersion ?? 0, (int) session('credential_version'), $this->internalNote);
+            $service = app(OpportunityLifecycle::class);
+            $record = $service->$action(auth()->user(), $this->selectedRecord(), $this->selectedVersion ?? 0,
+                (int) session('credential_version'), $action === 'archive' ? $this->reason : $this->internalNote);
             $this->loadRecord($record);
-            $this->statusMessage = 'Published on '.$this->snapshot['published_at'].'.';
+            $this->statusMessage = match ($action) {
+                'publish' => 'Published on '.$this->snapshot['published_at'].'.',
+                'archive' => 'Archived. Public access is removed; the recorded origin is retained.',
+                'restore' => 'Restored to '.ucfirst($this->snapshot['status']).'.',
+            };
         } catch (ValidationException $e) {
             $this->showErrors($e);
         }

@@ -8,9 +8,14 @@
             @if($snapshot)
                 <p><strong>{{ $snapshot['title'] }}</strong> <span class="mentor-status-badge">{{ ucfirst($snapshot['status']) }}</span></p>
                 @if($snapshot['published_at'])<p>Published on {{ $snapshot['published_at'] }}. The first publication date is retained.</p>@endif
+                @if($snapshot['status'] === 'archived')
+                    <p>Archived from {{ ucfirst($snapshot['archived_from_status']) }}. Restore returns to this recorded state.</p>
+                    <p>Internal archive reason: {{ $snapshot['archive_reason'] }}</p>
+                @endif
             @endif
             @error('opportunity')<p role="alert">{{ $message }}</p>@if($selectedId)<x-filament::button wire:click="selectOpportunity({{ $selectedId }})" color="gray">Reload opportunity</x-filament::button>@endif @enderror
             <form wire:submit="save" class="account-form" aria-busy="false" wire:loading.attr="aria-busy">
+                <fieldset @disabled(($snapshot['status'] ?? null) === 'archived')>
                 @foreach(['title' => ['Title', 'text', 200, 'opportunity-title'], 'description' => ['Description (plain text)', 'textarea', 10000, 'opportunity-description'], 'source' => ['Source', 'text', 255, 'opportunity-source'], 'occurs_at' => ['Event date / deadline (Europe/Belgrade)', 'datetime-local', null, 'opportunity-date'], 'external_link' => ['External link (HTTP or HTTPS)', 'url', 2048, 'opportunity-link']] as $field => [$label, $type, $limit, $id])
                     <div>
                         <label for="{{ $id }}">{{ $label }} (required)</label>
@@ -23,18 +28,37 @@
                     </div>
                 @endforeach
                 <x-dropdown id="opportunity-category" label="Category (required)" wire-model="form.category" :selected="$form['category'] ?? ''" :required="true" :options="[['id' => 'funding', 'name' => 'Funding'], ['id' => 'event', 'name' => 'Event'], ['id' => 'program', 'name' => 'Program']]" :error="$errors->first('category')" />
+                </fieldset>
                 <div><label for="opportunity-note">Internal note (optional, administrators only)</label><textarea id="opportunity-note" wire:model="internalNote" maxlength="1000" aria-describedby="opportunity-note-error" @if($errors->has('internalNote')) aria-invalid="true" @endif></textarea><p id="opportunity-note-error" class="field-error">{{ $errors->first('internalNote') }}</p></div>
-                <x-filament::button type="submit" wire:loading.attr="disabled">Save draft</x-filament::button>
+                @if(($snapshot['status'] ?? null) !== 'archived')<x-filament::button type="submit" wire:loading.attr="disabled">{{ ($snapshot['status'] ?? null) === 'published' ? 'Save published changes' : 'Save draft' }}</x-filament::button>@endif
             </form>
             <div class="mentor-admin-actions">
                 <x-filament::button color="gray" wire:click="newOpportunity" wire:loading.attr="disabled">New opportunity</x-filament::button>
                 @if(($snapshot['status'] ?? null) === 'draft')<x-filament::button wire:click="confirmPublish" wire:loading.attr="disabled">Publish</x-filament::button>@endif
+                @if(in_array($snapshot['status'] ?? null, ['draft', 'published']))<x-filament::button color="gray" wire:click="confirmArchive" wire:loading.attr="disabled">Archive</x-filament::button>@endif
+                @if(($snapshot['status'] ?? null) === 'archived')<x-filament::button wire:click="confirmRestore" wire:loading.attr="disabled">Restore to {{ ucfirst($snapshot['archived_from_status']) }}</x-filament::button>@endif
             </div>
             @if($confirmingAction === 'publish')
                 <div class="review-confirmation" role="group" aria-labelledby="opportunity-confirm-heading">
                     <h3 id="opportunity-confirm-heading">Confirm publication</h3>
                     <p>Publish the saved version of {{ $snapshot['title'] ?? '' }} now? It becomes public immediately. Save any unsaved changes first.</p>
                     <x-filament::button wire:click="publish" wire:loading.attr="disabled">Confirm Publish</x-filament::button>
+                    <x-filament::button color="gray" wire:click="cancelConfirmation" wire:loading.attr="disabled">Cancel</x-filament::button>
+                </div>
+            @endif
+            @if(in_array($confirmingAction, ['archive', 'restore']))
+                <div class="review-confirmation" role="group" aria-labelledby="opportunity-transition-heading">
+                    <h3 id="opportunity-transition-heading">{{ $confirmingAction === 'archive' ? 'Confirm archive' : 'Confirm restoration' }}</h3>
+                    @if($confirmingAction === 'archive')
+                        <p>Archive {{ $snapshot['title'] }}? Public access is removed. You can restore it to {{ ucfirst($snapshot['status']) }} later.</p>
+                        <label for="opportunity-reason">Internal archive reason (required)</label>
+                        <textarea id="opportunity-reason" wire:model="reason" maxlength="2000" aria-describedby="opportunity-reason-error" @if($errors->has('reason')) aria-invalid="true" @endif></textarea>
+                        <p id="opportunity-reason-error" class="field-error">{{ $errors->first('reason') }}</p>
+                        <x-filament::button wire:click="archive" wire:loading.attr="disabled">Confirm Archive</x-filament::button>
+                    @else
+                        <p>Restore {{ $snapshot['title'] }} to {{ ucfirst($snapshot['archived_from_status']) }}? {{ $snapshot['archived_from_status'] === 'published' ? 'It becomes public immediately, retaining the first publication date.' : 'It remains a private draft until explicitly published.' }}</p>
+                        <x-filament::button wire:click="restore" wire:loading.attr="disabled">Confirm Restore</x-filament::button>
+                    @endif
                     <x-filament::button color="gray" wire:click="cancelConfirmation" wire:loading.attr="disabled">Cancel</x-filament::button>
                 </div>
             @endif
