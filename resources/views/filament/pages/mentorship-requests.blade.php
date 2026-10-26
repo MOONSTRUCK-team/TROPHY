@@ -11,11 +11,15 @@
             </form>
             <ul class="mentor-workspace-list">
                 @foreach($requests as $request)
-                    <li class="admin-collection-row" wire:key="request-{{ $request['id'] }}">
-                        <a class="admin-record-card" aria-label="View request #{{ $request['id'] }}" href="{{ \App\Filament\Pages\MentorshipRequestDetail::getUrl(['request' => $request['id']] + $state) }}">
-                            <span class="mentor-workspace-card-header"><span class="admin-record-title">Request #{{ $request['id'] }}</span><span class="mentor-status-badge">{{ ucfirst($request['status']) }}</span></span>
-                            <span class="admin-record-facts">{{ $request['requester_name'] }} ({{ $request['requester_role'] }}) → {{ $request['mentor_name'] }} (mentor)</span>
-                            <span class="admin-record-facts">{{ $request['support_name'] }} · Created {{ $request['created_at'] }} · Deadline {{ $request['expires_at'] }} (UTC)</span>
+                    <li class="mentor-clickable-card" wire:key="request-{{ $request['id'] }}">
+                        <a class="mentor-card-link mentor-workspace-card-link" aria-label="View request #{{ $request['id'] }}" href="{{ \App\Filament\Pages\MentorshipRequestDetail::getUrl(['request' => $request['id']] + $state) }}">
+                            <div class="mentor-workspace-card-header"><div><h3>Request #{{ $request['id'] }}</h3><p>{{ $request['requester_name'] }} ({{ $request['requester_role'] }}) → {{ $request['mentor_name'] }} (mentor)</p></div></div>
+                            <dl class="mentor-workspace-statuses">
+                                <div><dt>Status</dt><dd><span class="mentor-status-badge">{{ ucfirst($request['status']) }}</span></dd></div>
+                                <div><dt>Support</dt><dd>{{ $request['support_name'] }}</dd></div>
+                                <div><dt>Created (UTC)</dt><dd>{{ $request['created_at'] }}</dd></div>
+                                <div><dt>Deadline (UTC)</dt><dd>{{ $request['expires_at'] }}</dd></div>
+                            </dl>
                         </a>
                     </li>
                 @endforeach

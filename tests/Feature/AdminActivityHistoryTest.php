@@ -95,10 +95,10 @@ class AdminActivityHistoryTest extends TestCase
         foreach (['History Operator' => 4, 'HISTORY-OPERATOR@EXAMPLE.TEST' => 4, 'Mentor approved' => 1,
             'mentor_approved' => 1, 'Legacy Mentor' => 1, 'Invited Scientist' => 1, 'Durable research call' => 2] as $search => $count) {
             $page->set('search', $search)->call('applyFilters');
-            $this->assertSame($count, $page->viewData('entries')->total());
+            $this->assertSame($count, $page->instance()->activityCards()['entries']->total());
         }
         $page->set('search', '')->set('action', 'mentor_invitation_issued')->call('applyFilters');
-        $this->assertSame([$issued->id], $page->viewData('entries')->pluck('id')->all());
+        $this->assertSame([$issued->id], $page->instance()->activityCards()['entries']->pluck('id')->all());
         $page->set('search', 'no match')->call('applyFilters')->assertSee('No activity found');
         $this->assertSame('Hidden internal snippet', $approval->fresh()->note);
     }
@@ -115,13 +115,13 @@ class AdminActivityHistoryTest extends TestCase
         }
         $this->event($admin, $target, ['created_at' => '2026-10-25 23:00:00+00']);
         $page = Livewire::test(ActivityHistory::class)->set('from', '2026-10-25')->set('to', '2026-10-25')->call('applyFilters');
-        $entries = $page->viewData('entries');
+        $entries = $page->instance()->activityCards()['entries'];
         $this->assertSame(22, $entries->total());
         $this->assertSame(array_slice(array_reverse($ids), 0, 20), $entries->pluck('id')->all());
         $this->assertStringContainsString('from=2026-10-25', $entries->url(2));
         $this->assertStringContainsString('#activity-results', $entries->url(2));
         $page->set('page', 2);
-        $this->assertSame([$ids[0], $first->id], $page->viewData('entries')->pluck('id')->all());
+        $this->assertSame([$ids[0], $first->id], $page->instance()->activityCards()['entries']->pluck('id')->all());
         $page->call('applyFilters')->assertSet('page', 1);
         $page->set('page', 99)->assertSee('No activity found')->assertSee('Return to the first page');
     }
@@ -162,7 +162,7 @@ class AdminActivityHistoryTest extends TestCase
         $target = User::factory()->create();
         $reason = $this->event($admin, $target, ['action' => 'account_deactivated', 'note' => 'PRIVATE REASON']);
         $routine = $this->event($admin, $target, ['note' => '<script>PRIVATE NOTE</script>', 'mentor_message' => 'Explanation shared with mentor']);
-        $page = Livewire::test(ActivityHistory::class)->assertSee('View activity')
+        $page = Livewire::test(ActivityHistory::class)->assertSee('Activity Mentor approved')
             ->assertDontSee('PRIVATE REASON')->assertDontSee('PRIVATE NOTE')->assertDontSee('Explanation shared with mentor');
         $page->call('selectEvent', $reason->id)->assertSee('Internal reason (administrators only)')->assertSee('PRIVATE REASON')
             ->assertDontSee('Optional internal note')->assertDontSee('PRIVATE NOTE');
@@ -174,6 +174,36 @@ class AdminActivityHistoryTest extends TestCase
         $page->call('closeEvent')->assertDontSee('PRIVATE NOTE');
         DB::table('users')->where('id', $admin->id)->update(['credential_version' => 2]);
         $page->call('selectEvent', $reason->id)->assertForbidden()->assertDontSee('PRIVATE REASON');
+    }
+
+    public function test_cards_toggle_switch_and_reset_without_writes_or_eager_private_hydration(): void
+    {
+        $admin = $this->administrator();
+        $target = User::factory()->create();
+        $first = $this->event($admin, $target, ['note' => 'FIRST PRIVATE NOTE']);
+        $second = $this->event($admin, $target, ['note' => 'SECOND PRIVATE NOTE']);
+        $before = DB::table('admin_action_logs')->orderBy('id')->get()->toJson();
+        $page = Livewire::test(ActivityHistory::class);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $cards = $page->instance()->activityCards();
+        $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
+        DB::disableQueryLog();
+        $this->assertSame(['entries', 'selected'], array_keys($cards));
+        $this->assertNull($cards['selected']);
+        $this->assertSame(['id', 'actor', 'actor_email', 'action', 'target', 'time', 'datetime'], array_keys($cards['entries']->first()));
+        $this->assertStringNotContainsString('"note"', $queries);
+        $this->assertStringNotContainsString('"target_snapshot"', $queries);
+        $page->call('selectEvent', $first->id)->assertSet('selectedId', $first->id)
+            ->assertSee('FIRST PRIVATE NOTE')->assertDontSee('SECOND PRIVATE NOTE');
+        $page->call('selectEvent', $first->id)->assertSet('selectedId', null)->assertDontSee('FIRST PRIVATE NOTE');
+        $page->call('selectEvent', $first->id)->call('selectEvent', $second->id)->assertSet('selectedId', $second->id)
+            ->assertSee('SECOND PRIVATE NOTE')->assertDontSee('FIRST PRIVATE NOTE');
+        $page->call('closeEvent')->assertSet('selectedId', null)->assertDontSee('SECOND PRIVATE NOTE')
+            ->assertDispatched('activity-focus', id: 'activity-event-'.$second->id);
+        $page->call('selectEvent', $second->id)->set('search', 'missing actor')->call('applyFilters')
+            ->assertSet('selectedId', null)->assertSet('page', 1)->assertSee('No activity found');
+        $this->assertSame($before, DB::table('admin_action_logs')->orderBy('id')->get()->toJson());
     }
 
     public function test_hard_deleted_identity_is_exact_searchable_and_details_allowlist_retained_facts(): void
@@ -191,13 +221,13 @@ class AdminActivityHistoryTest extends TestCase
         $before = DB::table('admin_action_logs')->orderBy('id')->get()->toJson();
         $page = Livewire::test(ActivityHistory::class)->set('search', '%_')->call('applyFilters')
             ->assertSee('Deleted opportunity: '.$draft->title)->assertDontSee('PRIVATE DELETE REASON');
-        $this->assertSame(3, $page->viewData('entries')->total());
-        foreach ($page->viewData('entries') as $entry) {
+        $this->assertSame(3, $page->instance()->activityCards()['entries']->total());
+        foreach ($page->instance()->activityCards()['entries'] as $entry) {
             $this->assertSame('Deleted opportunity: '.$draft->title, $entry['target']);
         }
         $page->call('selectEvent', $deleted->id)->assertSee('PRIVATE DELETE REASON')->assertSee('Retained Consortium')
             ->assertSee('program')->assertSee('2026-12-01T11:00:00.000000Z')->assertDontSee('PRIVATE BODY')->assertDontSee('PRIVATE ARCHIVE REASON');
-        $this->assertSame(['id', 'title', 'source', 'category', 'occurs_at', 'published_at'], array_keys($page->viewData('selected')['snapshot']));
+        $this->assertSame(['id', 'title', 'source', 'category', 'occurs_at', 'published_at'], array_keys($page->instance()->activityCards()['selected']['snapshot']));
         $this->assertNull($draft->fresh());
         $this->assertSame($before, DB::table('admin_action_logs')->orderBy('id')->get()->toJson());
         foreach (AdminActionLog::all() as $event) {
@@ -236,6 +266,13 @@ class AdminActivityHistoryTest extends TestCase
         DB::disableQueryLog();
         $this->assertStringNotContainsString('"note"', $queries);
         $this->assertStringNotContainsString('"target_snapshot"', $queries);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $page->call('activityCards')->assertForbidden();
+        $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
+        DB::disableQueryLog();
+        $this->assertStringNotContainsString('"note"', $queries);
+        $this->assertStringNotContainsString('"target_snapshot"', $queries);
     }
 
     public function test_every_lifecycle_and_moderation_action_is_attributable_and_searchable_once_per_command(): void
@@ -270,12 +307,12 @@ class AdminActivityHistoryTest extends TestCase
                 $this->assertTrue($event->created_at->equalTo(now()));
             }
             $page->set('search', ucfirst(str_replace('_', ' ', $action)))->call('applyFilters');
-            $this->assertSame($count, $page->viewData('entries')->total());
+            $this->assertSame($count, $page->instance()->activityCards()['entries']->total());
         }
         $page->set('search', 'Historical grant')->call('applyFilters');
-        $this->assertSame(2, $page->viewData('entries')->total());
+        $this->assertSame(2, $page->instance()->activityCards()['entries']->total());
         $page->set('search', 'Renamed grant')->call('applyFilters');
-        $this->assertSame(5, $page->viewData('entries')->total());
+        $this->assertSame(5, $page->instance()->activityCards()['entries']->total());
         foreach (['REASON NEVER SEARCHED', 'NOTE NEVER SEARCHED', 'Description excluded'] as $private) {
             $page->set('search', $private)->call('applyFilters')->assertSee('No activity found');
         }

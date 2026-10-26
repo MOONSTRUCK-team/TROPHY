@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -53,8 +54,8 @@ class ActivityHistory extends Page
     {
         abort_unless(static::canAccess(), 403);
         abort_unless(DB::table('admin_action_logs')->where('id', $id)->exists(), 404);
-        $this->selectedId = $id;
-        $this->dispatch('activity-focus', id: 'activity-detail-heading');
+        $this->selectedId = $this->selectedId === $id ? null : $id;
+        $this->dispatch('activity-focus', id: 'activity-event-'.$id);
     }
 
     public function closeEvent(): void
@@ -94,10 +95,9 @@ class ActivityHistory extends Page
         return $year >= 1900 && checkdate($month, $day, $year) ? $value : '';
     }
 
-    protected function getViewData(): array
+    private function normalizeFilters(?Collection $actions = null): bool
     {
-        abort_unless(static::canAccess(), 403);
-        $actions = DB::table('admin_action_logs')->distinct()->orderBy('action')->pluck('action');
+        $actions ??= DB::table('admin_action_logs')->distinct()->orderBy('action')->pluck('action');
         $this->search = is_string($this->search) ? mb_substr(trim($this->search), 0, 200) : '';
         $this->action = is_string($this->action) && $actions->contains($this->action) ? $this->action : 'all';
         $this->from = $this->date($this->from);
@@ -107,6 +107,14 @@ class ActivityHistory extends Page
         if ($reversed) {
             $this->addError('to', 'The end date must be on or after the start date.');
         }
+
+        return $reversed;
+    }
+
+    public function activityCards(): array
+    {
+        abort_unless(static::canAccess(), 403);
+        $reversed = $this->normalizeFilters();
 
         // This projection deliberately excludes notes, snapshots, credentials and message bodies.
         $base = DB::table('admin_action_logs as a')->leftJoin('users as actor', 'actor.id', '=', 'a.actor_id')
@@ -136,6 +144,16 @@ class ActivityHistory extends Page
             'time' => Carbon::parse($entry->created_at)->setTimezone('Europe/Belgrade')->format('Y-m-d H:i:s P'),
             'datetime' => Carbon::parse($entry->created_at)->utc()->toIso8601String()]);
 
-        return ['entries' => $entries, 'selected' => $this->details(), 'actionOptions' => $actions->map(fn ($action) => ['id' => $action, 'name' => ucfirst(str_replace('_', ' ', $action))])->prepend(['id' => 'all', 'name' => 'All actions'])->all()];
+        return ['entries' => $entries, 'selected' => $this->details()];
+    }
+
+    protected function getViewData(): array
+    {
+        abort_unless(static::canAccess(), 403);
+        $actions = DB::table('admin_action_logs')->distinct()->orderBy('action')->pluck('action');
+        $this->normalizeFilters($actions);
+
+        return ['actionOptions' => $actions->map(fn ($action) => ['id' => $action, 'name' => ucfirst(str_replace('_', ' ', $action))])
+            ->prepend(['id' => 'all', 'name' => 'All actions'])->all()];
     }
 }

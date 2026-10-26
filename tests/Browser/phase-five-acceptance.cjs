@@ -301,6 +301,113 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await page.getByRole('button', { name: 'Confirm Archive', exact: true }).click();
     await page.getByRole('status').filter({ hasText: 'Archived. Public access is removed;' }).waitFor();
   }
+  async function cardStyle(card, hover = false) {
+    if (hover) await card.hover();
+    await card.evaluate(el => Promise.all(el.parentElement.getAnimations().map(animation => animation.finished.catch(() => {}))));
+    return card.evaluate(el => {
+      const css = getComputedStyle(el);
+      const row = getComputedStyle(el.parentElement);
+      return { padding: [css.paddingTop, css.paddingRight, css.paddingBottom, css.paddingLeft],
+        heading: getComputedStyle(el.querySelector('h3')).fontSize,
+        fact: getComputedStyle(el.querySelector('dd')).fontSize,
+        label: getComputedStyle(el.querySelector('dt')).fontSize,
+        border: row.borderTopWidth, radius: row.borderRadius,
+        borderColor: row.borderTopColor, shadow: row.boxShadow };
+    });
+  }
+  async function compareMentorCard(page, card, reference) {
+    assert.equal(await card.locator('a,button,input,select,textarea').count(), 0, 'whole card contains no nested control');
+    await page.mouse.move(0, 0);
+    assert.deepEqual(await cardStyle(card), reference.normal, 'canonical Mentor card geometry/type/border');
+    assert.deepEqual(await cardStyle(card, true), reference.hover, 'canonical Mentor card hover shadow/border');
+  }
+  async function activityStability(page, first, second) {
+    await first.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => {
+      const input = document.getElementById('activity-search');
+      const form = input.closest('form');
+      const root = form.closest('.activity-workspace');
+      const search = form.querySelector('button[type=submit]');
+      const rect = input.getBoundingClientRect();
+      const probe = window.activityProbe = { input, form, root, search, value: input.value,
+        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, scroll: scrollY, mutations: [] };
+      probe.observer = new MutationObserver(records => {
+        for (const record of records) {
+          if (record.attributeName === 'disabled' && (record.target.hasAttribute('disabled') || record.oldValue !== null)) probe.mutations.push('disabled');
+          if (record.attributeName === 'aria-busy' && ((record.target.getAttribute('aria-busy') ?? 'false') !== 'false' || (record.oldValue !== null && record.oldValue !== 'false'))) probe.mutations.push('busy');
+        }
+      });
+      for (const target of [search, form, root]) probe.observer.observe(target, { attributes: true, attributeOldValue: true, attributeFilter: ['disabled', 'aria-busy'] });
+    });
+    const delay = async route => {
+      const request = route.request();
+      if (request.method() === 'POST') {
+        const body = request.postDataJSON();
+        if (body?.components?.some(component => component.calls?.some(call => ['selectEvent', 'applyFilters'].includes(call.method)))) {
+          await new Promise(resolve => setTimeout(resolve, 350));
+        }
+      }
+      await route.continue();
+    };
+    await page.route('**/livewire*/**', delay);
+    const stable = async () => {
+      const actual = await page.evaluate(() => {
+        const probe = window.activityProbe;
+        const rect = probe.input.getBoundingClientRect();
+        return { sameInput: document.getElementById('activity-search') === probe.input,
+          sameForm: probe.input.closest('form') === probe.form, sameRoot: probe.form.closest('.activity-workspace') === probe.root,
+          value: probe.input.value, expectedValue: probe.value, scroll: scrollY, expectedScroll: probe.scroll,
+          rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, expectedRect: probe.rect, mutations: probe.mutations };
+      });
+      assert.equal(actual.sameInput && actual.sameForm && actual.sameRoot, true, 'Activity toggle preserves actual filter DOM nodes');
+      assert.equal(actual.value, actual.expectedValue, 'Activity toggle preserves search text');
+      assert.equal(actual.scroll, actual.expectedScroll, 'Activity toggle does not scroll');
+      assert.deepEqual(actual.rect, actual.expectedRect, 'Activity toggle does not move filters');
+      assert.deepEqual(actual.mutations, [], 'detail requests never transiently disable Search or mark filters busy');
+    };
+    const expanded = async (card, value) => page.waitForFunction(({ id, value }) => document.getElementById(id)?.getAttribute('aria-expanded') === value, { id: await card.getAttribute('id'), value: String(value) });
+    try {
+      await first.click();
+      await expanded(first, true);
+      await page.getByText('Internal reason (administrators only)', { exact: true }).waitFor();
+      await page.getByText('Private deletion ' + page.viewportSize().width, { exact: true }).waitFor();
+      await stable();
+      await page.keyboard.press('Enter');
+      await expanded(first, false);
+      assert.ok(await first.evaluate(el => parseFloat(getComputedStyle(el.parentElement).outlineWidth) >= 2), 'Activity keyboard focus uses the shared Mentor ring');
+      await stable();
+      await page.keyboard.press('Space');
+      await expanded(first, true);
+      await stable();
+      await second.evaluate(el => el.focus({ preventScroll: true }));
+      await page.keyboard.press('Enter');
+      await expanded(second, true);
+      await expanded(first, false);
+      await stable();
+      await page.keyboard.press('Space');
+      await expanded(second, false);
+      await stable();
+      assert.equal(await page.getByRole('button', { name: 'Close event details', exact: true }).count(), 0, 'card itself closes Activity detail');
+      const fields = await page.locator('#activity-search').evaluate(() => ({
+        from: document.querySelector('#activity-from-native').value, to: document.querySelector('#activity-to-native').value,
+        action: document.getElementById('activity-action-selection').textContent,
+      }));
+      await page.evaluate(() => { window.activityProbe.mutations = []; });
+      await page.locator('#activity-search').fill('No matching activity ' + Date.now());
+      await page.getByRole('button', { name: 'Search', exact: true }).click();
+      await page.waitForFunction(() => window.activityProbe.mutations.includes('disabled') && window.activityProbe.mutations.includes('busy'));
+      await page.waitForFunction(() => document.querySelectorAll('.activity-cards > li').length === 0);
+      await page.getByRole('status').filter({ hasText: 'No activity found.' }).waitFor();
+      assert.deepEqual(await page.locator('#activity-search').evaluate(() => ({
+        from: document.querySelector('#activity-from-native').value, to: document.querySelector('#activity-to-native').value,
+        action: document.getElementById('activity-action-selection').textContent,
+      })), fields, 'Search refreshes island while retaining date/dropdown filters');
+    } finally {
+      await page.unroute('**/livewire*/**', delay);
+      await page.evaluate(() => window.activityProbe?.observer.disconnect());
+    }
+  }
   try {
     for (const width of [390, 768, 1280]) {
       const guest = await actor(width);
@@ -381,6 +488,12 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
 
       const admin = await actor(width);
       await login(admin, f.administrator, true);
+      const mentorUrl = await admin.getByRole('link', { name: 'Mentors', exact: true }).getAttribute('href');
+      await admin.goto(mentorUrl + '?tab=all');
+      const mentorCard = admin.locator('.mentor-clickable-card > .mentor-workspace-card-link').first();
+      await mentorCard.waitFor();
+      await admin.mouse.move(0, 0);
+      const mentorReference = { normal: await cardStyle(mentorCard), hover: await cardStyle(mentorCard, true) };
       await admin.goto(base + '/admin/opportunities');
       for (const label of ['Mentors', 'Users', 'Opportunities', 'Mentorship requests', 'Categories', 'Activity history']) assert.ok(await admin.getByRole('link', { name: label, exact: true }).count(), label + ' navigation');
       const title = `${f.prefix} Browser ${width}`;
@@ -459,7 +572,10 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await search(admin, '#user-search', f.prefix);
       const body = await admin.locator('main').innerText();
       for (const role of ['Administrator', 'Student', 'Startup', 'Mentor']) assert.ok(body.includes(role));
-      assert.match(body, /Profile completeness:/);
+      assert.match(body, /Profile completeness/);
+      const staticUser = admin.locator('.mentor-static-card').first();
+      assert.equal(await staticUser.locator('button,a,input').count(), 0, 'self/non-actionable user stays static');
+      await compareMentorCard(admin, admin.locator('#user-action-' + f.users.mentor), mentorReference);
       await choose(admin, 'user-role', 'Mentor');
       await admin.getByRole('button', { name: 'Search', exact: true }).click();
       await admin.waitForFunction(() => new URL(location.href).searchParams.get('role') === 'mentor');
@@ -519,6 +635,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
         await admin.getByRole('button', { name: 'Search', exact: true }).click();
         const link = admin.getByRole('link', { name: 'View request #' + f.requests[status], exact: true });
         await link.waitFor();
+        await compareMentorCard(admin, link, mentorReference);
         await link.click();
         await admin.getByRole('heading', { name: 'Original message', exact: true }).waitFor();
         const detail = await admin.locator('main').innerText();
@@ -542,20 +659,19 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await admin.getByRole('status').filter({ hasText: 'Category activated.' }).waitFor();
       await admin.goto(base + '/admin/activity-history');
       await search(admin, '#activity-search', edited);
-      await admin.getByText('Target: Deleted opportunity: ' + edited, { exact: true }).first().waitFor();
+      await admin.getByText('Deleted opportunity: ' + edited, { exact: true }).first().waitFor();
       await shot(admin, 'activity-deleted', width);
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
       await chooseDate(admin, 'activity-from', today);
       await chooseDate(admin, 'activity-to', today);
       await admin.getByRole('button', { name: 'Search', exact: true }).click();
       assert.equal(await admin.locator('input[type="date"]:visible').count(), 0, 'history uses shared enhanced calendars');
-      assert.match(await admin.locator('.admin-record-meta').first().innerText(), /\d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}/, 'exact audit time retained');
-      const deletion = admin.getByRole('button', { name: 'View activity Opportunity deleted — Deleted opportunity: ' + edited, exact: true });
-      await deletion.click();
-      await admin.getByText('Private deletion ' + width, { exact: true }).waitFor();
-      await admin.getByText('Internal reason (administrators only)', { exact: true }).waitFor();
-      await admin.getByRole('button', { name: 'Close event details', exact: true }).click();
-      const updated = admin.getByRole('button', { name: 'View activity Opportunity updated — Deleted opportunity: ' + edited, exact: true });
+      assert.match(await admin.locator('.activity-cards time').first().innerText(), /\d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}/, 'exact audit time retained');
+      const deletion = admin.getByRole('button', { name: 'Activity Opportunity deleted — Deleted opportunity: ' + edited, exact: true });
+      const updated = admin.getByRole('button', { name: 'Activity Opportunity updated — Deleted opportunity: ' + edited, exact: true });
+      await compareMentorCard(admin, deletion, mentorReference);
+      await activityStability(admin, deletion, updated);
+      await search(admin, '#activity-search', edited);
       await updated.click();
       await admin.getByText('Optional internal note (administrators only)', { exact: true }).waitFor();
       await shot(admin, 'activity-private-detail', width);
