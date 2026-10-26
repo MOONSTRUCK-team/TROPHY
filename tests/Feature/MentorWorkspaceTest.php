@@ -67,12 +67,45 @@ class MentorWorkspaceTest extends TestCase
             $this->get('/admin/'.$slug)->assertOk()->assertSee('Waiting for review')->assertSee('All mentors');
         }
         $this->assertTrue(MentorReviews::shouldRegisterNavigation());
-        foreach ([MentorInvitations::class, CreateMentor::class, MentorTaxonomies::class] as $page) {
+        foreach ([MentorInvitations::class, CreateMentor::class] as $page) {
             $this->assertFalse($page::shouldRegisterNavigation());
         }
         $panel = Filament::getPanel('admin');
         $this->assertFalse($panel->hasDarkMode());
         $this->assertFalse($panel->hasThemeSwitcher());
+    }
+
+    public function test_categories_is_a_distinct_top_level_destination_for_retained_profile_catalogs(): void
+    {
+        $this->administrator();
+        $this->assertTrue(MentorTaxonomies::shouldRegisterNavigation());
+        $this->assertSame('Categories', MentorTaxonomies::getNavigationLabel());
+        $this->assertSame('Categories', (new MentorTaxonomies)->getTitle());
+        $this->assertNull(MentorTaxonomies::getNavigationGroup());
+        $this->assertSame('Mentors', MentorReviews::getNavigationLabel());
+        $this->get('/admin/mentor-taxonomies')->assertOk()
+            ->assertSee('Opportunity categories are fixed as Funding, Event and Program.')
+            ->assertSee('Expertise areas')->assertSee('Industry / domain')->assertSee('Support offered');
+    }
+
+    public function test_categories_mutations_recheck_role_activity_and_credentials(): void
+    {
+        $id = DB::table('support_types')->insertGetId(['name' => 'Retained support', 'active' => true]);
+        foreach ([['role' => 'student'], ['status' => 'inactive'], ['credential_version' => 2]] as $change) {
+            foreach (['saveCategory', 'editCategory', 'setActive', '$refresh'] as $action) {
+                $admin = $this->administrator();
+                $page = Livewire::test(MentorTaxonomies::class)->set('catalog', 'support_types')->set('name', 'Forbidden');
+                User::whereKey($admin->id)->update($change);
+                $arguments = match ($action) {
+                    'editCategory' => ['support_types', $id],
+                    'setActive' => ['support_types', $id, false],
+                    default => [],
+                };
+                $page->call($action, ...$arguments)->assertForbidden();
+                $this->assertDatabaseHas('support_types', ['id' => $id, 'name' => 'Retained support', 'active' => true]);
+                $this->assertDatabaseCount('support_types', 1);
+            }
+        }
     }
 
     public function test_workspace_filters_approval_consent_hiding_and_joining_independently(): void
