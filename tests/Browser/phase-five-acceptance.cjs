@@ -188,7 +188,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await page.waitForFunction(count => document.querySelector('.mentor-results [role=status]')?.textContent.trim() === count + ' opportunities found.', count);
     assert.equal(new URL(page.url()).hash, '#opportunity-results');
     assert.equal(await page.locator('#opportunity-results').count(), 1, 'unique opportunity fragment');
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.waitForLoadState('load');
     const landing = await page.locator('#opportunity-results').evaluate(target => {
       const form = document.getElementById('opportunity-filters');
       const formRect = form.getBoundingClientRect();
