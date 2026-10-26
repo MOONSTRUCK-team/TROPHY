@@ -104,4 +104,93 @@ class AdminMentorshipRequestTest extends TestCase
             ->assertDontSee('<script>private message</script>', false)->assertSee('Timeline')
             ->assertDontSee('mentor-private@example.test')->assertDontSee('requester-private@example.test');
     }
+
+    public function test_detail_all_states_stored_facts_optional_values_and_locked_id(): void
+    {
+        $this->freezeTime();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        foreach (AdminMentorshipRequestProjection::STATUSES as $status) {
+            $id = $this->record($status);
+            $identity = DB::table('mentorship_requests')->find($id);
+            $updates = match ($status) {
+                'accepted', 'declined' => ['responded_at' => now(), 'responded_by' => $identity->mentor_user_id],
+                'cancelled' => ['cancelled_at' => now(), 'cancelled_by' => $identity->requester_id],
+                'expired' => ['expired_at' => now()],
+                default => [],
+            };
+            if ($updates) {
+                DB::table('mentorship_requests')->where('id', $id)->update($updates);
+            }
+            $this->signIn($admin);
+            $before = DB::table('mentorship_requests')->find($id);
+            $snapshot = app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
+            $this->assertSame($status, $snapshot['status']);
+            $this->assertNull($snapshot['decline_note']);
+            $events = match ($status) {
+                'accepted', 'declined' => ['created_at', 'responded_at'],
+                'cancelled' => ['cancelled_at', 'created_at'],
+                'expired' => ['created_at', 'expired_at'],
+                default => ['created_at'],
+            };
+            $this->assertSame($events, array_column($snapshot['timeline'], 'event'));
+            $serialized = json_encode($snapshot);
+            foreach (['contact_email', 'contact_phone', 'credential_version', 'can_decide', 'can_cancel', 'contact_card', 'mentor-private', 'requester-private'] as $private) {
+                $this->assertStringNotContainsString($private, $serialized);
+            }
+            $this->get('/admin/mentorship-request-detail/'.$id.'?status=declined&search=Request&page=2')
+                ->assertOk()->assertSee('Not provided')->assertSee('status=declined', false)->assertSee('page=2', false);
+            $this->assertEquals($before, DB::table('mentorship_requests')->find($id));
+        }
+        try {
+            Livewire::test(\App\Filament\Pages\MentorshipRequestDetail::class, ['request' => (string) $id])->set('routeRequestId', $id + 1);
+            $this->fail('Locked id accepted tampering');
+        } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+            $this->assertTrue(true);
+        }
+        foreach (['accept', 'decline', 'cancel', 'retryMail'] as $method) {
+            $this->assertFalse(method_exists(\App\Filament\Pages\MentorshipRequestDetail::class, $method));
+            $this->assertFalse(method_exists(\App\Filament\Pages\MentorshipRequests::class, $method));
+            $this->assertFalse(method_exists(AdminMentorshipRequestProjection::class, $method));
+        }
+        foreach (['0', '-1', 'abc', '01', '9999999999999999999', '99999999'] as $invalid) {
+            $this->get('/admin/mentorship-request-detail/'.$invalid)->assertNotFound();
+        }
+        $this->assertDatabaseCount('mentorship_request_mail_attempts', 0);
+    }
+
+    public function test_detail_denies_guests_other_roles_spoofed_actor_and_stale_current_admin(): void
+    {
+        $id = $this->record();
+        $this->get('/admin/mentorship-requests')->assertRedirect('/admin/login');
+        $this->get('/admin/mentorship-request-detail/'.$id)->assertRedirect('/admin/login');
+        foreach (['student', 'startup', 'mentor', 'administrator'] as $role) {
+            $actor = User::factory()->create(['role' => $role, 'credential_version' => $role === 'administrator' ? 2 : 1]);
+            $this->actingAs($actor)->withSession(['credential_version' => 1]);
+            $queries = [];
+            DB::listen(function ($query) use (&$queries) { $queries[] = $query->sql; });
+            try {
+                app(AdminMentorshipRequestProjection::class)->detail($actor, $id, 1);
+                $this->fail('Unauthorized detail admitted');
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $this->assertSame(403, $e->getStatusCode());
+            }
+            $this->assertFalse(collect($queries)->contains(fn ($sql) => str_contains($sql, 'mentorship_requests')));
+            Livewire::test(\App\Filament\Pages\MentorshipRequestDetail::class, ['request' => (string) $id])->assertForbidden();
+        }
+        $admin = User::factory()->create(['role' => 'administrator']);
+        try {
+            app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
+            $this->fail('Spoofed actor admitted');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
+        }
+        $this->signIn($admin);
+        DB::table('users')->where('id', $admin->id)->update(['status' => 'inactive']);
+        try {
+            app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
+            $this->fail('Inactive cached actor admitted');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
+        }
+    }
 }

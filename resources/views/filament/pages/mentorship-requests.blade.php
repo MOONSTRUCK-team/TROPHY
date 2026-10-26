@@ -12,7 +12,7 @@
             <ul class="mentor-workspace-list">
                 @foreach($requests as $request)
                     <li wire:key="request-{{ $request['id'] }}">
-                        <h3>Request #{{ $request['id'] }}</h3>
+                        <h3><a href="{{ \App\Filament\Pages\MentorshipRequestDetail::getUrl(['request' => $request['id']] + $state) }}">Request #{{ $request['id'] }}</a></h3>
                         <p>{{ $request['requester_name'] }} ({{ $request['requester_role'] }}) → {{ $request['mentor_name'] }} (mentor)</p>
                         <p>{{ $request['support_name'] }} · {{ ucfirst($request['status']) }}</p>
                         <p>Created {{ $request['created_at'] }} · Deadline {{ $request['expires_at'] }} (UTC)</p>
