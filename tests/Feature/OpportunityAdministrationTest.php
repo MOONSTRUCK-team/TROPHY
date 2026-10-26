@@ -136,4 +136,86 @@ class OpportunityAdministrationTest extends TestCase
             ->call('newOpportunity')->assertSet('confirmingAction', null)->assertSet('selectedId', null);
         $this->assertSame('draft', $record->fresh()->status->value);
     }
+
+    public function test_archived_item_offers_independent_exact_title_deletion_and_retains_history(): void
+    {
+        $admin = $this->administrator();
+        $service = app(OpportunityLifecycle::class);
+        $draft = $service->saveDraft($admin, $this->fields(), 1);
+        $record = $service->archive($admin, $draft, $draft->content_version, 1, 'Old archive reason');
+        $page = Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)
+            ->assertSee('Delete permanently')->call('confirmDelete')->assertSee('Confirm permanent deletion')
+            ->assertSet('reason', '')->call('deletePermanently')->assertHasErrors('reason')
+            ->set('reason', 'New private deletion reason')->set('confirmation', 'research funding')
+            ->call('deletePermanently')->assertHasErrors('confirmation');
+        $this->assertDatabaseHas('opportunities', ['id' => $record->id]);
+        $page->set('confirmation', $record->title)->call('deletePermanently')->assertHasNoErrors()
+            ->assertSet('selectedId', null)->assertSet('confirmingAction', null)
+            ->assertSee('Deleted opportunity: Research funding')->assertSee('View retained history');
+        $this->assertDatabaseMissing('opportunities', ['id' => $record->id]);
+        $this->assertDatabaseHas('admin_action_logs', ['target_id' => $record->id, 'action' => 'opportunity_deleted', 'note' => 'New private deletion reason']);
+        $this->assertDatabaseCount('admin_action_logs', 3);
+    }
+
+    public function test_live_states_do_not_offer_delete_and_direct_unconfirmed_calls_are_rejected(): void
+    {
+        $admin = $this->administrator();
+        $service = app(OpportunityLifecycle::class);
+        $record = $service->saveDraft($admin, $this->fields(), 1);
+        foreach (['draft', 'published'] as $state) {
+            if ($state === 'published') {
+                $record = $service->publish($admin, $record, $record->content_version, 1);
+            }
+            Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)->assertDontSee('Delete permanently')
+                ->call('confirmDelete')->assertStatus(422);
+            Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)->call('deletePermanently')->assertStatus(422);
+        }
+        $this->assertDatabaseCount('opportunities', 1);
+        $this->assertDatabaseCount('admin_action_logs', 2);
+    }
+
+    public function test_delete_rechecks_current_credentials_and_stale_target_before_mutation(): void
+    {
+        $admin = $this->administrator();
+        $service = app(OpportunityLifecycle::class);
+        $draft = $service->saveDraft($admin, $this->fields(), 1);
+        $record = $service->archive($admin, $draft, $draft->content_version, 1, 'Archive reason');
+        $page = Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)->call('confirmDelete')
+            ->set('reason', 'Delete reason')->set('confirmation', $record->title);
+        $service->restore($admin, $record, $record->content_version, 1);
+        $page->call('deletePermanently')->assertHasErrors('opportunity');
+        $this->assertDatabaseHas('opportunities', ['id' => $record->id, 'status' => 'draft']);
+        $admin->forceFill(['credential_version' => 2])->save();
+        $page->call('deletePermanently')->assertForbidden();
+        $this->assertDatabaseCount('admin_action_logs', 3);
+    }
+
+    public function test_locked_selection_cannot_be_replaced_by_client(): void
+    {
+        $this->administrator();
+        $page = Livewire::test(Opportunities::class);
+        $this->expectException(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
+        $page->set('selectedId', 123);
+    }
+
+    public function test_filters_normalize_untrusted_values_bound_pages_and_never_write_content_or_history(): void
+    {
+        $admin = $this->administrator();
+        $service = app(OpportunityLifecycle::class);
+        for ($i = 1; $i <= 22; $i++) {
+            $service->saveDraft($admin, array_replace($this->fields(), ['title' => sprintf('Bounded grant %02d', $i)]), 1);
+        }
+        $record = $service->saveDraft($admin, array_replace($this->fields(), ['title' => 'Unrelated record']), 1);
+        $service->publish($admin, $record, $record->content_version, 1);
+        $before = DB::table('admin_action_logs')->count();
+        $page = Livewire::withQueryParams(['status' => ['bad'], 'search' => ['bad'], 'page' => '-1'])->test(Opportunities::class)
+            ->assertSet('status', 'all')->assertSet('search', '')->assertSet('page', 1)
+            ->set('status', 'draft')->set('search', 'Bounded grant')->call('applyFilters')
+            ->assertViewHas('opportunities', fn ($rows) => $rows->count() === 20 && $rows->total() === 22 && $rows->first()->title === 'Bounded grant 22')
+            ->set('page', 2)->assertViewHas('opportunities', fn ($rows) => $rows->count() === 2 && str_contains($rows->url(1), 'status=draft') && str_contains($rows->url(1), '#opportunity-results'))
+            ->set('search', 'Missing')->call('applyFilters')->assertSet('page', 1)->assertSee('No opportunities on this page');
+        $page->set('search', '%')->call('applyFilters')->assertViewHas('opportunities', fn ($rows) => $rows->total() === 0);
+        $this->assertDatabaseCount('opportunities', 23);
+        $this->assertDatabaseCount('admin_action_logs', $before);
+    }
 }
