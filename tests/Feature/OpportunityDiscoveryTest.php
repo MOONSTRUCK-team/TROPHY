@@ -6,6 +6,7 @@ use App\Models\Opportunity;
 use App\Models\User;
 use App\Services\Opportunities\OpportunityDirectory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class OpportunityDiscoveryTest extends TestCase
@@ -16,7 +17,7 @@ class OpportunityDiscoveryTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-26 12:00:00', 'UTC'));
+        $this->travelTo(Carbon::parse('2026-10-26 12:00:00', 'UTC'));
     }
 
     private function item(string $title, string $date, string $status = 'published', string $category = 'event'): Opportunity
@@ -51,6 +52,7 @@ class OpportunityDiscoveryTest extends TestCase
         $this->assertSame('published', $past->fresh()->status->value);
         $this->assertNull($past->fresh()->archived_at);
     }
+
     public function test_public_details_escape_text_and_hide_private_states_and_metadata(): void
     {
         $future = $this->item('Future detail', '2026-10-28 12:00:00');
@@ -77,6 +79,7 @@ class OpportunityDiscoveryTest extends TestCase
             $this->assertNull(app(OpportunityDirectory::class)->publicDetail($past->id)['external_link']);
         }
     }
+
     public function test_filters_use_inclusive_belgrade_days_and_future_then_recent_past_order(): void
     {
         $old = $this->item('Older', '2026-10-24 22:00:00', category: 'funding');

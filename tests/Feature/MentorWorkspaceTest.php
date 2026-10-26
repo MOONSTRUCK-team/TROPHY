@@ -7,7 +7,10 @@ use App\Filament\Pages\CreateMentor;
 use App\Filament\Pages\MentorInvitations;
 use App\Filament\Pages\MentorReview;
 use App\Filament\Pages\MentorReviews;
+use App\Filament\Pages\MentorshipRequests;
 use App\Filament\Pages\MentorTaxonomies;
+use App\Filament\Pages\Opportunities;
+use App\Filament\Pages\Users;
 use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
@@ -85,11 +88,11 @@ class MentorWorkspaceTest extends TestCase
         $this->assertSame('Categories', (new MentorTaxonomies)->getTitle());
         $this->assertNull(MentorTaxonomies::getNavigationGroup());
         $this->assertSame('Mentors', MentorReviews::getNavigationLabel());
-        $this->assertSame('Users', \App\Filament\Pages\Users::getNavigationLabel());
-        $this->assertSame('Opportunities', \App\Filament\Pages\Opportunities::getNavigationLabel());
+        $this->assertSame('Users', Users::getNavigationLabel());
+        $this->assertSame('Opportunities', Opportunities::getNavigationLabel());
         // Request oversight is registered by the dependent 05-05 plan.
-        if (class_exists(\App\Filament\Pages\MentorshipRequests::class)) {
-            $this->assertSame('Mentorship requests', \App\Filament\Pages\MentorshipRequests::getNavigationLabel());
+        if (class_exists(MentorshipRequests::class)) {
+            $this->assertSame('Mentorship requests', MentorshipRequests::getNavigationLabel());
         }
         $this->get('/admin/mentor-taxonomies')->assertOk()
             ->assertSee('Opportunity categories are fixed as Funding, Event and Program.')

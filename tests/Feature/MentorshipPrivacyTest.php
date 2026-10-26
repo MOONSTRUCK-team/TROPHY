@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\MentorshipRequest;
 use App\Models\User;
+use App\Services\Administration\ManageAccountStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\MentorshipFixtures;
@@ -43,7 +44,7 @@ class MentorshipPrivacyTest extends TestCase
         $before = DB::table('mentorship_requests')->orderBy('id')->get()->toJson();
         $admin = User::factory()->create(['role' => 'administrator']);
         $this->signIn($admin);
-        $service = app(\App\Services\Administration\ManageAccountStatus::class);
+        $service = app(ManageAccountStatus::class);
         $service->deactivate($admin, $mentor->user, 1, 'INTERNAL CONTACT REASON');
         $this->signIn($requester);
         $this->get('/mentorship-requests/'.$accepted->id)->assertOk()->assertDontSee('mentor-private@example.test');

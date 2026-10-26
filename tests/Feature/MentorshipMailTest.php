@@ -7,6 +7,7 @@ use App\Mail\MentorshipRequestMail;
 use App\Models\MentorshipRequest;
 use App\Models\MentorshipRequestMailAttempt;
 use App\Models\User;
+use App\Services\Administration\ManageAccountStatus;
 use App\Services\MentorshipRequests\CancelMentorshipRequest;
 use App\Services\MentorshipRequests\CreateMentorshipRequest;
 use App\Services\MentorshipRequests\DecideMentorshipRequest;
@@ -60,7 +61,7 @@ class MentorshipMailTest extends TestCase
             $attempts = MentorshipRequestMailAttempt::where('request_id', $record->id)->where('event_type', $event)->get();
             $admin = User::factory()->create(['role' => 'administrator']);
             $this->signIn($admin);
-            $service = app(\App\Services\Administration\ManageAccountStatus::class);
+            $service = app(ManageAccountStatus::class);
             $service->deactivate($admin, $mentor, 1, 'PRIVATE QUEUED REASON');
             foreach ($attempts as $attempt) {
                 (new SendMentorshipRequestMail($attempt->id))->handle();

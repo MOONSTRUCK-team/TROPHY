@@ -1,0 +1,313 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) => {
+  const read = () => JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+  const f = read();
+  const inspect = () => { fixture('inspect'); return read().inspection; };
+  const errors = [];
+  const contexts = [];
+  let currentPage;
+  async function actor(width) {
+    const context = await browser.newContext({ viewport: { width, height: 960 } });
+    contexts.push(context);
+    await context.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if ([base, assetBase].includes(url.origin)) return route.continue();
+      if (url.hostname === 'ui-avatars.com') return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#ddd"/></svg>' });
+      errors.push('Forbidden external request: ' + url.hostname);
+      return route.abort();
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.setDefaultNavigationTimeout(15000);
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    currentPage = page;
+    return page;
+  }
+  async function login(page, email, admin = false) {
+    await page.goto(base + (admin ? '/admin/login' : '/login'));
+    await page.locator('input[type=email]').fill(email);
+    await page.locator('input[type=password]').fill(f.password);
+    await page.getByRole('button', { name: admin ? 'Sign in' : 'Log in', exact: true }).click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'));
+  }
+  async function shot(page, name, width) {
+    currentPage = page;
+    await page.locator('main').waitFor();
+    const overlay = page.locator('.fi-sidebar-close-overlay');
+    if (await overlay.isVisible()) { await overlay.click(); await overlay.waitFor({ state: 'hidden' }); }
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${name}/${width} overflow`);
+    const file = path.join(dir, `${name}-${width}.png`);
+    await page.screenshot({ path: file, fullPage: true });
+    fs.chmodSync(file, 0o600);
+  }
+  async function choose(page, id, value) {
+    const trigger = page.locator('#' + id);
+    await page.waitForFunction(id => Boolean(document.getElementById(id)?.closest('details')._x_dataStack), id);
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(id => document.getElementById(id + '-options').contains(document.activeElement), id);
+    await page.keyboard.press('Escape');
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true, 'dropdown Escape returns focus');
+    await trigger.click();
+    const option = page.locator('#' + id + '-options').getByRole('option', { name: value, exact: true });
+    await option.waitFor({ state: 'visible' });
+    await option.click();
+    await page.waitForFunction(id => !document.getElementById(id).closest('details').open, id);
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true, 'dropdown focus returns');
+  }
+  async function search(page, input, term) {
+    await page.locator(input).fill(term);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.waitForFunction(term => new URL(location.href).searchParams.get('search') === term, term);
+  }
+  async function confirmation(page, title) {
+    await page.getByRole('heading', { name: title, exact: true }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'opportunity-confirm-heading');
+  }
+  async function archive(page, reason) {
+    await page.getByRole('button', { name: 'Archive', exact: true }).click();
+    await confirmation(page, 'Confirm archive');
+    await page.getByRole('button', { name: 'Confirm Archive', exact: true }).click();
+    await page.locator('#opportunity-reason-error').filter({ hasText: /required/ }).waitFor();
+    await page.locator('#opportunity-reason').fill(reason);
+    await page.getByRole('button', { name: 'Confirm Archive', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete permanently', exact: true }).waitFor();
+  }
+  try {
+    for (const width of [390, 768, 1280]) {
+      const guest = await actor(width);
+      await guest.goto(base + '/opportunities');
+      await guest.getByRole('heading', { name: 'Opportunities', exact: true }).waitFor();
+      const titles = await guest.locator('.opportunity-card h2, .opportunity-card h3').allTextContents();
+      assert.deepEqual(titles.filter(title => title.startsWith(f.prefix)), Array.from({ length: 12 }, (_, i) => `${f.prefix} Upcoming ${String(i).padStart(2, '0')}`), 'stable upcoming date/id order');
+      assert.equal((await guest.locator('main').innerText()).includes(f.prefix + ' Past'), false);
+      await shot(guest, 'guest-default', width);
+      await guest.locator('nav.pagination').getByRole('link', { name: width === 390 ? 'Next' : 'Go to page 2', exact: true }).click();
+      assert.equal(new URL(guest.url()).searchParams.get('page'), '2');
+      await choose(guest, 'opportunity-category', 'Event');
+      assert.equal(new URL(guest.url()).searchParams.get('category'), null, 'draft filter unapplied');
+      await guest.getByRole('button', { name: 'Search', exact: true }).click();
+      assert.equal(new URL(guest.url()).searchParams.has('page'), false, 'Search resets page');
+      assert.equal(await guest.locator('.opportunity-card').count(), 5);
+      const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(inspect().opportunities.find(row => row.id === f.opportunities['Upcoming 01']).occurs_at));
+      await guest.locator('#opportunity-from').fill(date);
+      await guest.locator('#opportunity-to').fill(date);
+      await guest.getByRole('button', { name: 'Search', exact: true }).click();
+      assert.deepEqual(await guest.locator('.opportunity-card h3').allTextContents(), [f.prefix + ' Upcoming 01'], 'inclusive category/date intersection');
+      await guest.locator('#opportunity-from').fill('2098-01-01');
+      await guest.locator('#opportunity-to').fill('2098-01-02');
+      await guest.getByRole('button', { name: 'Search', exact: true }).click();
+      await guest.getByRole('heading', { name: 'No opportunities match your search.', exact: true }).waitFor();
+      await guest.getByRole('link', { name: 'Clear filters', exact: true }).click();
+      await guest.locator('#opportunity-past').check();
+      await guest.getByRole('button', { name: 'Search', exact: true }).click();
+      await guest.locator('nav.pagination').getByRole('link', { name: width === 390 ? 'Next' : 'Go to page 2', exact: true }).click();
+      await guest.getByRole('heading', { name: f.prefix + ' Past', exact: true }).waitFor();
+      await shot(guest, 'guest-past', width);
+      await guest.goto(base + '/opportunities/' + f.opportunities.Past);
+      await guest.getByRole('heading', { name: f.prefix + ' Past', exact: true }).waitFor();
+      assert.match(await guest.locator('main').innerText(), /<script>plain text<\/script>/);
+      const external = guest.getByRole('link', { name: 'Visit opportunity website', exact: false });
+      assert.equal(await external.getAttribute('href'), 'https://example.test/opportunity');
+      assert.equal(await external.getAttribute('target'), '_blank');
+      assert.equal(await external.getAttribute('rel'), 'noopener noreferrer');
+      assert.equal((await guest.locator('body').innerText()).includes('Private routine fixture note'), false);
+      await shot(guest, 'guest-detail', width);
+      // HTTP probes avoid treating expected denial responses as uncaught console errors.
+      assert.equal((await guest.request.get(base + '/opportunities/' + f.opportunities.Private)).status(), 404);
+      await guest.goto(base + '/');
+      await guest.getByRole('heading', { name: 'Upcoming opportunities', exact: true }).waitFor();
+      assert.equal(await guest.locator('.opportunity-card').count(), 3, 'production projection, samples disabled');
+      assert.equal((await guest.locator('main').innerText()).includes('Ideas into Impact'), false);
+      await guest.goto(base + '/opportunities');
+      const card = guest.locator('a.opportunity-card').first();
+      const href = await card.getAttribute('href');
+      await card.focus();
+      await guest.keyboard.press('Enter');
+      await guest.waitForURL(href);
+
+      const admin = await actor(width);
+      await login(admin, f.administrator, true);
+      await admin.goto(base + '/admin/opportunities');
+      for (const label of ['Mentors', 'Users', 'Opportunities', 'Mentorship requests', 'Categories', 'Activity history']) assert.ok(await admin.getByRole('link', { name: label, exact: true }).count(), label + ' navigation');
+      const title = `${f.prefix} Browser ${width}`;
+      for (const [id, value] of Object.entries({ 'opportunity-title': title, 'opportunity-description': 'Full browser opportunity <script>text only</script> Željka 学生', 'opportunity-source': 'Consortium', 'opportunity-date': '2099-06-10T12:00', 'opportunity-link': 'https://example.test/funding', 'opportunity-note': 'Private optional note ' + width })) await admin.locator('#' + id).fill(value);
+      await choose(admin, 'opportunity-category', 'Funding');
+      await admin.getByRole('button', { name: 'Save draft', exact: true }).click();
+      await admin.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor();
+      let record = inspect().opportunities.find(row => row.title === title);
+      assert.equal(record.status, 'draft');
+      assert.equal(record.published_at, null);
+      assert.equal((await guest.request.get(base + '/opportunities/' + record.id)).status(), 404);
+      await archive(admin, 'Private draft archive ' + width);
+      await admin.getByRole('button', { name: 'Restore to Draft', exact: true }).click();
+      await confirmation(admin, 'Confirm restoration');
+      await admin.getByRole('button', { name: 'Confirm Restore', exact: true }).click();
+      await admin.getByRole('button', { name: 'Publish', exact: true }).waitFor();
+      assert.equal(inspect().opportunities.find(row => row.id === record.id).published_at, null);
+      await admin.getByRole('button', { name: 'Publish', exact: true }).click();
+      await confirmation(admin, 'Confirm publication');
+      await admin.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await admin.waitForFunction(() => document.activeElement?.id === 'opportunity-action-publish');
+      assert.equal(inspect().opportunities.find(row => row.id === record.id).status, 'draft');
+      await admin.getByRole('button', { name: 'Publish', exact: true }).click();
+      await admin.getByRole('button', { name: 'Confirm Publish', exact: true }).click();
+      await admin.getByRole('button', { name: 'Save published changes', exact: true }).waitFor();
+      record = inspect().opportunities.find(row => row.id === record.id);
+      assert.ok(record.published_at);
+      await guest.goto(base + '/opportunities/' + record.id);
+      await guest.getByRole('heading', { name: title, exact: true }).waitFor();
+      const edited = title + ' updated';
+      await admin.locator('#opportunity-title').fill(edited);
+      await admin.locator('#opportunity-note').fill('Private optional edit note ' + width);
+      await admin.getByRole('button', { name: 'Save published changes', exact: true }).click();
+      await admin.getByRole('status').filter({ hasText: 'Published changes saved.' }).waitFor();
+      await guest.reload();
+      await guest.getByRole('heading', { name: edited, exact: true }).waitFor();
+      assert.equal(inspect().opportunities.find(row => row.id === record.id).published_at, record.published_at);
+      await archive(admin, 'Private published archive ' + width);
+      assert.equal((await guest.request.get(base + '/opportunities/' + record.id)).status(), 404);
+      await shot(admin, 'archive-confirmed', width);
+      await admin.getByRole('button', { name: 'Restore to Published', exact: true }).click();
+      await admin.getByRole('button', { name: 'Confirm Restore', exact: true }).click();
+      await admin.getByRole('button', { name: 'Save published changes', exact: true }).waitFor();
+      assert.equal((await guest.request.get(base + '/opportunities/' + record.id)).status(), 200);
+      await archive(admin, 'Private second archive ' + width);
+      await admin.getByRole('button', { name: 'Delete permanently', exact: true }).click();
+      await confirmation(admin, 'Confirm permanent deletion');
+      assert.equal(await admin.locator('#opportunity-reason').inputValue(), '', 'independent deletion reason');
+      await admin.locator('#opportunity-reason').fill('Private deletion ' + width);
+      await admin.locator('#opportunity-confirmation').fill('wrong title');
+      await admin.getByRole('button', { name: 'Confirm permanent deletion', exact: true }).click();
+      await admin.locator('#opportunity-confirmation-error').filter({ hasText: /exact/ }).waitFor();
+      await admin.locator('#opportunity-confirmation').fill(edited);
+      await admin.getByRole('button', { name: 'Confirm permanent deletion', exact: true }).click();
+      await admin.getByRole('status').filter({ hasText: 'Opportunity permanently deleted.' }).waitFor();
+      assert.equal(inspect().opportunities.some(row => row.id === record.id), false);
+      await shot(admin, 'deleted-history', width);
+
+      const second = await actor(width);
+      await login(second, f.mentor);
+      await second.goto(base + '/account/mentor-profile');
+      const before = inspect();
+      await admin.goto(base + '/admin/users');
+      await search(admin, '#user-search', f.prefix);
+      const body = await admin.locator('main').innerText();
+      for (const role of ['Administrator', 'Student', 'Startup', 'Mentor']) assert.ok(body.includes(role));
+      assert.match(body, /Profile completeness:/);
+      await choose(admin, 'user-role', 'Mentor');
+      await admin.getByRole('button', { name: 'Search', exact: true }).click();
+      await admin.waitForFunction(() => new URL(location.href).searchParams.get('role') === 'mentor');
+      await admin.locator('#user-action-' + f.users.mentor).click();
+      await admin.waitForFunction(() => document.activeElement?.id === 'user-confirm-heading');
+      const privateReason = 'Private moderation reason ' + width;
+      await admin.locator('#user-reason').fill(privateReason);
+      await shot(admin, 'user-confirmation', width);
+      await admin.getByRole('button', { name: 'Confirm deactivation', exact: true }).click();
+      await admin.getByRole('button', { name: 'Restore access for ' + f.names.mentor, exact: true }).waitFor();
+      await second.goto(base + '/account/mentor-profile');
+      assert.equal(new URL(second.url()).pathname, '/login', 'second database session revoked');
+      await second.locator('input[type=email]').fill(f.mentor);
+      await second.locator('input[type=password]').fill(f.password);
+      await second.getByRole('button', { name: 'Log in', exact: true }).click();
+      await second.getByText('The email or password is incorrect.', { exact: true }).waitFor();
+      assert.equal((await second.locator('body').innerText()).includes(privateReason), false);
+      await second.goto(base + '/forgot-password');
+      assert.match(await second.locator('body').innerText(), /Contact/);
+      assert.equal((await guest.request.get(base + '/mentors/' + f.profiles.mentor)).status(), 404);
+      await admin.locator('#user-action-' + f.users.mentor).click();
+      await admin.getByRole('button', { name: 'Confirm restoration', exact: true }).click();
+      await admin.getByRole('button', { name: 'Deactivate ' + f.names.mentor, exact: true }).waitFor();
+      const after = inspect();
+      assert.deepEqual(after.mentor, before.mentor, 'moderation preserves approval/consent/hiding/profile');
+      assert.deepEqual(after.requests, before.requests, 'moderation preserves requests');
+      await login(second, f.mentor);
+      await second.goto(base + '/account/mentor-profile');
+      assert.equal(new URL(second.url()).pathname, '/account/mentor-profile');
+      for (const route of ['/admin/users', '/admin/opportunities', '/admin/mentor-taxonomies', '/admin/mentorship-requests', '/admin/activity-history']) {
+        assert.equal((await second.request.get(base + route)).status(), 403);
+        assert.equal(new URL((await guest.request.get(base + route)).url()).pathname, '/admin/login');
+      }
+      const operator = await actor(width);
+      await login(operator, f['guard-admin'], true);
+      fixture('stale-admin');
+      for (const route of ['/admin/users', '/admin/opportunities', '/admin/mentor-taxonomies', '/admin/mentorship-requests', '/admin/activity-history']) {
+        const response = await operator.request.get(base + route);
+        assert.ok(['/login', '/admin/login'].includes(new URL(response.url()).pathname), 'stale operator denied ' + route);
+        assert.equal((await response.text()).includes(f.prefix + ' private request'), false);
+      }
+      await login(operator, f['guard-admin'], true);
+      fixture('inactive-admin');
+      const inactive = await operator.request.get(base + '/account/settings');
+      assert.equal(inactive.status(), 403);
+      assert.match(await inactive.text(), /Your account is not available.*Contact/s);
+      for (const route of ['/admin/users', '/admin/opportunities', '/admin/mentor-taxonomies', '/admin/mentorship-requests', '/admin/activity-history']) {
+        assert.equal(new URL((await operator.request.get(base + route)).url()).pathname, '/admin/login');
+      }
+      fixture('active-admin');
+
+      await admin.goto(base + '/admin/mentorship-requests');
+      await search(admin, '#request-search', f.prefix);
+      const requestBefore = inspect();
+      for (const status of ['pending', 'accepted', 'declined', 'cancelled', 'expired']) {
+        await choose(admin, 'request-status', status[0].toUpperCase() + status.slice(1));
+        await admin.getByRole('button', { name: 'Search', exact: true }).click();
+        const link = admin.getByRole('link', { name: 'Request #' + f.requests[status], exact: true });
+        await link.waitFor();
+        await link.click();
+        await admin.getByRole('heading', { name: 'Original message', exact: true }).waitFor();
+        const detail = await admin.locator('main').innerText();
+        assert.match(detail, /Read-only oversight/);
+        assert.match(detail, /<script>plain text<\/script>/);
+        for (const secret of ['-mentor-contact@example.test', '-student-contact@example.test', 'Accept request', 'Decline request', 'Cancel request', 'Mentor contact details']) assert.equal(detail.includes(secret), false, 'read-only privacy ' + secret);
+        await admin.getByRole('heading', { name: 'Timeline', exact: true }).waitFor();
+        if (status === 'pending') await shot(admin, 'request-read-only', width);
+        await admin.getByRole('link', { name: 'Back to mentorship requests', exact: true }).click();
+      }
+      assert.deepEqual(inspect().requests, requestBefore.requests, 'overdue reads never expire or mutate');
+      assert.deepEqual(inspect().mail, requestBefore.mail, 'reads never reserve mail');
+      await admin.goto(base + '/admin/mentor-taxonomies');
+      const category = f.prefix + ' Alpha';
+      await admin.getByRole('button', { name: 'Deactivate category ' + category, exact: true }).last().click();
+      await admin.getByRole('status').filter({ hasText: 'Category deactivated.' }).waitFor();
+      assert.equal(inspect().support_attached, true, 'retirement preserves support pivot');
+      assert.deepEqual(inspect().requests, requestBefore.requests);
+      await shot(admin, 'categories-retired', width);
+      await admin.getByRole('button', { name: 'Activate category ' + category, exact: true }).click();
+      await admin.getByRole('status').filter({ hasText: 'Category activated.' }).waitFor();
+      await admin.goto(base + '/admin/activity-history');
+      await search(admin, '#activity-search', edited);
+      await admin.getByText('Target: Deleted opportunity: ' + edited, { exact: true }).first().waitFor();
+      await shot(admin, 'activity-deleted', width);
+      const deletion = admin.locator('.mentor-workspace-list > li').filter({ has: admin.getByRole('heading', { name: 'Opportunity deleted', exact: true }) });
+      await deletion.getByRole('button', { name: /View event details/ }).click();
+      await admin.getByText('Private deletion ' + width, { exact: true }).waitFor();
+      await admin.getByText('Internal reason (administrators only)', { exact: true }).waitFor();
+      await admin.getByRole('button', { name: 'Close event details', exact: true }).click();
+      const updated = admin.locator('.mentor-workspace-list > li').filter({ has: admin.getByRole('heading', { name: 'Opportunity updated', exact: true }) });
+      await updated.getByRole('button', { name: /View event details/ }).click();
+      await admin.getByText('Optional internal note (administrators only)', { exact: true }).waitFor();
+      await shot(admin, 'activity-private-detail', width);
+      console.log(`PASS ${width}px: guest/search/past/detail/home; draft/publish/edit/archive/restore/delete; Users/revocation/restore; Categories; read-only requests; retained activity; keyboard/focus/overflow/privacy`);
+      for (const context of contexts.splice(0)) await context.close();
+    }
+    assert.deepEqual(errors, [], 'console/page/external request errors');
+    console.log('PASS full: eight requirements and D-01–D-16 at 390/768/1280; no external requests/mail; no browser errors');
+  } catch (error) {
+    for (const [index, context] of contexts.entries()) {
+      for (const page of context.pages()) fs.writeFileSync(path.join(dir, `failure-${index}.html`), await page.content().catch(() => ''), { mode: 0o600 });
+    }
+    if (currentPage && !currentPage.isClosed()) {
+      const file = path.join(dir, 'failure.png');
+      await currentPage.screenshot({ path: file, fullPage: true }).catch(() => {});
+      if (fs.existsSync(file)) fs.chmodSync(file, 0o600);
+    }
+    throw error;
+  } finally { for (const context of contexts) await context.close(); }
+};
