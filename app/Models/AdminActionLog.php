@@ -12,7 +12,8 @@ class AdminActionLog extends Model
 
     protected function casts(): array
     {
-        return ['created_at' => 'datetime', 'reviewed_content_version' => 'integer', 'review_cycle' => 'integer'];
+        return ['created_at' => 'datetime', 'reviewed_content_version' => 'integer', 'review_cycle' => 'integer',
+            'target_id' => 'integer', 'target_snapshot' => 'array'];
     }
 
     protected static function booted(): void
