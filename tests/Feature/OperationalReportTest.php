@@ -63,7 +63,9 @@ class OperationalReportTest extends TestCase
         $this->assertSame(3, $this->value($summary, 'Current profile completeness', 'Incomplete', 'Student'));
         $response = $page->instance()->exportCsv();
         $stream = fopen('php://temp', 'w+');
-        fwrite($stream, substr($response->getContent(), 3));
+        ob_start();
+        $response->sendContent();
+        fwrite($stream, substr(ob_get_clean(), 3));
         rewind($stream);
         $header = fgetcsv($stream, escape: '');
         $this->assertSame(['report', 'from', 'to', 'date_basis', 'section', 'metric', 'group', 'value', 'unit', 'generated_at'], $header);
