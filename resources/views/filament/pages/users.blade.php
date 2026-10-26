@@ -18,18 +18,25 @@
         @endif
         <section id="user-results" aria-labelledby="user-results-heading">
             <h2 id="user-results-heading">Users</h2>
+            <form wire:submit="applyFilters" class="mentor-workspace-filters">
+                <div><label for="user-search">Search display name or login email</label><input id="user-search" wire:model="search" maxlength="200"></div>
+                <x-dropdown id="user-role" label="Role" wire-model="role" :selected="$role" :options="[['id' => 'all', 'name' => 'All roles'], ['id' => 'student', 'name' => 'Student'], ['id' => 'startup', 'name' => 'Startup'], ['id' => 'mentor', 'name' => 'Mentor'], ['id' => 'administrator', 'name' => 'Administrator']]" />
+                <x-dropdown id="user-status" label="Account status" wire-model="status" :selected="$status" :options="[['id' => 'all', 'name' => 'All statuses'], ['id' => 'active', 'name' => 'Active'], ['id' => 'inactive', 'name' => 'Inactive'], ['id' => 'invited', 'name' => 'Invited'], ['id' => 'suspended', 'name' => 'Suspended']]" />
+                <x-filament::button type="submit" wire:loading.attr="disabled">Search</x-filament::button>
+                <a href="{{ static::getUrl() }}#user-results">Clear filters</a>
+            </form>
             <ul class="mentor-workspace-list">
                 @foreach($users as $user)
-                    <li wire:key="user-{{ $user->id }}">
-                        <h3>{{ $user->name }}</h3><p>{{ $user->email }}</p>
-                        <p>{{ ucfirst($user->role->value) }} · {{ ucfirst($user->status->value) }}</p>
-                        @if($user->status->value === 'active' && $user->id !== auth()->id())
-                            <x-filament::button id="user-action-{{ $user->id }}" color="gray" wire:click="selectUser({{ $user->id }})" wire:loading.attr="disabled">Deactivate {{ $user->name }}</x-filament::button>
+                    <li wire:key="user-{{ $user['id'] }}">
+                        <h3>{{ $user['name'] }}</h3><p>{{ $user['email'] }}</p>
+                        <p>{{ ucfirst($user['role']) }} · {{ ucfirst($user['status']) }} · Profile completeness: {{ $user['completeness'] }}</p>
+                        @if($user['status'] === 'active' && $user['id'] !== auth()->id())
+                            <x-filament::button id="user-action-{{ $user['id'] }}" color="gray" wire:click="selectUser({{ $user['id'] }})" wire:loading.attr="disabled">Deactivate {{ $user['name'] }}</x-filament::button>
                         @endif
                     </li>
                 @endforeach
             </ul>
-            @if($users->isEmpty())<p>No users found. Change your filters.</p>@endif
+            @if($users->isEmpty())<p>No users found. Change your filters.</p>@if($page > 1)<a href="{{ $users->url(1) }}">Return to the first page</a>@endif @endif
             {{ $users->onEachSide(1)->links('components.pagination', ['label' => 'User pages']) }}
         </section>
     </div>
