@@ -362,12 +362,20 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       });
       assert.equal(actual.sameInput && actual.sameForm && actual.sameRoot, true, 'Activity toggle preserves actual filter DOM nodes');
       assert.equal(actual.value, actual.expectedValue, 'Activity toggle preserves search text');
-      assert.equal(actual.scroll, actual.expectedScroll, 'Activity toggle does not scroll');
-      assert.deepEqual(actual.rect, actual.expectedRect, 'Activity toggle does not move filters');
+      assert.ok(Math.abs(actual.scroll - actual.expectedScroll) <= 2, 'Activity toggle does not scroll beyond browser pixel rounding');
+      assert.deepEqual({ ...actual.rect, y: actual.rect.y + actual.scroll },
+        { ...actual.expectedRect, y: actual.expectedRect.y + actual.expectedScroll }, 'Activity toggle does not move filters in the document');
       assert.deepEqual(actual.mutations, [], 'detail requests never transiently disable Search or mark filters busy');
     };
     const expanded = async (card, value) => page.waitForFunction(({ id, value }) => document.getElementById(id)?.getAttribute('aria-expanded') === value, { id: await card.getAttribute('id'), value: String(value) });
     try {
+      await first.click({ trial: true });
+      await page.evaluate(() => {
+        const probe = window.activityProbe;
+        const rect = probe.input.getBoundingClientRect();
+        probe.scroll = scrollY;
+        probe.rect = { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+      });
       await first.click();
       await expanded(first, true);
       await page.getByText('Internal reason (administrators only)', { exact: true }).waitFor();

@@ -258,6 +258,7 @@ class AdminActivityHistoryTest extends TestCase
             $this->assertTrue(true);
         }
         $page = Livewire::test(ActivityHistory::class);
+        $cardsPage = Livewire::test(ActivityHistory::class);
         DB::enableQueryLog();
         DB::flushQueryLog();
         DB::table('users')->where('id', $admin->id)->update(['role' => 'student']);
@@ -268,7 +269,7 @@ class AdminActivityHistoryTest extends TestCase
         $this->assertStringNotContainsString('"target_snapshot"', $queries);
         DB::enableQueryLog();
         DB::flushQueryLog();
-        $page->call('activityCards')->assertForbidden();
+        $cardsPage->call('activityCards')->assertForbidden();
         $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
         DB::disableQueryLog();
         $this->assertStringNotContainsString('"note"', $queries);
