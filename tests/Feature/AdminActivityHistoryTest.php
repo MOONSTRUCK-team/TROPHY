@@ -162,7 +162,7 @@ class AdminActivityHistoryTest extends TestCase
         $target = User::factory()->create();
         $reason = $this->event($admin, $target, ['action' => 'account_deactivated', 'note' => 'PRIVATE REASON']);
         $routine = $this->event($admin, $target, ['note' => '<script>PRIVATE NOTE</script>', 'mentor_message' => 'Explanation shared with mentor']);
-        $page = Livewire::test(ActivityHistory::class)->assertSee('View event details')
+        $page = Livewire::test(ActivityHistory::class)->assertSee('View activity')
             ->assertDontSee('PRIVATE REASON')->assertDontSee('PRIVATE NOTE')->assertDontSee('Explanation shared with mentor');
         $page->call('selectEvent', $reason->id)->assertSee('Internal reason (administrators only)')->assertSee('PRIVATE REASON')
             ->assertDontSee('Optional internal note')->assertDontSee('PRIVATE NOTE');

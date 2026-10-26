@@ -29,15 +29,13 @@
             </form>
             <ul class="mentor-workspace-list">
                 @foreach($users as $user)
-                    <li wire:key="user-{{ $user['id'] }}">
-                        <h3>{{ $user['name'] }}</h3><p>{{ $user['email'] }}</p>
-                        <p>{{ ucfirst($user['role']) }} · {{ ucfirst($user['status']) }} · Profile completeness: {{ $user['completeness'] }}</p>
-                        @if($user['status'] === 'active' && $user['id'] !== auth()->id())
-                            <x-filament::button id="user-action-{{ $user['id'] }}" color="gray" wire:click="selectUser({{ $user['id'] }})" wire:loading.attr="disabled">Deactivate {{ $user['name'] }}</x-filament::button>
-                        @endif
-                        @if($user['status'] === 'inactive')
-                            <x-filament::button id="user-action-{{ $user['id'] }}" color="gray" wire:click="selectUser({{ $user['id'] }})" wire:loading.attr="disabled">Restore access for {{ $user['name'] }}</x-filament::button>
-                        @endif
+                    @php($actionable = ($user['status'] === 'active' && $user['id'] !== auth()->id()) || $user['status'] === 'inactive')
+                    <li class="admin-collection-row" wire:key="user-{{ $user['id'] }}">
+                        @if($actionable)<button type="button" class="admin-record-card" id="user-action-{{ $user['id'] }}" wire:click="selectUser({{ $user['id'] }})" aria-label="{{ $user['status'] === 'inactive' ? 'Restore access for' : 'Deactivate' }} {{ $user['name'] }}">@else<div class="admin-record-card admin-record-static">@endif
+                            <span class="mentor-workspace-card-header"><span class="admin-record-title">{{ $user['name'] }}</span><span class="mentor-status-badge">{{ ucfirst($user['status']) }}</span></span>
+                            <span class="admin-record-facts">{{ $user['email'] }}</span>
+                            <span class="admin-record-facts">{{ ucfirst($user['role']) }} · Profile completeness: {{ $user['completeness'] }}</span>
+                        @if($actionable)</button>@else</div>@endif
                     </li>
                 @endforeach
             </ul>

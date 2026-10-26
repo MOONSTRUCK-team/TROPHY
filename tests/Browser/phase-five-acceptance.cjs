@@ -71,14 +71,16 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     const [year, month] = value.split('-');
     await page.locator('#' + id).click();
     const calendar = page.locator('#' + id + '-calendar');
+    await page.waitForFunction(id => document.getElementById(id + '-calendar').contains(document.activeElement) && Boolean(document.activeElement?.dataset.date), id);
     assert.deepEqual(await calendar.locator('.date-picker-weekdays span').allTextContents(), ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], 'Monday-first calendar');
     await calendar.getByRole('spinbutton', { name: 'Year', exact: true }).fill(year);
-    await calendar.getByRole('spinbutton', { name: 'Year', exact: true }).press('Tab');
+    await calendar.getByRole('spinbutton', { name: 'Year', exact: true }).press('Enter');
+    await page.waitForFunction(id => document.getElementById(id + '-calendar').contains(document.activeElement) && Boolean(document.activeElement?.dataset.date), id);
     await chooseMonth(page, id, Number(month) - 1);
     await calendar.locator(`[data-date="${value}"]`).click();
-    assert.equal(page.url(), before, 'date selection remains pending until Search');
+    if (new URL(before).pathname === '/opportunities') assert.equal(page.url(), before, 'public date selection remains pending until Search');
     assert.equal(await page.locator('#' + id + '-value').innerText(), value.split('-').reverse().join('.') + '.', 'numeric Serbian picker display');
-    assert.equal(await page.locator(`input[type=hidden][name="${id.endsWith('from') ? 'from' : 'to'}"]`).inputValue(), value);
+    if (['opportunity-from', 'opportunity-to'].includes(id)) assert.equal(await page.locator(`input[type=hidden][name="${id.endsWith('from') ? 'from' : 'to'}"]`).inputValue(), value);
   }
   function monthName(index) {
     return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][index];
@@ -284,7 +286,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
   function publicDate(value) {
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Belgrade',
       day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(value)).map(part => [part.type, part.value]));
-    return `${parts.day}.${parts.month}.${parts.year}. ${parts.hour}:${parts.minute} (Europe/Belgrade)`;
+    return `${parts.day}.${parts.month}.${parts.year}.`;
   }
   async function confirmation(page, title) {
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
@@ -297,7 +299,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await page.locator('#opportunity-reason-error').filter({ hasText: /required/ }).waitFor();
     await page.locator('#opportunity-reason').fill(reason);
     await page.getByRole('button', { name: 'Confirm Archive', exact: true }).click();
-    await page.getByRole('button', { name: 'Delete permanently', exact: true }).waitFor();
+    await page.getByRole('status').filter({ hasText: 'Archived. Public access is removed;' }).waitFor();
   }
   try {
     for (const width of [390, 768, 1280]) {
@@ -382,40 +384,52 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await admin.goto(base + '/admin/opportunities');
       for (const label of ['Mentors', 'Users', 'Opportunities', 'Mentorship requests', 'Categories', 'Activity history']) assert.ok(await admin.getByRole('link', { name: label, exact: true }).count(), label + ' navigation');
       const title = `${f.prefix} Browser ${width}`;
-      for (const [id, value] of Object.entries({ 'opportunity-title': title, 'opportunity-description': 'Full browser opportunity <script>text only</script> Željka 学生', 'opportunity-source': 'Consortium', 'opportunity-date': '2099-06-10T12:00', 'opportunity-link': 'https://example.test/funding', 'opportunity-note': 'Private optional note ' + width })) await admin.locator('#' + id).fill(value);
+      const newButton = admin.getByRole('button', { name: 'New opportunity', exact: true });
+      await newButton.click();
+      const editor = admin.locator('dialog.admin-editor-dialog');
+      await editor.waitFor({ state: 'visible' });
+      await admin.keyboard.press('Escape');
+      await editor.waitFor({ state: 'hidden' });
+      assert.equal(inspect().opportunities.some(row => row.title === title), false, 'cancel creates no record');
+      await newButton.click();
+      await editor.waitFor({ state: 'visible' });
+      await admin.waitForFunction(() => document.activeElement?.id === 'opportunity-editor-heading');
+      assert.equal(await admin.locator('#opportunity-editor-heading').evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'programmatic heading has no purple box');
+      for (const [id, value] of Object.entries({ 'opportunity-title': title, 'opportunity-description': 'Full browser opportunity <script>text only</script> Željka 学生', 'opportunity-source': 'Consortium', 'opportunity-link': 'https://example.test/funding', 'opportunity-note': 'Private optional note ' + width })) await admin.locator('#' + id).fill(value);
       await choose(admin, 'opportunity-category', 'Funding');
-      await admin.getByRole('button', { name: 'Save draft', exact: true }).click();
-      await admin.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor();
+      await admin.getByRole('button', { name: 'Create and publish', exact: true }).click();
+      await admin.locator('#opportunity-date[aria-invalid=true]').waitFor();
+      assert.equal(await editor.isVisible(), true, 'validation stays in modal');
+      await chooseDate(admin, 'opportunity-date', '2099-06-10');
+      assert.equal(await editor.locator('input[type="datetime-local"]').count(), 0, 'date-only editor');
+      await shot(admin, 'create-opportunity-modal', width);
+      await admin.getByRole('button', { name: 'Create and publish', exact: true }).click();
+      await editor.waitFor({ state: 'hidden' });
+      await admin.getByRole('status').filter({ hasText: 'Opportunity created and published.' }).waitFor();
       let record = inspect().opportunities.find(row => row.title === title);
-      assert.equal(record.status, 'draft');
-      assert.equal(record.published_at, null);
-      assert.equal((await guest.request.get(base + '/opportunities/' + record.id)).status(), 404);
-      await archive(admin, 'Private draft archive ' + width);
-      await admin.getByRole('button', { name: 'Restore to Draft', exact: true }).click();
-      await confirmation(admin, 'Confirm restoration');
-      await admin.getByRole('button', { name: 'Confirm Restore', exact: true }).click();
-      await admin.getByRole('button', { name: 'Publish', exact: true }).waitFor();
-      assert.equal(inspect().opportunities.find(row => row.id === record.id).published_at, null);
-      await admin.getByRole('button', { name: 'Publish', exact: true }).click();
-      await confirmation(admin, 'Confirm publication');
-      await admin.getByRole('button', { name: 'Cancel', exact: true }).click();
-      await admin.waitForFunction(() => document.activeElement?.id === 'opportunity-action-publish');
-      assert.equal(inspect().opportunities.find(row => row.id === record.id).status, 'draft');
-      await admin.getByRole('button', { name: 'Publish', exact: true }).click();
-      await admin.getByRole('button', { name: 'Confirm Publish', exact: true }).click();
-      await admin.getByRole('button', { name: 'Save published changes', exact: true }).waitFor();
-      record = inspect().opportunities.find(row => row.id === record.id);
+      assert.equal(record.status, 'published');
       assert.ok(record.published_at);
-      await guest.goto(base + '/opportunities/' + record.id);
-      await guest.getByRole('heading', { name: title, exact: true }).waitFor();
+      assert.equal((await guest.request.get(base + '/opportunities/' + record.id)).status(), 200, 'new opportunity immediately public');
+      const recordCard = admin.locator('#opportunity-card-' + record.id);
+      assert.equal(await recordCard.locator('a,button,input').count(), 0, 'card has no nested interactive controls');
+      assert.match(await recordCard.innerText(), /10\.06\.2099\./);
+      assert.doesNotMatch(await recordCard.innerText(), /\d{2}:\d{2}/, 'opportunity card has no hours');
+      await recordCard.focus();
+      await admin.keyboard.press('Tab');
+      await admin.keyboard.press('Shift+Tab');
+      assert.notEqual(await recordCard.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'keyboard card focus remains visible');
+      await admin.keyboard.press('Enter');
+      await editor.waitFor({ state: 'visible' });
       const edited = title + ' updated';
       await admin.locator('#opportunity-title').fill(edited);
       await admin.locator('#opportunity-note').fill('Private optional edit note ' + width);
       await admin.getByRole('button', { name: 'Save published changes', exact: true }).click();
-      await admin.getByRole('status').filter({ hasText: 'Published changes saved.' }).waitFor();
-      await guest.reload();
+      await editor.waitFor({ state: 'hidden' });
+      await guest.goto(base + '/opportunities/' + record.id);
       await guest.getByRole('heading', { name: edited, exact: true }).waitFor();
       assert.equal(inspect().opportunities.find(row => row.id === record.id).published_at, record.published_at);
+      await recordCard.click();
+      await editor.waitFor({ state: 'visible' });
       await archive(admin, 'Private published archive ' + width);
       assert.equal((await guest.request.get(base + '/opportunities/' + record.id)).status(), 404);
       await shot(admin, 'archive-confirmed', width);
@@ -423,16 +437,16 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await admin.getByRole('button', { name: 'Confirm Restore', exact: true }).click();
       await admin.getByRole('button', { name: 'Save published changes', exact: true }).waitFor();
       assert.equal((await guest.request.get(base + '/opportunities/' + record.id)).status(), 200);
-      await archive(admin, 'Private second archive ' + width);
       await admin.getByRole('button', { name: 'Delete permanently', exact: true }).click();
       await confirmation(admin, 'Confirm permanent deletion');
-      assert.equal(await admin.locator('#opportunity-reason').inputValue(), '', 'independent deletion reason');
+      assert.equal(inspect().opportunities.find(row => row.id === record.id).status, 'published', 'deletion needs no preceding archive');
       await admin.locator('#opportunity-reason').fill('Private deletion ' + width);
       await admin.locator('#opportunity-confirmation').fill('wrong title');
       await admin.getByRole('button', { name: 'Confirm permanent deletion', exact: true }).click();
       await admin.locator('#opportunity-confirmation-error').filter({ hasText: /exact/ }).waitFor();
       await admin.locator('#opportunity-confirmation').fill(edited);
       await admin.getByRole('button', { name: 'Confirm permanent deletion', exact: true }).click();
+      await editor.waitFor({ state: 'hidden' });
       await admin.getByRole('status').filter({ hasText: 'Opportunity permanently deleted.' }).waitFor();
       assert.equal(inspect().opportunities.some(row => row.id === record.id), false);
       await shot(admin, 'deleted-history', width);
@@ -503,7 +517,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       for (const status of ['pending', 'accepted', 'declined', 'cancelled', 'expired']) {
         await choose(admin, 'request-status', status[0].toUpperCase() + status.slice(1));
         await admin.getByRole('button', { name: 'Search', exact: true }).click();
-        const link = admin.getByRole('link', { name: 'Request #' + f.requests[status], exact: true });
+        const link = admin.getByRole('link', { name: 'View request #' + f.requests[status], exact: true });
         await link.waitFor();
         await link.click();
         await admin.getByRole('heading', { name: 'Original message', exact: true }).waitFor();
@@ -530,16 +544,22 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await search(admin, '#activity-search', edited);
       await admin.getByText('Target: Deleted opportunity: ' + edited, { exact: true }).first().waitFor();
       await shot(admin, 'activity-deleted', width);
-      const deletion = admin.locator('.mentor-workspace-list > li').filter({ has: admin.getByRole('heading', { name: 'Opportunity deleted', exact: true }) });
-      await deletion.getByRole('button', { name: /View event details/ }).click();
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      await chooseDate(admin, 'activity-from', today);
+      await chooseDate(admin, 'activity-to', today);
+      await admin.getByRole('button', { name: 'Search', exact: true }).click();
+      assert.equal(await admin.locator('input[type="date"]:visible').count(), 0, 'history uses shared enhanced calendars');
+      assert.match(await admin.locator('.admin-record-meta').first().innerText(), /\d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}/, 'exact audit time retained');
+      const deletion = admin.getByRole('button', { name: 'View activity Opportunity deleted — Deleted opportunity: ' + edited, exact: true });
+      await deletion.click();
       await admin.getByText('Private deletion ' + width, { exact: true }).waitFor();
       await admin.getByText('Internal reason (administrators only)', { exact: true }).waitFor();
       await admin.getByRole('button', { name: 'Close event details', exact: true }).click();
-      const updated = admin.locator('.mentor-workspace-list > li').filter({ has: admin.getByRole('heading', { name: 'Opportunity updated', exact: true }) });
-      await updated.getByRole('button', { name: /View event details/ }).click();
+      const updated = admin.getByRole('button', { name: 'View activity Opportunity updated — Deleted opportunity: ' + edited, exact: true });
+      await updated.click();
       await admin.getByText('Optional internal note (administrators only)', { exact: true }).waitFor();
       await shot(admin, 'activity-private-detail', width);
-      console.log(`PASS ${width}px: guest/search/past/detail/home; draft/publish/edit/archive/restore/delete; Users/revocation/restore; Categories; read-only requests; retained activity; keyboard/focus/overflow/privacy`);
+      console.log(`PASS ${width}px: guest/search/past/detail/home; modal/direct-publish/edit/archive/restore/direct-delete; Users/revocation/restore; Categories; read-only requests; retained activity; keyboard/focus/overflow/privacy`);
       for (const context of contexts.splice(0)) await context.close();
     }
     const fallbackContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 960 } });
@@ -567,8 +587,9 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await fallback.getByRole('button', { name: 'Search', exact: true }).click();
     await opportunityLanding(fallback, 15);
     assert.deepEqual(errors, [], 'console/page/external request errors');
-    console.log('PASS full: eight requirements and D-01–D-16 at 390/768/1280; no external requests/mail; no browser errors');
+    console.log('PASS full: eight requirements and current UAT refinements at 390/768/1280; no external requests/mail; no browser errors');
   } catch (error) {
+    if (errors.length) console.error('Browser errors: '+errors.join('\n'));
     for (const [index, context] of contexts.entries()) {
       for (const page of context.pages()) fs.writeFileSync(path.join(dir, `failure-${index}.html`), await page.content().catch(() => ''), { mode: 0o600 });
     }

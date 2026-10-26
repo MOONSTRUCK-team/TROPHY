@@ -11,11 +11,12 @@
             </form>
             <ul class="mentor-workspace-list">
                 @foreach($requests as $request)
-                    <li wire:key="request-{{ $request['id'] }}">
-                        <h3><a href="{{ \App\Filament\Pages\MentorshipRequestDetail::getUrl(['request' => $request['id']] + $state) }}">Request #{{ $request['id'] }}</a></h3>
-                        <p>{{ $request['requester_name'] }} ({{ $request['requester_role'] }}) → {{ $request['mentor_name'] }} (mentor)</p>
-                        <p>{{ $request['support_name'] }} · {{ ucfirst($request['status']) }}</p>
-                        <p>Created {{ $request['created_at'] }} · Deadline {{ $request['expires_at'] }} (UTC)</p>
+                    <li class="admin-collection-row" wire:key="request-{{ $request['id'] }}">
+                        <a class="admin-record-card" aria-label="View request #{{ $request['id'] }}" href="{{ \App\Filament\Pages\MentorshipRequestDetail::getUrl(['request' => $request['id']] + $state) }}">
+                            <span class="mentor-workspace-card-header"><span class="admin-record-title">Request #{{ $request['id'] }}</span><span class="mentor-status-badge">{{ ucfirst($request['status']) }}</span></span>
+                            <span class="admin-record-facts">{{ $request['requester_name'] }} ({{ $request['requester_role'] }}) → {{ $request['mentor_name'] }} (mentor)</span>
+                            <span class="admin-record-facts">{{ $request['support_name'] }} · Created {{ $request['created_at'] }} · Deadline {{ $request['expires_at'] }} (UTC)</span>
+                        </a>
                     </li>
                 @endforeach
             </ul>
