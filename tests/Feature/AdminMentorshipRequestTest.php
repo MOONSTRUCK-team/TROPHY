@@ -244,6 +244,37 @@ class AdminMentorshipRequestTest extends TestCase
         }
     }
 
+    public function test_optional_profile_context_decline_note_escaping_and_chronological_facts(): void
+    {
+        $this->freezeTime();
+        $id = $this->record('declined');
+        $identity = DB::table('mentorship_requests')->find($id);
+        DB::table('mentorship_requests')->where('id', $id)->update([
+            'responded_at' => now()->addHour(), 'responded_by' => $identity->mentor_user_id,
+            'decline_note' => '<img src=x onerror=alert(1)>',
+        ]);
+        DB::table('student_profiles')->where('user_id', $identity->requester_id)->delete();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->signIn($admin);
+        $snapshot = app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
+        $this->assertSame(['created_at', 'responded_at'], array_column($snapshot['timeline'], 'event'));
+        $this->assertLessThan($snapshot['timeline'][1]['at'], $snapshot['timeline'][0]['at']);
+        $this->assertNull($snapshot['requester']['organization']);
+        $this->get('/admin/mentorship-request-detail/'.$id)->assertOk()
+            ->assertSee('&lt;img src=x onerror=alert(1)&gt;', false)->assertDontSee('<img src=x onerror=alert(1)>', false);
+        $this->assertSame(1, app(AdminMentorshipRequestProjection::class)->browse($admin, 1)['requests']->total());
+
+        $startup = $this->requester('startup');
+        DB::table('mentorship_requests')->where('id', $id)->update(['requester_id' => $startup->id]);
+        $snapshot = app(AdminMentorshipRequestProjection::class)->detail($admin, $id, 1);
+        $this->assertSame('startup', $snapshot['requester']['role']);
+        $this->assertSame('Startup', $snapshot['requester']['organization']);
+        $this->get('/admin/mentorship-request-detail/'.$id)->assertOk()->assertSee('Startup');
+        $later = $this->record('expired');
+        DB::table('mentorship_requests')->where('id', $later)->update(['created_at' => now()->addSecond()]);
+        $this->assertSame([$later, $id], app(AdminMentorshipRequestProjection::class)->browse($admin, 1)['requests']->pluck('id')->all());
+    }
+
     public function test_concurrent_admin_snapshot_and_participant_transition_are_bounded_and_consistent(): void
     {
         $this->assertSame('pgsql', DB::connection()->getDriverName());

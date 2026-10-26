@@ -2,8 +2,8 @@
 
 namespace App\Services\MentorshipRequests;
 
-use App\Models\User;
 use App\Models\MentorshipRequest;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -38,7 +38,7 @@ class AdminMentorshipRequestProjection
                 function ($requester, $mentor, $viewer) use ($identity, $credentialVersion) {
                     $this->authorize($viewer, $credentialVersion);
                     abort_unless($mentor->id === $identity->mentor_user_id, 404);
-                }
+                }, nonContact: true
             );
             $record = MentorshipRequest::whereKey($id)->lockForUpdate()->firstOrFail([
                 'id', 'status', 'message', 'decline_note', 'support_type_id', 'created_at', 'expires_at',
