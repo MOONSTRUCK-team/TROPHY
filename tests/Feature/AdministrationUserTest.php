@@ -215,4 +215,76 @@ class AdministrationUserTest extends TestCase
             }
         }
     }
+
+    public function test_users_workspace_projects_honest_current_completeness_for_every_role(): void
+    {
+        $student = $this->requester();
+        $startup = $this->requester('startup');
+        $mentor = $this->requestMentor();
+        $missing = User::factory()->create(['role' => 'mentor', 'name' => 'Missing profile']);
+        $admin = $this->administrator();
+        $page = Livewire::test(Users::class)->assertSee('Profile completeness');
+        $rows = $page->viewData('users')->items();
+        $byId = collect($rows)->keyBy('id');
+        foreach ([$student->id, $startup->id, $mentor->user_id] as $id) {
+            $this->assertSame('Complete', $byId[$id]['completeness']);
+        }
+        $this->assertSame('N/A', $byId[$admin->id]['completeness']);
+        $this->assertSame('Incomplete', $byId[$missing->id]['completeness']);
+        $this->assertSame($student->studentProfile->full_name, $byId[$student->id]['name']);
+        $this->assertSame(['id', 'name', 'email', 'role', 'status', 'completeness'], array_keys($byId[$student->id]));
+        foreach (['requester-private@example.test', 'mentor-private@example.test', '+381 1111', '+381 2222', 'Helping founders'] as $private) {
+            $page->assertDontSee($private);
+        }
+        $student->studentProfile->forceFill(['goals' => null, 'completed_at' => now()])->save();
+        DB::table('industry_domains')->where('id', $startup->startupProfile->industry_domain_id)->update(['active' => false]);
+        DB::table('support_types')->whereIn('id', $mentor->supportTypes()->pluck('support_types.id'))->update(['active' => false]);
+        $byId = collect(Livewire::test(Users::class)->viewData('users')->items())->keyBy('id');
+        foreach ([$student->id, $startup->id, $mentor->user_id] as $id) {
+            $this->assertSame('Incomplete', $byId[$id]['completeness']);
+        }
+    }
+
+    public function test_role_status_literal_search_and_stable_bounded_pages(): void
+    {
+        $this->administrator();
+        foreach (['student', 'startup', 'mentor', 'administrator'] as $role) {
+            foreach (['active', 'inactive', 'invited', 'suspended'] as $status) {
+                $user = User::factory()->create(['name' => 'Filter '.$role.' '.$status, 'role' => $role, 'status' => $status]);
+                $page = Livewire::test(Users::class)->set('role', $role)->set('status', $status)->call('applyFilters');
+                $ids = collect($page->viewData('users')->items())->pluck('id')->all();
+                $this->assertContains($user->id, $ids);
+                foreach ($page->viewData('users') as $row) {
+                    $this->assertSame($role, $row['role']);
+                    $this->assertSame($status, $row['status']);
+                }
+            }
+        }
+        $student = $this->requester();
+        $student->studentProfile->update(['full_name' => 'Literal %_ Display']);
+        $page = Livewire::test(Users::class)->set('search', '%_')->call('applyFilters');
+        $this->assertSame([$student->id], collect($page->viewData('users')->items())->pluck('id')->all());
+        $page->set('search', 'DISPLAY')->call('applyFilters');
+        $this->assertSame([$student->id], collect($page->viewData('users')->items())->pluck('id')->all());
+        $page->set('search', strtoupper($student->email))->call('applyFilters');
+        $this->assertSame([$student->id], collect($page->viewData('users')->items())->pluck('id')->all());
+        $ids = User::factory()->count(23)->create(['name' => 'Equal page name'])->pluck('id')->all();
+        $page->set('search', 'Equal page name')->call('applyFilters');
+        $this->assertSame(array_slice($ids, 0, 20), collect($page->viewData('users')->items())->pluck('id')->all());
+        $page->set('page', 2);
+        $this->assertSame(array_slice($ids, 20), collect($page->viewData('users')->items())->pluck('id')->all());
+        $this->assertStringContainsString('search=Equal', $page->viewData('users')->url(1));
+        $page->set('search', 'Nobody matches')->call('applyFilters')->assertSet('page', 1)->assertSee('No users found');
+        $page->set('role', ['bad'])->set('status', ['bad'])->set('search', ['bad'])->set('page', -1)
+            ->assertSet('role', 'all')->assertSet('status', 'all')->assertSet('search', '')->assertSet('page', 1);
+    }
+
+    public function test_user_workspace_is_denied_to_guests_and_every_nonadmin_role(): void
+    {
+        $this->get('/admin/users')->assertRedirect('/admin/login');
+        foreach (['student', 'startup', 'mentor'] as $role) {
+            $this->signIn(User::factory()->create(['role' => $role]));
+            $this->get('/admin/users')->assertForbidden();
+        }
+    }
 }
