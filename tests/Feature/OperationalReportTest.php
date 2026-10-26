@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -91,7 +92,7 @@ class OperationalReportTest extends TestCase
             ]);
             foreach (['queued', 'submitted', 'failed', 'cancelled'] as $generation => $status) {
                 DB::table('mentor_mail_attempts')->insert([
-                    'id' => (string) \Illuminate\Support\Str::uuid(), 'invitation_id' => $id,
+                    'id' => (string) Str::uuid(), 'invitation_id' => $id,
                     'event_type' => $state === 'activation' ? 'activation' : 'invitation',
                     'event_key' => $state.$status, 'generation' => $generation + 1,
                     'recipient' => $state.'@example.test', 'status' => $status, 'created_at' => now(),

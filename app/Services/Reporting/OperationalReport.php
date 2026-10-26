@@ -7,10 +7,13 @@ use App\Services\Mentors\MentorProfileCompleteness;
 use App\Services\Profiles\ProfileCompleteness;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class OperationalReport
 {
+    public const TABS = ['users' => 'Users', 'mentor-onboarding' => 'Mentor onboarding'];
+
     public function assertAuthorized(User $actor, int $credentialVersion): void
     {
         abort_unless(Auth::id() === $actor->id, 403);
@@ -21,13 +24,59 @@ class OperationalReport
     public function summarize(User $actor, int $credentialVersion, string $tab, ?string $from, ?string $to): array
     {
         $this->assertAuthorized($actor, $credentialVersion);
-        $methods = ['users' => 'users'];
+        $methods = ['users' => 'users', 'mentor-onboarding' => 'mentorOnboarding'];
         abort_unless(isset($methods[$tab]), 422);
         [$start, $end] = $this->localBounds($from, $to);
 
         return ['tab' => $tab, 'from' => $from ?: null, 'to' => $to ?: null,
-            'date_basis' => 'Registration date; current account and profile state (Europe/Belgrade)',
+            'date_basis' => $tab === 'users'
+                ? 'Registration date; current account and profile state (Europe/Belgrade)'
+                : 'Account creation date with current joining path/approval state; original invitation issuance date with all later transport attempts (Europe/Belgrade). Activation credentials excluded.',
             'generated_at' => now()->utc()->toIso8601String(), 'rows' => $this->{$methods[$tab]}($start, $end)];
+    }
+
+    private function bounded($query, string $column, ?Carbon $start, ?Carbon $end)
+    {
+        return $query->when($start, fn ($q) => $q->where($column, '>=', $start))
+            ->when($end, fn ($q) => $q->where($column, '<', $end));
+    }
+
+    private function row(string $section, string $metric, string $group, int|float|string $value, string $unit): array
+    {
+        return compact('section', 'metric', 'group', 'value', 'unit');
+    }
+
+    private function mentorOnboarding(?Carbon $start, ?Carbon $end): array
+    {
+        $accounts = $this->bounded(DB::table('mentor_profiles as p')->join('users as u', 'u.id', '=', 'p.user_id'), 'u.created_at', $start, $end)
+            ->get(['p.joining_path', 'p.approval_status']);
+        $rows = [$this->row('Mentor accounts', 'Total', 'All paths', $accounts->count(), 'accounts')];
+        foreach (['self_registration' => 'Self registration', 'invitation' => 'Invitation', 'admin_created' => 'Administrator created'] as $path => $label) {
+            $rows[] = $this->row('Current joining path', 'Accounts', $label, $accounts->where('joining_path', $path)->count(), 'accounts');
+        }
+        foreach (['draft' => 'Draft', 'pending' => 'Pending', 'changes_requested' => 'Changes requested', 'rejected' => 'Rejected', 'approved' => 'Approved'] as $state => $label) {
+            $rows[] = $this->row('Current approval state', 'Accounts', $label, $accounts->where('approval_status', $state)->count(), 'accounts');
+        }
+        $cohort = $this->bounded(DB::table('mentor_invitations')->where('purpose', 'invitation'), 'created_at', $start, $end);
+        $invitations = (clone $cohort)->get(['id', 'accepted_at', 'cancelled_at', 'expires_at']);
+        $counts = array_fill_keys(['Accepted', 'Cancelled', 'Expired', 'Open'], 0);
+        $now = now();
+        foreach ($invitations as $invitation) {
+            $state = $invitation->accepted_at ? 'Accepted' : ($invitation->cancelled_at ? 'Cancelled' : ($now->gte(Carbon::parse($invitation->expires_at)) ? 'Expired' : 'Open'));
+            $counts[$state]++;
+        }
+        $section = 'Invitations originally issued in period';
+        $rows[] = $this->row($section, 'Total', 'All invitations', $invitations->count(), 'invitations');
+        foreach ($counts as $state => $count) {
+            $rows[] = $this->row($section, 'Current lifecycle', $state, $count, 'invitations');
+        }
+        $attempts = DB::table('mentor_mail_attempts')->where('event_type', 'invitation')
+            ->whereIn('invitation_id', (clone $cohort)->select('id'))->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        foreach (['queued' => 'Queued', 'submitted' => 'Submitted (transport accepted)', 'failed' => 'Failed', 'cancelled' => 'Cancelled'] as $status => $label) {
+            $rows[] = $this->row('Attempts for invitations originally issued in period', 'Transport attempts', $label, (int) ($attempts[$status] ?? 0), 'attempts');
+        }
+
+        return $rows;
     }
 
     private function localBounds(?string $from, ?string $to): array
