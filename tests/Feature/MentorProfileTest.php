@@ -169,6 +169,42 @@ class MentorProfileTest extends TestCase
         }
     }
 
+    public function test_catalog_lifecycle_keeps_saved_mentor_identity_but_requires_active_choices_for_new_membership(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $owner = $this->mentor();
+        $newOwner = $this->mentor();
+        $data = $this->completeData();
+        $profile = app(SaveMentorProfile::class)->execute($owner, $data, 1);
+        $catalogs = app(ManageMentorTaxonomy::class);
+        foreach (MentorProfileCompleteness::TAXONOMIES as $table => $relation) {
+            $id = $data[$table][0];
+            $this->actingAs($admin)->withSession(['credential_version' => 1]);
+            $catalogs->save($admin, $table, $id, 'Renamed '.$table, 1);
+            $catalogs->setActive($admin, $table, $id, false, 1);
+            $this->assertSame([$id], $profile->$relation()->pluck($table.'.id')->all());
+            $this->assertSame('Renamed '.$table, $profile->$relation()->sole()->name);
+            $this->assertContains($table, app(MentorProfileCompleteness::class)->missingFields($profile));
+            $this->actingAs($owner)->withSession(['credential_version' => 1])->get(route('account.mentor'))
+                ->assertOk()->assertSee('Renamed '.$table)->assertSee('Unavailable');
+            // An existing inactive choice can be retained during a draft save.
+            app(SaveMentorProfile::class)->execute($owner, [$table => [$id]], 1);
+            try {
+                app(SaveMentorProfile::class)->execute($newOwner, [$table => [$id]], 1);
+                $this->fail('A new mentor must not attach an inactive category');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey($table.'.0', $exception->errors());
+            }
+            $this->assertCount(0, $newOwner->mentorProfile()->firstOrFail()->$relation()->get());
+            $this->actingAs($admin);
+            $catalogs->setActive($admin, $table, $id, true, 1);
+            $this->assertSame([], app(MentorProfileCompleteness::class)->missingFields($profile));
+            app(SaveMentorProfile::class)->execute($newOwner, [$table => [$id]], 1);
+            $this->assertDatabaseHas($table, ['id' => $id, 'name' => 'Renamed '.$table, 'active' => true]);
+            $this->assertSame([$id], $newOwner->mentorProfile()->firstOrFail()->$relation()->pluck($table.'.id')->all());
+        }
+    }
+
     public function test_administrator_can_manage_expertise_support_and_existing_domain_catalog(): void
     {
         $admin = User::factory()->create(['role' => 'administrator']);
