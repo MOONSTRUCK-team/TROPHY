@@ -19,6 +19,7 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/mentors', [MentorDirectoryController::class, 'index'])->name('mentors.index');
 Route::get('/mentors/{mentor}', [MentorDirectoryController::class, 'show'])->middleware('account.private')->name('mentors.show');
 Route::get('/opportunities', [\App\Http\Controllers\OpportunityDirectoryController::class, 'index'])->name('opportunities.index');
+Route::get('/opportunities/{opportunity}', [\App\Http\Controllers\OpportunityDirectoryController::class, 'show'])->name('opportunities.show');
 Route::middleware(['guest', 'account.private'])->group(function () {
     Route::get('/register', [RegistrationController::class, 'create'])->name('register');
     Route::post('/register', [RegistrationController::class, 'store'])->name('register.store');

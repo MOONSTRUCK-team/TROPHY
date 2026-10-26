@@ -7,7 +7,7 @@
             <p role="status">{{ $opportunities->total() }} opportunities found.</p>
             <div class="opportunity-grid">
                 @forelse($opportunities as $opportunity)
-                    <article class="opportunity-card"><span class="category">{{ ucfirst($opportunity['category']) }}</span><h2>{{ $opportunity['title'] }}</h2><p>{{ $opportunity['short_description'] }}</p><p>{{ $opportunity['source'] }}</p><p>{{ $opportunity['date_label'] }}: {{ $opportunity['date'] }}</p></article>
+                    <x-opportunity-card :opportunity="$opportunity" />
                 @empty
                     <div class="empty-state"><h2>No opportunities available yet.</h2><p>Please check back for new opportunities.</p></div>
                 @endforelse

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
 
 class OpportunityDirectory
 {
@@ -30,6 +31,18 @@ class OpportunityDirectory
             'short_description' => Str::limit($item->description, 180), 'source' => $item->source,
             'occurs_at' => $item->occurs_at->toISOString(),
             'date_label' => $item->category === 'event' ? 'Event date' : 'Application deadline',
-            'date' => $item->occurs_at->setTimezone('Europe/Belgrade')->format('j M Y, H:i').' (Europe/Belgrade)'];
+            'date' => $item->occurs_at->setTimezone('Europe/Belgrade')->format('j M Y, H:i').' (Europe/Belgrade)',
+            'url' => route('opportunities.show', $item->id)];
+    }
+
+    public function publicDetail(int $id): ?array
+    {
+        $item = $this->publicQuery()->whereKey($id)->first();
+        if (! $item) {
+            return null;
+        }
+
+        return $this->project($item) + ['description' => $item->description,
+            'external_link' => Validator::make(['url' => $item->external_link], ['url' => ['required', 'url:http,https']])->passes() ? $item->external_link : null];
     }
 }
