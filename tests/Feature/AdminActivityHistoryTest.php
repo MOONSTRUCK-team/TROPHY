@@ -1,0 +1,141 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\ActivityHistory;
+use App\Models\AdminActionLog;
+use App\Models\User;
+use App\Services\Opportunities\OpportunityLifecycle;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\Support\MentorshipFixtures;
+use Tests\TestCase;
+
+class AdminActivityHistoryTest extends TestCase
+{
+    use MentorshipFixtures, DatabaseMigrations {
+        runDatabaseMigrations as private migrateTestingDatabase;
+    }
+
+    public function runDatabaseMigrations(): void
+    {
+        if (config('database.default') !== 'pgsql' || config('database.connections.pgsql.database') !== 'trophy_testing'
+            || DB::selectOne('select current_database() as name')->name !== 'trophy_testing') {
+            throw new \LogicException('Activity history tests require trophy_testing.');
+        }
+        $this->migrateTestingDatabase();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+    }
+
+    private function administrator(): User
+    {
+        $admin = User::factory()->create(['role' => 'administrator', 'name' => 'History Operator', 'email' => 'history-operator@example.test']);
+        $this->signIn($admin);
+
+        return $admin;
+    }
+
+    private function event(User $actor, User $target, array $attributes = []): AdminActionLog
+    {
+        return AdminActionLog::create(array_replace(['actor_id' => $actor->id, 'target_user_id' => $target->id,
+            'action' => 'mentor_approved', 'created_at' => now()], $attributes));
+    }
+
+    public function test_active_administrator_can_open_searchable_history(): void
+    {
+        $admin = $this->administrator();
+        $this->event($admin, User::factory()->create(['name' => 'Legacy Mentor']));
+        $this->get('/admin/activity-history')->assertOk()->assertSee('Activity history')->assertSee('Legacy Mentor');
+    }
+
+    public function test_mixed_legacy_and_opportunity_events_have_searchable_actor_action_target_and_exact_time(): void
+    {
+        $this->travelTo('2026-10-26 11:15:32 UTC');
+        $admin = $this->administrator();
+        $target = User::factory()->create(['name' => 'Legacy Mentor']);
+        $approval = $this->event($admin, $target, ['note' => 'Hidden internal snippet']);
+        $invitation = DB::table('mentor_invitations')->insertGetId(['purpose' => 'invitation', 'email' => 'invited@example.test',
+            'full_name' => 'Invited Scientist', 'authorizing_admin_id' => $admin->id,
+            'token_hash' => hash('sha256', 'never-render-this-token'), 'generation' => 1, 'expires_at' => now()->addDays(14)]);
+        $issued = AdminActionLog::create(['actor_id' => $admin->id, 'invitation_id' => $invitation,
+            'action' => 'mentor_invitation_issued', 'created_at' => now()]);
+        $service = app(OpportunityLifecycle::class);
+        $draft = $service->saveDraft($admin, ['title' => 'Durable research call', 'category' => 'funding',
+            'description' => 'Never project the opportunity body', 'source' => 'Consortium', 'occurs_at' => '2026-12-01',
+            'external_link' => 'https://example.test'], 1);
+        $service->publish($admin, $draft, 1, 1);
+        $page = Livewire::test(ActivityHistory::class)->assertSee('Legacy Mentor')->assertSee('Invited Scientist')
+            ->assertSee('Durable research call')->assertSee('Mentor approved')->assertSee('Opportunity published')
+            ->assertSee('History Operator')->assertSee('2026-10-26 12:15:32 +01:00')
+            ->assertDontSee('never-render-this-token')->assertDontSee('Never project the opportunity body')->assertDontSee('Hidden internal snippet');
+        foreach (['History Operator' => 4, 'HISTORY-OPERATOR@EXAMPLE.TEST' => 4, 'Mentor approved' => 1,
+            'mentor_approved' => 1, 'Legacy Mentor' => 1, 'Invited Scientist' => 1, 'Durable research call' => 2] as $search => $count) {
+            $page->set('search', $search)->call('applyFilters');
+            $this->assertSame($count, $page->viewData('entries')->total());
+        }
+        $page->set('search', '')->set('action', 'mentor_invitation_issued')->call('applyFilters');
+        $this->assertSame([$issued->id], $page->viewData('entries')->pluck('id')->all());
+        $page->set('search', 'no match')->call('applyFilters')->assertSee('No activity found');
+        $this->assertSame('Hidden internal snippet', $approval->fresh()->note);
+    }
+
+    public function test_dates_are_inclusive_belgrade_days_with_stable_twenty_row_pages(): void
+    {
+        $admin = $this->administrator();
+        $target = User::factory()->create();
+        $this->event($admin, $target, ['created_at' => '2026-10-24 21:59:59+00']);
+        $first = $this->event($admin, $target, ['created_at' => '2026-10-24 22:00:00+00']);
+        $ids = [];
+        for ($i = 0; $i < 21; $i++) {
+            $ids[] = $this->event($admin, $target, ['created_at' => '2026-10-25 22:59:59+00'])->id;
+        }
+        $this->event($admin, $target, ['created_at' => '2026-10-25 23:00:00+00']);
+        $page = Livewire::test(ActivityHistory::class)->set('from', '2026-10-25')->set('to', '2026-10-25')->call('applyFilters');
+        $entries = $page->viewData('entries');
+        $this->assertSame(22, $entries->total());
+        $this->assertSame(array_slice(array_reverse($ids), 0, 20), $entries->pluck('id')->all());
+        $this->assertStringContainsString('from=2026-10-25', $entries->url(2));
+        $this->assertStringContainsString('#activity-results', $entries->url(2));
+        $page->set('page', 2);
+        $this->assertSame([$ids[0], $first->id], $page->viewData('entries')->pluck('id')->all());
+        $page->call('applyFilters')->assertSet('page', 1);
+        $page->set('page', 99)->assertSee('No activity found')->assertSee('Return to the first page');
+    }
+
+    public function test_untrusted_url_filters_are_bounded_and_normalized(): void
+    {
+        $this->administrator();
+        $page = Livewire::test(ActivityHistory::class)->set('search', ['bad'])->set('action', ['bad'])
+            ->set('from', ['bad'])->set('to', '2026-02-30')->set('page', ['bad'])
+            ->assertSet('search', '')->assertSet('action', 'all')->assertSet('from', '')->assertSet('to', '')->assertSet('page', 1);
+        $page->set('search', str_repeat('x', 250))->assertSet('search', str_repeat('x', 200));
+        $page->set('from', '2026-10-26')->set('to', '2026-10-25')->call('applyFilters')->assertHasErrors(['to']);
+    }
+
+    public function test_history_authorizes_guests_roles_and_fresh_status_role_and_credentials(): void
+    {
+        $this->get('/admin/activity-history')->assertRedirect('/admin/login');
+        foreach (['student', 'startup', 'mentor'] as $role) {
+            $this->signIn(User::factory()->create(['role' => $role]));
+            Livewire::test(ActivityHistory::class)->assertForbidden();
+            $this->get('/admin/activity-history')->assertForbidden();
+        }
+        foreach (['status' => 'inactive', 'role' => 'student', 'credential_version' => 2] as $field => $value) {
+            $admin = $this->administrator();
+            $page = Livewire::test(ActivityHistory::class);
+            DB::table('users')->where('id', $admin->id)->update([$field => $value]);
+            $page->call('applyFilters')->assertForbidden();
+            $this->get('/admin/activity-history')->assertForbidden();
+            // Keep the unique operator identity available for the next scenario.
+            DB::table('users')->where('id', $admin->id)->update(['email' => 'former-'.$admin->id.'@example.test']);
+        }
+    }
+}
