@@ -51,4 +51,30 @@ class OpportunityDiscoveryTest extends TestCase
         $this->assertSame('published', $past->fresh()->status->value);
         $this->assertNull($past->fresh()->archived_at);
     }
+    public function test_public_details_escape_text_and_hide_private_states_and_metadata(): void
+    {
+        $future = $this->item('Future detail', '2026-10-28 12:00:00');
+        $past = $this->item('Past detail', '2026-10-01 12:00:00');
+        $past->forceFill(['description' => '<script>alert("stored")</script>', 'source' => '<b>Source</b>'])->save();
+        $this->get('/opportunities/'.$past->id)->assertOk()->assertSee('Past detail')
+            ->assertSee('&lt;script&gt;', false)->assertDontSee('<script>alert(', false)
+            ->assertSee('&lt;b&gt;Source&lt;/b&gt;', false)->assertSee('rel="noopener noreferrer"', false)
+            ->assertSee('https://example.test/apply')->assertDontSee('PRIVATE_REASON');
+        $this->get('/opportunities/'.$future->id)->assertOk()->assertSee('Complete public description');
+        $this->get('/opportunities')->assertSee(route('opportunities.show', $future->id))->assertSee('Consortium');
+        foreach (['draft', 'archived'] as $state) {
+            $hidden = $this->item('Secret '.$state, '2026-10-28 12:00:00', $state);
+            $this->get('/opportunities/'.$hidden->id)->assertNotFound()->assertDontSee('Secret '.$state)->assertDontSee('PRIVATE_REASON');
+        }
+        foreach (['0', '-1', 'abc', '1.2', '999999999999999999999', '9999999'] as $id) {
+            $this->get('/opportunities/'.$id)->assertNotFound();
+        }
+        $detail = app(OpportunityDirectory::class)->publicDetail($past->id);
+        $this->assertSame(['id', 'title', 'category', 'short_description', 'source', 'occurs_at', 'date_label', 'date', 'url', 'description', 'external_link'], array_keys($detail));
+        foreach (['javascript:alert(1)', 'data:text/html,evil', '//example.test', 'ftp://example.test'] as $unsafe) {
+            $past->forceFill(['external_link' => $unsafe])->save();
+            $this->get('/opportunities/'.$past->id)->assertOk()->assertDontSee('href="'.$unsafe.'"', false);
+            $this->assertNull(app(OpportunityDirectory::class)->publicDetail($past->id)['external_link']);
+        }
+    }
 }
