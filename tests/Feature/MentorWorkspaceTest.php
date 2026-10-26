@@ -17,8 +17,8 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Tests\TestCase;
 use Tests\Support\MentorshipFixtures;
+use Tests\TestCase;
 
 class MentorWorkspaceTest extends TestCase
 {
@@ -85,6 +85,12 @@ class MentorWorkspaceTest extends TestCase
         $this->assertSame('Categories', (new MentorTaxonomies)->getTitle());
         $this->assertNull(MentorTaxonomies::getNavigationGroup());
         $this->assertSame('Mentors', MentorReviews::getNavigationLabel());
+        $this->assertSame('Users', \App\Filament\Pages\Users::getNavigationLabel());
+        $this->assertSame('Opportunities', \App\Filament\Pages\Opportunities::getNavigationLabel());
+        // Request oversight is registered by the dependent 05-05 plan.
+        if (class_exists(\App\Filament\Pages\MentorshipRequests::class)) {
+            $this->assertSame('Mentorship requests', \App\Filament\Pages\MentorshipRequests::getNavigationLabel());
+        }
         $this->get('/admin/mentor-taxonomies')->assertOk()
             ->assertSee('Opportunity categories are fixed as Funding, Event and Program.')
             ->assertSee('Expertise areas')->assertSee('Industry / domain')->assertSee('Support offered');
@@ -133,6 +139,42 @@ class MentorWorkspaceTest extends TestCase
         $page->call('setActive', 'support_types', $data['support_type_id'], true)->assertHasNoErrors()->assertSee('Category activated.');
         $this->assertDatabaseHas('support_types', ['id' => $data['support_type_id'], 'active' => true]);
         $this->assertSame($requestBefore, $record->fresh()->getAttributes());
+    }
+
+    public function test_renamed_retired_support_remains_queryable_in_request_history_but_rejects_new_requests(): void
+    {
+        $mentor = $this->requestMentor();
+        $requester = $this->requester();
+        $this->signIn($requester);
+        $data = $this->requestData($mentor);
+        $this->post('/mentors/'.$mentor->id.'/requests', $data)->assertOk();
+        $record = MentorshipRequest::sole();
+        $before = $record->getAttributes();
+        $replacement = DB::table('support_types')->insertGetId(['name' => 'Still available', 'active' => true]);
+        $mentor->supportTypes()->attach($replacement);
+        $this->administrator();
+        Livewire::test(MentorTaxonomies::class)
+            ->call('editCategory', 'support_types', $data['support_type_id'])->set('name', 'Historical request support')
+            ->call('saveCategory')->assertHasNoErrors()
+            ->call('setActive', 'support_types', $data['support_type_id'], false)->assertHasNoErrors();
+        $this->signIn($requester);
+        $this->get('/mentorship-requests')->assertOk()->assertSee('Historical request support');
+        $this->get('/mentorship-requests/'.$record->id)->assertOk()->assertSee('Historical request support');
+        $this->signIn($this->requester());
+        $this->postJson('/mentors/'.$mentor->id.'/requests', $data)->assertUnprocessable()->assertJsonValidationErrors('support_type_id');
+        $this->assertSame($before, $record->fresh()->getAttributes());
+        $this->assertDatabaseCount('mentorship_requests', 1);
+        $this->assertDatabaseHas('mentor_profile_support_type', ['mentor_profile_id' => $mentor->id, 'support_type_id' => $data['support_type_id']]);
+    }
+
+    public function test_category_actions_allowlist_catalogs_and_do_not_mutate_unrelated_tables(): void
+    {
+        $this->administrator();
+        $page = Livewire::test(MentorTaxonomies::class);
+        $page->set('catalog', 'users')->set('name', 'Forbidden')->call('saveCategory')->assertHasErrors('catalog');
+        $page->call('setActive', 'users', auth()->id(), false)->assertHasErrors('catalog');
+        Livewire::test(MentorTaxonomies::class)->call('editCategory', 'users', auth()->id())->assertStatus(422);
+        $this->assertDatabaseHas('users', ['id' => auth()->id(), 'status' => 'active']);
     }
 
     public function test_workspace_filters_approval_consent_hiding_and_joining_independently(): void

@@ -49,5 +49,9 @@ class RequesterProfileTest extends TestCase
         $this->signIn($owner);
         $this->get('/account/profile')->assertOk()->assertSee('Historical startup domain')->assertSee('Your profile is complete.');
         $this->assertDatabaseHas('industry_domains', ['id' => $id, 'name' => 'Historical startup domain', 'active' => true]);
+        $this->signIn($newOwner);
+        $this->put('/account/profile', ['contact_email' => $newOwner->email, 'industry_domain_id' => $id])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame($id, $newOwner->startupProfile()->firstOrFail()->industry_domain_id);
     }
 }
