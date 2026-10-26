@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 class AdminActivityHistoryTest extends TestCase
 {
+    private array $ownedAdmins = [];
+
     use MentorshipFixtures, DatabaseMigrations {
         runDatabaseMigrations as private migrateTestingDatabase;
     }
@@ -35,9 +37,21 @@ class AdminActivityHistoryTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
     }
 
+    protected function tearDown(): void
+    {
+        try {
+            if ($this->app && DB::connection()->getDatabaseName() === 'trophy_testing') {
+                DB::table('admin_action_logs')->whereIn('actor_id', $this->ownedAdmins)->delete();
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
+
     private function administrator(): User
     {
         $admin = User::factory()->create(['role' => 'administrator', 'name' => 'History Operator', 'email' => 'history-operator@example.test']);
+        $this->ownedAdmins[] = $admin->id;
         $this->signIn($admin);
 
         return $admin;
@@ -133,7 +147,8 @@ class AdminActivityHistoryTest extends TestCase
             $page = Livewire::test(ActivityHistory::class);
             DB::table('users')->where('id', $admin->id)->update([$field => $value]);
             $page->call('applyFilters')->assertForbidden();
-            $this->get('/admin/activity-history')->assertForbidden();
+            $response = $this->get('/admin/activity-history');
+            $field === 'credential_version' ? $response->assertRedirect('/login') : $response->assertForbidden();
             // Keep the unique operator identity available for the next scenario.
             DB::table('users')->where('id', $admin->id)->update(['email' => 'former-'.$admin->id.'@example.test']);
         }
