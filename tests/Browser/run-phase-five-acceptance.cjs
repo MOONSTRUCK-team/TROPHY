@@ -62,6 +62,7 @@ require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
 $app->make(\\Illuminate\\Contracts\\Http\\Kernel::class)->bootstrap();
 $app->make(\\Illuminate\\Foundation\\Vite::class)->useHotFile(getenv('TROPHY_BROWSER_HOT_FILE'));
+$app->make('config')->set('homepage.samples_enabled', false);
 $app->handleRequest(\\Illuminate\\Http\\Request::capture());
 if ($app->bound('session') && $app->make('session')->isStarted()) {
     $file = getenv('TROPHY_BROWSER_SESSIONS');
@@ -77,11 +78,15 @@ if ($app->bound('session') && $app->make('session')->isStarted()) {
   const env = { ...process.env, APP_ENV: 'testing', DB_CONNECTION: 'pgsql', DB_DATABASE: 'trophy_testing', DB_URL: '',
     TROPHY_BROWSER_ROOT: root, TROPHY_BROWSER_SESSIONS: path.join(dir, 'sessions.json'), TROPHY_BROWSER_HOT_FILE: path.join(dir, 'unused-vite-hot'),
     APP_URL: base, APP_DEBUG: 'false', APP_CONFIG_CACHE: path.join(dir, 'no-config-cache.php'),
-    MAIL_MAILER: 'array', QUEUE_CONNECTION: 'database', CACHE_STORE: 'array', SESSION_DRIVER: 'database',
+    MAIL_MAILER: 'array', QUEUE_CONNECTION: 'database', CACHE_STORE: 'array', SESSION_DRIVER: 'database', SESSION_CONNECTION: 'pgsql', SESSION_TABLE: 'sessions',
     SESSION_COOKIE: `trophy_browser_${port}`, SESSION_SECURE_COOKIE: 'false', BCRYPT_ROUNDS: '4', LOG_CHANNEL: 'stderr' };
   const fixture = action => {
-    try { return execFileSync(php, ['tests/Support/phase-five-browser-fixture.php', action, fixturePath],
-      { cwd: root, env, timeout: 20000, maxBuffer: 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).toString(); }
+    try {
+      const output = execFileSync(php, ['tests/Support/phase-five-browser-fixture.php', action, fixturePath],
+        { cwd: root, env, timeout: 20000, maxBuffer: 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+      if (!output.includes(`Fixture ${action} completed on trophy_testing.`)) throw new Error('Fixture completion acknowledgement missing');
+      return output;
+    }
     catch (error) { throw new Error(`Fixture ${action} failed: ${redact(error.stderr || error.message)}`); }
   };
   let server;
@@ -89,9 +94,11 @@ if ($app->bound('session') && $app->make('session')->isStarted()) {
   let browser;
   let cleanupError;
   let rejectDeadline;
+  let cancelled = false;
+  const checkCancelled = () => { if (cancelled) throw new Error('Browser run cancelled'); };
   const interrupted = new Promise((resolve, reject) => { rejectDeadline = reject; });
-  const deadline = setTimeout(() => rejectDeadline(new Error('Bounded browser deadline exceeded')), mode === '--smoke' ? 45000 : 500000);
-  const onSignal = () => rejectDeadline(new Error('Browser run interrupted'));
+  const deadline = setTimeout(() => { cancelled = true; rejectDeadline(new Error('Bounded browser deadline exceeded')); }, mode === '--smoke' ? 45000 : 500000);
+  const onSignal = () => { cancelled = true; rejectDeadline(new Error('Browser run interrupted')); };
   process.once('SIGINT', onSignal);
   process.once('SIGTERM', onSignal);
   try {
@@ -99,6 +106,7 @@ if ($app->bound('session') && $app->make('session')->isStarted()) {
     fixture('create'); // Verifies the actual connected database before the server starts.
     // Use installed Vite for source assets without an early production build.
     const assetPort = await freePort();
+    checkCancelled();
     const assetConfig = path.join(dir, 'vite.config.mjs');
     fs.writeFileSync(assetConfig, `import { defineConfig } from ${JSON.stringify(require.resolve('vite'))};
 import laravel from ${JSON.stringify(require.resolve('laravel-vite-plugin'))};
@@ -113,9 +121,11 @@ server: { host: '127.0.0.1', port: ${assetPort}, strictPort: true, cors: { origi
     assets.on('error', error => { assetError = redact(error.message); });
     const assetUntil = Date.now() + 20000;
     while (!fs.existsSync(env.TROPHY_BROWSER_HOT_FILE)) {
+      checkCancelled();
       if (Date.now() > assetUntil || assets.exitCode !== null) throw new Error(`Installed Vite failed: ${assetError}`);
       await new Promise(resolve => setTimeout(resolve, 100));
     }
+    checkCancelled();
     server = spawn(php, ['-S', `127.0.0.1:${port}`, '-t', path.join(root, 'public'), routerPath],
       { cwd: path.join(root, 'public'), env, stdio: ['ignore', 'ignore', 'pipe'] });
     let serverError = '';
@@ -124,13 +134,18 @@ server: { host: '127.0.0.1', port: ${assetPort}, strictPort: true, cors: { origi
     const readyUntil = Date.now() + 10000;
     let ready = false;
     while (Date.now() < readyUntil) {
+      checkCancelled();
       if (server.exitCode !== null) throw new Error(`Isolated PHP server exited: ${serverError}`);
       try { const response = await fetch(base + '/up', { signal: AbortSignal.timeout(1000) }); if (response.ok) { ready = true; break; } } catch {}
       await new Promise(resolve => setTimeout(resolve, 100));
     }
     if (!ready) throw new Error(`Isolated PHP health check timed out: ${serverError}`);
+    checkCancelled();
     browser = await chromium.launch({ executablePath, timeout: 15000 });
+    if (cancelled) { await browser.close(); checkCancelled(); }
     const context = await browser.newContext();
+    const assetBase = `http://127.0.0.1:${assetPort}`;
+    await context.route('**/*', route => [base, assetBase].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     const loginResponse = await page.goto(base + '/login', { timeout: 10000 });
@@ -138,7 +153,7 @@ server: { host: '127.0.0.1', port: ${assetPort}, strictPort: true, cors: { origi
     await page.getByRole('button', { name: 'Log in', exact: true }).waitFor();
     await context.close();
     console.log('PASS smoke: installed runtime, guarded trophy_testing fixture, isolated health/login');
-    if (mode === '--full') await run({ browser, base, dir, fixture, fixturePath });
+    if (mode === '--full') await run({ browser, base, assetBase, dir, fixture, fixturePath });
     })()]);
   } finally {
     if (browser) await browser.close().catch(error => { cleanupError = error; });
