@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class OpportunityLifecycleTest extends TestCase
@@ -200,5 +201,226 @@ class OpportunityLifecycleTest extends TestCase
             }
         }
         $this->assertSame(4, AdminActionLog::count());
+    }
+
+    public function test_archive_transition_is_available_to_remove_content_reversibly(): void
+    {
+        $admin = $this->admin();
+        $service = app(OpportunityLifecycle::class);
+        $draft = $service->saveDraft($admin, $this->data(), 1);
+        $this->assertIsCallable([$service, 'archive'], 'An administrator must be able to archive persisted content.');
+        $archived = $service->archive($admin, $draft, 1, 1, '  No longer relevant  ');
+        $this->assertSame(OpportunityStatus::Archived, $archived->fresh()->status);
+        $this->assertSame('draft', $archived->archived_from_status);
+        $this->assertSame('No longer relevant', $archived->archive_reason);
+        $this->assertSame($admin->id, $archived->archived_by);
+        $this->assertNotNull($archived->archived_at);
+        $this->assertSame('No longer relevant', AdminActionLog::orderByDesc('id')->first()->note);
+    }
+
+    public function test_restore_preserves_draft_and_published_origins_and_rejects_repeated_commands(): void
+    {
+        $admin = $this->admin();
+        $service = app(OpportunityLifecycle::class);
+        foreach ([false, true] as $publish) {
+            $draft = $service->saveDraft($admin, $this->data(), 1);
+            $original = $publish ? $service->publish($admin, $draft, 1, 1) : $draft;
+            $firstPublished = $original->published_at;
+            $archived = $service->archive($admin, $original, $original->content_version, 1, 'Archive reason');
+            $this->invalid(fn () => $service->archive($admin, $archived, $archived->content_version, 1, 'Again'), 'opportunity');
+            $this->invalid(fn () => $service->publish($admin, $archived, $archived->content_version, 1), 'opportunity');
+            $this->invalid(fn () => $service->saveDraft($admin, $this->data(), 1, $archived, $archived->content_version), 'opportunity');
+            $this->invalid(fn () => $service->savePublished($admin, $archived, $this->data(), $archived->content_version, 1), 'opportunity');
+            $restored = $service->restore($admin, $archived, $archived->content_version, 1, ' Back in service ');
+            $this->assertSame($original->status, $restored->fresh()->status);
+            $this->assertSame($firstPublished?->toISOString(), $restored->published_at?->toISOString());
+            $this->assertNull($restored->archived_at);
+            $this->assertNull($restored->archived_from_status);
+            $this->assertNull($restored->archived_by);
+            $this->assertNull($restored->archive_reason);
+            $events = AdminActionLog::count();
+            $this->invalid(fn () => $service->restore($admin, $restored, $restored->content_version, 1), 'opportunity');
+            $this->invalid(fn () => $service->restore($admin, $archived, $archived->content_version, 1), 'opportunity');
+            $this->assertSame($events, AdminActionLog::count());
+            $event = AdminActionLog::orderByDesc('id')->first();
+            $this->assertSame('opportunity_restored', $event->action);
+            $this->assertSame('Back in service', $event->note);
+        }
+    }
+
+    public function test_delete_requires_archive_new_reason_and_exact_title_and_retains_immutable_snapshot(): void
+    {
+        $admin = $this->admin();
+        $service = app(OpportunityLifecycle::class);
+        $draft = $service->saveDraft($admin, $this->data(), 1);
+        $this->invalid(fn () => $service->deletePermanently($admin, $draft, 1, 1, 'Delete reason', $draft->title), 'opportunity');
+        $published = $service->publish($admin, $draft, 1, 1);
+        $this->invalid(fn () => $service->deletePermanently($admin, $published, 2, 1, 'Delete reason', $draft->title), 'opportunity');
+        foreach ([' ', str_repeat('a', 2001)] as $reason) {
+            $this->invalid(fn () => $service->archive($admin, $published, 2, 1, $reason), 'reason');
+        }
+        $archived = $service->archive($admin, $published, 2, 1, 'Archive reason');
+        $count = AdminActionLog::count();
+        foreach ([' ', str_repeat('a', 2001)] as $reason) {
+            $this->invalid(fn () => $service->deletePermanently($admin, $archived, 3, 1, $reason, $archived->title), 'reason');
+        }
+        foreach (['', 'research funding', 'Research funding ', 'Some other title'] as $confirmation) {
+            $this->invalid(fn () => $service->deletePermanently($admin, $archived, 3, 1, 'Delete reason', $confirmation), 'confirmation');
+        }
+        $this->assertSame($count, AdminActionLog::count());
+        $service->deletePermanently($admin, $archived, 3, 1, '  Delete reason  ', $archived->title);
+        $this->assertNull($archived->fresh());
+        $event = AdminActionLog::where('action', 'opportunity_deleted')->sole();
+        $this->assertSame($admin->id, $event->actor_id);
+        $this->assertSame($archived->id, $event->target_id);
+        $this->assertSame($archived->title, $event->target_label);
+        $this->assertSame('Delete reason', $event->note);
+        $this->assertSame('archived', $event->target_snapshot['status']);
+        $this->assertSame('published', $event->target_snapshot['archived_from_status']);
+        $this->assertSame('Consortium', $event->target_snapshot['source']);
+        $this->assertSame('funding', $event->target_snapshot['category']);
+        $this->assertSame($archived->occurs_at->toISOString(), $event->target_snapshot['occurs_at']);
+        $this->assertNotNull($event->created_at);
+        $this->invalid(fn () => $service->deletePermanently($admin, $archived, 3, 1, 'Retry reason', $archived->title), 'opportunity');
+        $this->assertSame(1, AdminActionLog::where('action', 'opportunity_deleted')->count());
+        foreach ([fn () => $event->update(['target_label' => 'rewrite']), fn () => $event->delete()] as $operation) {
+            try {
+                $operation();
+                $this->fail('Deleted subject history must be immutable.');
+            } catch (\LogicException $exception) {
+                $this->assertSame('Audit records are immutable.', $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_archive_restore_delete_fresh_auth_notes_and_audit_failures_are_atomic(): void
+    {
+        $admin = $this->admin();
+        $service = app(OpportunityLifecycle::class);
+        $draft = $service->saveDraft($admin, $this->data(), 1);
+        $archived = $service->archive($admin, $service->saveDraft($admin, $this->data(), 1), 1, 1, 'Archive');
+        $operations = [fn (int $version) => $service->archive($admin, $draft, 1, $version, 'Archive'),
+            fn (int $version) => $service->restore($admin, $archived, 2, $version),
+            fn (int $version) => $service->deletePermanently($admin, $archived, 2, $version, 'Delete', $archived->title)];
+        foreach ([['status' => 'inactive'], ['role' => 'student'], ['credential_version' => 2], []] as $changes) {
+            DB::table('users')->where('id', $admin->id)->update(['status' => 'active', 'role' => 'administrator', 'credential_version' => 1]);
+            DB::table('users')->where('id', $admin->id)->update($changes ?: ['status' => 'active']);
+            $this->actingAs($changes === [] ? User::factory()->create() : $admin);
+            foreach ($operations as $operation) {
+                try {
+                    $operation(1);
+                    $this->fail('Expected forbidden transition.');
+                } catch (HttpException $exception) {
+                    $this->assertSame(403, $exception->getStatusCode());
+                }
+            }
+        }
+        DB::table('users')->where('id', $admin->id)->update(['credential_version' => 1]);
+        $this->actingAs($admin);
+        $this->invalid(fn () => $service->restore($admin, $archived, 2, 1, str_repeat('a', 1001)), 'note');
+        Event::listen('eloquent.creating: '.AdminActionLog::class, fn () => throw new \RuntimeException('Audit unavailable'));
+        try {
+            foreach ($operations as $operation) {
+                try {
+                    $operation(1);
+                    $this->fail('Expected audit failure.');
+                } catch (\RuntimeException $exception) {
+                    $this->assertSame('Audit unavailable', $exception->getMessage());
+                }
+            }
+        } finally {
+            Event::forget('eloquent.creating: '.AdminActionLog::class);
+        }
+        $this->assertSame(OpportunityStatus::Draft, $draft->fresh()->status);
+        $this->assertSame(OpportunityStatus::Archived, $archived->fresh()->status);
+        $this->assertSame(3, AdminActionLog::count());
+        Event::listen('eloquent.deleting: '.Opportunity::class, fn () => throw new \RuntimeException('Delete failed'));
+        try {
+            $service->deletePermanently($admin, $archived, 2, 1, 'Delete', $archived->title);
+            $this->fail('Expected deletion failure.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Delete failed', $exception->getMessage());
+        } finally {
+            Event::forget('eloquent.deleting: '.Opportunity::class);
+        }
+        $this->assertNotNull($archived->fresh());
+        $this->assertSame(3, AdminActionLog::count());
+    }
+
+    private function race(Opportunity $opportunity, array $actors, array $operations): array
+    {
+        $this->assertSame(0, DB::transactionLevel(), 'Race fixtures must be committed.');
+        $file = tempnam(sys_get_temp_dir(), 'trophy-opportunity-race-');
+        chmod($file, 0600);
+        file_put_contents($file, json_encode(['opportunity_id' => $opportunity->id, 'expected_version' => $opportunity->content_version,
+            'title' => $opportunity->title, 'actors' => $actors, 'operations' => $operations], JSON_THROW_ON_ERROR));
+        $workers = [];
+        try {
+            foreach ([1, 2] as $index) {
+                $worker = new Process([PHP_BINARY, base_path('tests/Support/opportunity-race-worker.php'), $file, (string) $index], base_path(),
+                    ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => 'trophy_testing', 'DB_URL' => '',
+                        'APP_CONFIG_CACHE' => $file.'.config', 'MAIL_MAILER' => 'array', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array']);
+                $worker->setTimeout(20);
+                $worker->start();
+                $workers[] = $worker;
+            }
+            $deadline = microtime(true) + 10;
+            while (! is_file($file.'.ready1') || ! is_file($file.'.ready2')) {
+                foreach ($workers as $worker) {
+                    $worker->checkTimeout();
+                    $this->assertTrue($worker->isRunning(), 'Owned worker stopped: '.$worker->getOutput().$worker->getErrorOutput());
+                }
+                $this->assertLessThan($deadline, microtime(true), 'Race ready timeout.');
+                usleep(10000);
+            }
+            file_put_contents($file.'.go', 'go');
+            $results = [];
+            foreach ($workers as $worker) {
+                $worker->wait();
+                $this->assertTrue($worker->isSuccessful(), 'Owned worker failed: '.$worker->getOutput().$worker->getErrorOutput());
+                $results[] = json_decode($worker->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+            }
+
+            return $results;
+        } finally {
+            foreach ($workers as $worker) {
+                if ($worker->isRunning()) {
+                    $worker->stop(1);
+                }
+            }
+            foreach ([$file, $file.'.ready1', $file.'.ready2', $file.'.go'] as $path) {
+                if (is_file($path)) {
+                    unlink($path);
+                }
+            }
+        }
+    }
+
+    public function test_parallel_publish_archive_restore_and_delete_commit_one_transition_and_event(): void
+    {
+        $admin = $this->admin();
+        $other = $this->admin();
+        $this->actingAs($admin);
+        $service = app(OpportunityLifecycle::class);
+        foreach ([['publish', 'publish'], ['archive', 'archive'], ['publish', 'archive'], ['restore', 'restore'], ['delete', 'delete'], ['restore', 'delete']] as $operations) {
+            $opportunity = $service->saveDraft($admin, $this->data(), 1);
+            if (in_array('restore', $operations, true) || in_array('delete', $operations, true)) {
+                $opportunity = $service->publish($admin, $opportunity, 1, 1);
+                $opportunity = $service->archive($admin, $opportunity, 2, 1, 'Prepare race');
+            }
+            $events = AdminActionLog::where('target_id', $opportunity->id)->count();
+            $results = $this->race($opportunity, [$admin->id, $other->id], $operations);
+            $this->assertSame(['denied', 'success'], collect($results)->pluck('outcome')->sort()->values()->all());
+            $this->assertSame($events + 1, AdminActionLog::where('target_id', $opportunity->id)->count());
+            $winner = collect($results)->firstWhere('outcome', 'success');
+            $event = AdminActionLog::where('target_id', $opportunity->id)->orderByDesc('id')->first();
+            $this->assertSame($winner['action'], $event->action);
+            if ($winner['action'] === 'opportunity_deleted') {
+                $this->assertNull($opportunity->fresh());
+            } else {
+                $this->assertSame($opportunity->content_version + 1, $opportunity->fresh()->content_version);
+                $this->assertSame($event->target_snapshot['status'], $opportunity->fresh()->status->value);
+            }
+        }
     }
 }
