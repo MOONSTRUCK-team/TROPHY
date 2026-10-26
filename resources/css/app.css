@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './multi-select.css';
+@import './date-picker.css';
 @import './page-scrollbars.css';
 @import './pagination.css';
 @import './mentor-cards.css';

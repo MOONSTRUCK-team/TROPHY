@@ -10,8 +10,8 @@
             <div class="mentor-filter-groups">
                 <x-dropdown id="opportunity-category" name="category" label="Category" :selected="$applied['category']"
                     :options="[['id' => '', 'name' => 'All categories'], ['id' => 'funding', 'name' => 'Funding'], ['id' => 'event', 'name' => 'Event'], ['id' => 'program', 'name' => 'Program']]" />
-                <div><label for="opportunity-from">From date</label><input id="opportunity-from" type="date" name="from" value="{{ $applied['from'] }}"></div>
-                <div><label for="opportunity-to">To date</label><input id="opportunity-to" type="date" name="to" value="{{ $applied['to'] }}"></div>
+                <x-date-picker id="opportunity-from" name="from" label="From date" :value="$applied['from']" />
+                <x-date-picker id="opportunity-to" name="to" label="To date" :value="$applied['to']" />
             </div>
             <label for="opportunity-past"><input id="opportunity-past" type="checkbox" name="include_past" value="1" @checked($applied['include_past'])> Include past opportunities</label>
             <p>Dates use Europe/Belgrade time and include both selected days. Choose filters, then press Search to update results.</p>

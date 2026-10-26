@@ -66,6 +66,46 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.waitForFunction(term => new URL(location.href).searchParams.get('search') === term, term);
   }
+  async function chooseDate(page, id, value) {
+    const before = page.url();
+    const [year, month] = value.split('-');
+    await page.locator('#' + id).click();
+    const calendar = page.locator('#' + id + '-calendar');
+    await calendar.getByRole('spinbutton', { name: 'Year', exact: true }).fill(year);
+    await calendar.getByRole('spinbutton', { name: 'Year', exact: true }).press('Tab');
+    await calendar.getByRole('combobox', { name: 'Month', exact: true }).selectOption(String(Number(month) - 1));
+    await calendar.locator(`[data-date="${value}"]`).click();
+    assert.equal(page.url(), before, 'date selection remains pending until Search');
+    assert.equal(await page.locator(`input[type=hidden][name="${id.endsWith('from') ? 'from' : 'to'}"]`).inputValue(), value);
+  }
+  async function dateKeyboard(page) {
+    const trigger = page.locator('#opportunity-from');
+    await trigger.click();
+    const calendar = page.locator('#opportunity-from-calendar');
+    await page.waitForFunction(() => Boolean(document.activeElement?.dataset.date));
+    const first = await page.locator(':focus').getAttribute('data-date');
+    assert.ok(first, 'opening focuses a calendar day');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(first => Date.parse(document.activeElement?.dataset.date) - Date.parse(first) === 86400000, first);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(first => Date.parse(document.activeElement?.dataset.date) - Date.parse(first) === 8 * 86400000, first);
+    const moved = await page.locator(':focus').getAttribute('data-date');
+    assert.equal((Date.parse(moved) - Date.parse(first)) / 86400000, 8, 'arrows move by day and week');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('input[type=hidden][name=from]').inputValue(), moved);
+    await trigger.click();
+    await page.keyboard.press('Escape');
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true, 'calendar Escape returns focus');
+    await trigger.click();
+    await page.getByRole('heading', { name: 'Opportunities', exact: true }).click();
+    assert.equal(await calendar.isVisible(), false, 'outside click closes calendar');
+    await trigger.click();
+    await calendar.getByRole('button', { name: 'Clear date', exact: true }).click();
+    assert.equal(await page.locator('input[type=hidden][name=from]').inputValue(), '');
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true, 'Clear returns focus');
+    const values = await page.locator('#opportunity-filters').evaluate(form => new FormData(form).getAll('from'));
+    assert.deepEqual(values, [''], 'one successful value per date field');
+  }
   async function confirmation(page, title) {
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.activeElement?.id === 'opportunity-confirm-heading');
@@ -84,6 +124,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       const guest = await actor(width);
       await guest.goto(base + '/opportunities');
       await guest.getByRole('heading', { name: 'Opportunities', exact: true }).waitFor();
+      await dateKeyboard(guest);
       const titles = await guest.locator('.opportunity-card h2, .opportunity-card h3').allTextContents();
       assert.deepEqual(titles.filter(title => title.startsWith(f.prefix)), Array.from({ length: 12 }, (_, i) => `${f.prefix} Upcoming ${String(i).padStart(2, '0')}`), 'stable upcoming date/id order');
       assert.equal((await guest.locator('main').innerText()).includes(f.prefix + ' Past'), false);
@@ -96,14 +137,20 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       assert.equal(new URL(guest.url()).searchParams.has('page'), false, 'Search resets page');
       assert.equal(await guest.locator('.opportunity-card').count(), 5);
       const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(inspect().opportunities.find(row => row.id === f.opportunities['Upcoming 01']).occurs_at));
-      await guest.locator('#opportunity-from').fill(date);
-      await guest.locator('#opportunity-to').fill(date);
+      await chooseDate(guest, 'opportunity-from', date);
+      await chooseDate(guest, 'opportunity-to', date);
       await guest.getByRole('button', { name: 'Search', exact: true }).click();
+      assert.equal(new URL(guest.url()).searchParams.get('from'), date);
+      assert.equal(new URL(guest.url()).searchParams.get('to'), date);
       assert.deepEqual(await guest.locator('.opportunity-card h3').allTextContents(), [f.prefix + ' Upcoming 01'], 'inclusive category/date intersection');
-      await guest.locator('#opportunity-from').fill('2098-01-01');
-      await guest.locator('#opportunity-to').fill('2098-01-02');
+      await chooseDate(guest, 'opportunity-from', '2098-01-01');
+      await chooseDate(guest, 'opportunity-to', '2098-01-02');
       await guest.getByRole('button', { name: 'Search', exact: true }).click();
       await guest.getByRole('heading', { name: 'No opportunities match your search.', exact: true }).waitFor();
+      await guest.locator('#opportunity-from').click();
+      await guest.locator('#opportunity-from-calendar').getByRole('button', { name: 'Clear date', exact: true }).click();
+      await guest.getByRole('button', { name: 'Search', exact: true }).click();
+      assert.equal(new URL(guest.url()).searchParams.get('from'), '', 'cleared value submits empty');
       await guest.getByRole('link', { name: 'Clear filters', exact: true }).click();
       await guest.locator('#opportunity-past').check();
       await guest.getByRole('button', { name: 'Search', exact: true }).click();
@@ -297,6 +344,20 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       console.log(`PASS ${width}px: guest/search/past/detail/home; draft/publish/edit/archive/restore/delete; Users/revocation/restore; Categories; read-only requests; retained activity; keyboard/focus/overflow/privacy`);
       for (const context of contexts.splice(0)) await context.close();
     }
+    const fallbackContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 960 } });
+    contexts.push(fallbackContext);
+    await fallbackContext.route('**/*', route => [base, assetBase].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
+    const fallback = await fallbackContext.newPage();
+    await fallback.goto(base + '/opportunities');
+    const nativeFrom = fallback.getByLabel('From date', { exact: true });
+    assert.equal(await nativeFrom.isVisible(), true, 'native no-JavaScript fallback visible');
+    assert.equal(await nativeFrom.isEnabled(), true);
+    assert.equal(await fallback.locator('#opportunity-from').isVisible(), false, 'enhanced control absent without JavaScript');
+    assert.equal(await fallback.locator('input[type=hidden][name=from]').isDisabled(), true);
+    await nativeFrom.fill('2098-01-01');
+    await fallback.getByRole('button', { name: 'Search', exact: true }).click();
+    assert.deepEqual(new URL(fallback.url()).searchParams.getAll('from'), ['2098-01-01'], 'fallback submits one ISO value');
+    await fallback.getByRole('heading', { name: 'No opportunities match your search.', exact: true }).waitFor();
     assert.deepEqual(errors, [], 'console/page/external request errors');
     console.log('PASS full: eight requirements and D-01–D-16 at 390/768/1280; no external requests/mail; no browser errors');
   } catch (error) {
