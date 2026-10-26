@@ -1,10 +1,11 @@
 <x-filament-panels::page>
-    <div class="mentor-admin-content opportunity-workspace">
+    <div class="mentor-admin-content opportunity-workspace" x-data x-on:opportunity-focus.window="$nextTick(() => document.getElementById($event.detail.id)?.focus())" aria-busy="false" wire:loading.attr="aria-busy">
         <p>Create a private draft, then publish it immediately with a separate confirmation.</p>
-        @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
-        <x-form-feedback :field-ids="['title' => 'opportunity-title', 'category' => 'opportunity-category', 'description' => 'opportunity-description', 'source' => 'opportunity-source', 'occurs_at' => 'opportunity-date', 'external_link' => 'opportunity-link', 'internalNote' => 'opportunity-note']" />
+        @if($statusMessage)<p id="opportunity-status-message" role="status" tabindex="-1">{{ $statusMessage }}</p>@endif
+        @if($deletedTitle)<p>Deleted opportunity: {{ $deletedTitle }}. <a href="#opportunity-history">View retained history</a></p>@endif
+        <x-form-feedback :field-ids="['title' => 'opportunity-title', 'category' => 'opportunity-category', 'description' => 'opportunity-description', 'source' => 'opportunity-source', 'occurs_at' => 'opportunity-date', 'external_link' => 'opportunity-link', 'internalNote' => 'opportunity-note', 'reason' => 'opportunity-reason', 'confirmation' => 'opportunity-confirmation']" />
         <section aria-labelledby="opportunity-editor-heading">
-            <h2 id="opportunity-editor-heading">{{ $selectedId ? 'Edit opportunity' : 'New opportunity' }}</h2>
+            <h2 id="opportunity-editor-heading" tabindex="-1">{{ $selectedId ? 'Edit opportunity' : 'New opportunity' }}</h2>
             @if($snapshot)
                 <p><strong>{{ $snapshot['title'] }}</strong> <span class="mentor-status-badge">{{ ucfirst($snapshot['status']) }}</span></p>
                 @if($snapshot['published_at'])<p>Published on {{ $snapshot['published_at'] }}. The first publication date is retained.</p>@endif
@@ -33,22 +34,37 @@
                 @if(($snapshot['status'] ?? null) !== 'archived')<x-filament::button type="submit" wire:loading.attr="disabled">{{ ($snapshot['status'] ?? null) === 'published' ? 'Save published changes' : 'Save draft' }}</x-filament::button>@endif
             </form>
             <div class="mentor-admin-actions">
-                <x-filament::button color="gray" wire:click="newOpportunity" wire:loading.attr="disabled">New opportunity</x-filament::button>
-                @if(($snapshot['status'] ?? null) === 'draft')<x-filament::button wire:click="confirmPublish" wire:loading.attr="disabled">Publish</x-filament::button>@endif
-                @if(in_array($snapshot['status'] ?? null, ['draft', 'published']))<x-filament::button color="gray" wire:click="confirmArchive" wire:loading.attr="disabled">Archive</x-filament::button>@endif
-                @if(($snapshot['status'] ?? null) === 'archived')<x-filament::button wire:click="confirmRestore" wire:loading.attr="disabled">Restore to {{ ucfirst($snapshot['archived_from_status']) }}</x-filament::button>@endif
+                <x-filament::button color="gray" id="opportunity-action-new" wire:click="newOpportunity" wire:loading.attr="disabled">New opportunity</x-filament::button>
+                @if(($snapshot['status'] ?? null) === 'draft')<x-filament::button id="opportunity-action-publish" wire:click="confirmPublish" wire:loading.attr="disabled">Publish</x-filament::button>@endif
+                @if(in_array($snapshot['status'] ?? null, ['draft', 'published']))<x-filament::button color="gray" id="opportunity-action-archive" wire:click="confirmArchive" wire:loading.attr="disabled">Archive</x-filament::button>@endif
+                @if(($snapshot['status'] ?? null) === 'archived')<x-filament::button id="opportunity-action-restore" wire:click="confirmRestore" wire:loading.attr="disabled">Restore to {{ ucfirst($snapshot['archived_from_status']) }}</x-filament::button>@endif
+                @if(($snapshot['status'] ?? null) === 'archived')<x-filament::button id="opportunity-action-delete" color="danger" wire:click="confirmDelete" wire:loading.attr="disabled">Delete permanently</x-filament::button>@endif
             </div>
             @if($confirmingAction === 'publish')
                 <div class="review-confirmation" role="group" aria-labelledby="opportunity-confirm-heading">
-                    <h3 id="opportunity-confirm-heading">Confirm publication</h3>
+                    <h3 id="opportunity-confirm-heading" tabindex="-1">Confirm publication</h3>
                     <p>Publish the saved version of {{ $snapshot['title'] ?? '' }} now? It becomes public immediately. Save any unsaved changes first.</p>
                     <x-filament::button wire:click="publish" wire:loading.attr="disabled">Confirm Publish</x-filament::button>
                     <x-filament::button color="gray" wire:click="cancelConfirmation" wire:loading.attr="disabled">Cancel</x-filament::button>
                 </div>
             @endif
+            @if($confirmingAction === 'delete')
+                <div class="review-confirmation" role="group" aria-labelledby="opportunity-confirm-heading">
+                    <h3 id="opportunity-confirm-heading" tabindex="-1">Confirm permanent deletion</h3>
+                    <p>Permanently delete {{ $snapshot['title'] }}? Content cannot be restored after deletion. Administrative history is retained.</p>
+                    <label for="opportunity-reason">Internal deletion reason (required)</label>
+                    <textarea id="opportunity-reason" wire:model="reason" maxlength="2000" aria-describedby="opportunity-reason-error" @if($errors->has('reason')) aria-invalid="true" @endif></textarea>
+                    <p id="opportunity-reason-error" class="field-error">{{ $errors->first('reason') }}</p>
+                    <label for="opportunity-confirmation">Enter the exact current title: {{ $snapshot['title'] }}</label>
+                    <input id="opportunity-confirmation" wire:model="confirmation" maxlength="200" autocomplete="off" aria-describedby="opportunity-confirmation-error" @if($errors->has('confirmation')) aria-invalid="true" @endif>
+                    <p id="opportunity-confirmation-error" class="field-error">{{ $errors->first('confirmation') }}</p>
+                    <x-filament::button color="danger" wire:click="deletePermanently" wire:loading.attr="disabled">Confirm permanent deletion</x-filament::button>
+                    <x-filament::button color="gray" wire:click="cancelConfirmation" wire:loading.attr="disabled">Cancel</x-filament::button>
+                </div>
+            @endif
             @if(in_array($confirmingAction, ['archive', 'restore']))
-                <div class="review-confirmation" role="group" aria-labelledby="opportunity-transition-heading">
-                    <h3 id="opportunity-transition-heading">{{ $confirmingAction === 'archive' ? 'Confirm archive' : 'Confirm restoration' }}</h3>
+                <div class="review-confirmation" role="group" aria-labelledby="opportunity-confirm-heading">
+                    <h3 id="opportunity-confirm-heading" tabindex="-1">{{ $confirmingAction === 'archive' ? 'Confirm archive' : 'Confirm restoration' }}</h3>
                     @if($confirmingAction === 'archive')
                         <p>Archive {{ $snapshot['title'] }}? Public access is removed. You can restore it to {{ ucfirst($snapshot['status']) }} later.</p>
                         <label for="opportunity-reason">Internal archive reason (required)</label>
@@ -83,5 +99,18 @@
             @if($opportunities->isEmpty())<p>No opportunities on this page. Create a draft or change filters.</p>@if($page > 1)<a href="{{ $opportunities->url(1) }}">Return to the first page</a>@endif @endif
             {{ $opportunities->onEachSide(1)->links('components.pagination', ['label' => 'Opportunity pages']) }}
         </section>
+        @if($historyTargetId)
+            <section id="opportunity-history" aria-labelledby="opportunity-history-heading">
+                <h2 id="opportunity-history-heading">Retained opportunity history</h2>
+                <p>Latest 20 recorded actions. Internal notes are visible only to administrators.</p>
+                <ol class="opportunity-history-list">
+                    @foreach($history as $entry)
+                        <li>{{ ucfirst(str_replace('_', ' ', $entry->action)) }} · Administrator {{ $entry->actor_id }} · {{ $entry->created_at->timezone('Europe/Belgrade')->format('Y-m-d H:i:s T') }}
+                            @if($entry->note)<p>Internal note: {{ $entry->note }}</p>@endif
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
+        @endif
     </div>
 </x-filament-panels::page>

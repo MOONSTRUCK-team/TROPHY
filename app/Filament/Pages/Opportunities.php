@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Enums\OpportunityStatus;
+use App\Models\AdminActionLog;
 use App\Models\Opportunity;
 use App\Services\Opportunities\OpportunityLifecycle;
 use Filament\Pages\Page;
@@ -33,6 +34,14 @@ class Opportunities extends Page
 
     public string $reason = '';
 
+    public string $confirmation = '';
+
+    #[Locked]
+    public ?int $historyTargetId = null;
+
+    #[Locked]
+    public ?string $deletedTitle = null;
+
     #[Locked]
     public ?int $selectedId = null;
 
@@ -58,13 +67,17 @@ class Opportunities extends Page
     public function newOpportunity(): void
     {
         abort_unless(static::canAccess(), 403);
-        $this->reset('form', 'internalNote', 'reason', 'selectedId', 'selectedVersion', 'snapshot', 'confirmingAction', 'statusMessage');
+        $this->reset('form', 'internalNote', 'reason', 'confirmation', 'historyTargetId', 'deletedTitle', 'selectedId', 'selectedVersion', 'snapshot', 'confirmingAction', 'statusMessage');
         $this->resetValidation();
+        $this->dispatch('opportunity-focus', id: 'opportunity-editor-heading');
     }
 
     public function selectOpportunity(int $id): void
     {
         abort_unless(static::canAccess(), 403);
+        $this->confirmingAction = null;
+        $this->statusMessage = null;
+        $this->resetValidation();
         $record = Opportunity::find($id);
         if (! $record) {
             $this->addError('opportunity', OpportunityLifecycle::STALE_MESSAGE);
@@ -72,12 +85,15 @@ class Opportunities extends Page
             return;
         }
         $this->loadRecord($record);
+        $this->dispatch('opportunity-focus', id: 'opportunity-editor-heading');
     }
 
     private function loadRecord(Opportunity $record): void
     {
         $this->selectedId = $record->id;
         $this->selectedVersion = $record->content_version;
+        $this->historyTargetId = $record->id;
+        $this->deletedTitle = null;
         $this->snapshot = ['title' => $record->title, 'status' => $record->status->value,
             'archived_from_status' => $record->archived_from_status, 'archive_reason' => $record->archive_reason,
             'published_at' => $record->published_at?->timezone('Europe/Belgrade')->format('Y-m-d H:i:s T')];
@@ -85,6 +101,7 @@ class Opportunities extends Page
         $this->form['occurs_at'] = $record->occurs_at->timezone('Europe/Belgrade')->format('Y-m-d\TH:i:s');
         $this->internalNote = '';
         $this->reason = '';
+        $this->confirmation = '';
         $this->confirmingAction = null;
         $this->statusMessage = null;
         $this->resetValidation();
@@ -132,22 +149,32 @@ class Opportunities extends Page
         $this->beginConfirmation('restore', ['archived']);
     }
 
+    public function confirmDelete(): void
+    {
+        $this->beginConfirmation('delete', ['archived']);
+    }
+
     private function beginConfirmation(string $action, array $states): void
     {
         abort_unless(static::canAccess(), 403);
         abort_unless($this->selectedId && in_array($this->snapshot['status'] ?? null, $states, true), 422);
         $this->resetValidation();
         $this->reason = '';
+        $this->confirmation = '';
         $this->statusMessage = null;
         $this->confirmingAction = $action;
+        $this->dispatch('opportunity-focus', id: 'opportunity-confirm-heading');
     }
 
     public function cancelConfirmation(): void
     {
         abort_unless(static::canAccess(), 403);
+        $action = $this->confirmingAction;
         $this->confirmingAction = null;
         $this->reason = '';
+        $this->confirmation = '';
         $this->resetValidation();
+        $this->dispatch('opportunity-focus', id: 'opportunity-action-'.($action ?? 'new'));
     }
 
     public function publish(): void
@@ -163,6 +190,27 @@ class Opportunities extends Page
     public function restore(): void
     {
         $this->performLifecycleAction('restore');
+    }
+
+    public function deletePermanently(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        abort_unless($this->confirmingAction === 'delete', 422);
+        $this->resetValidation();
+        $this->statusMessage = null;
+        try {
+            app(OpportunityLifecycle::class)->deletePermanently(auth()->user(), $this->selectedRecord(),
+                $this->selectedVersion ?? 0, (int) session('credential_version'), $this->reason, $this->confirmation);
+            $id = $this->selectedId;
+            $title = $this->snapshot['title'];
+            $this->newOpportunity();
+            $this->historyTargetId = $id;
+            $this->deletedTitle = $title;
+            $this->statusMessage = 'Opportunity permanently deleted. Administrative history is retained.';
+            $this->dispatch('opportunity-focus', id: 'opportunity-status-message');
+        } catch (ValidationException $e) {
+            $this->showErrors($e);
+        }
     }
 
     private function performLifecycleAction(string $action): void
@@ -220,6 +268,9 @@ class Opportunities extends Page
             ->orderByDesc('id')->paginate(20, ['id', 'title', 'status', 'category', 'occurs_at'], 'page', $this->page)
             ->withPath(static::getUrl())->appends(['status' => $this->status, 'search' => $this->search])->fragment('opportunity-results');
 
-        return ['opportunities' => $records];
+        return ['opportunities' => $records, 'history' => $this->historyTargetId
+            ? AdminActionLog::where('target_type', 'opportunity')->where('target_id', $this->historyTargetId)
+                ->orderByDesc('id')->limit(20)->get(['action', 'actor_id', 'created_at', 'note'])
+            : collect()];
     }
 }

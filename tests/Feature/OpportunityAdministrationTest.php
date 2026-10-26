@@ -62,6 +62,7 @@ class OpportunityAdministrationTest extends TestCase
         $page->set('form', $this->fields())->call('save')->assertHasNoErrors()->assertSee('Draft')->assertSee('Draft saved');
         $record = Opportunity::sole();
         $this->assertNull($record->published_at);
+        $this->assertSame('2026-12-01 11:00', $record->occurs_at->utc()->format('Y-m-d H:i'));
         $page->call('confirmPublish')->assertSee('Confirm publication')->call('publish')->assertHasNoErrors()->assertSee('Published')->assertSee('Published on');
         $this->assertNotNull($record->fresh()->published_at);
         $this->assertDatabaseCount('admin_action_logs', 2);
@@ -193,9 +194,49 @@ class OpportunityAdministrationTest extends TestCase
     public function test_locked_selection_cannot_be_replaced_by_client(): void
     {
         $this->administrator();
-        $page = Livewire::test(Opportunities::class);
-        $this->expectException(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
-        $page->set('selectedId', 123);
+        foreach (['selectedId' => 123, 'selectedVersion' => 999, 'snapshot' => ['status' => 'archived'], 'confirmingAction' => 'delete', 'historyTargetId' => 123] as $field => $value) {
+            try {
+                Livewire::test(Opportunities::class)->set($field, $value);
+                $this->fail('Client replaced locked '.$field);
+            } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+                $this->assertTrue(true, $field.' is locked');
+            }
+        }
+        $this->assertDatabaseCount('opportunities', 0);
+        $this->assertDatabaseCount('admin_action_logs', 0);
+    }
+
+    public function test_all_mutations_recheck_changed_role_or_inactive_account(): void
+    {
+        foreach (['publish', 'archive', 'restore', 'deletePermanently', 'save'] as $action) {
+            foreach (['status' => 'inactive', 'role' => 'student'] as $field => $value) {
+                $admin = $this->administrator();
+                $page = Livewire::test(Opportunities::class);
+                $admin->forceFill([$field => $value])->save();
+                $page->call($action)->assertForbidden();
+            }
+        }
+        $this->assertDatabaseCount('opportunities', 0);
+        $this->assertDatabaseCount('admin_action_logs', 0);
+    }
+
+    public function test_invalid_published_changes_and_stale_deleted_selection_leave_history_unchanged(): void
+    {
+        $admin = $this->administrator();
+        $service = app(OpportunityLifecycle::class);
+        $draft = $service->saveDraft($admin, $this->fields(), 1);
+        $record = $service->publish($admin, $draft, $draft->content_version, 1);
+        $page = Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)
+            ->set('form.external_link', 'javascript:alert(1)')->call('save')->assertHasErrors('external_link');
+        $this->assertSame('https://example.test/grant', $record->fresh()->external_link);
+        $this->assertDatabaseCount('admin_action_logs', 2);
+        $archived = $service->archive($admin, $record, $record->content_version, 1, 'Archive reason');
+        $page->call('selectOpportunity', $record->id)->call('confirmDelete');
+        $service->deletePermanently($admin, $archived, $archived->content_version, 1, 'Other administrator', $record->title);
+        $page->set('reason', 'Delete reason')->set('confirmation', $record->title)->call('deletePermanently')->assertHasErrors('opportunity')
+            ->call('selectOpportunity', $record->id)->assertHasErrors('opportunity')->assertSet('confirmingAction', null);
+        $this->assertDatabaseCount('admin_action_logs', 4);
+        $this->assertDatabaseCount('opportunities', 0);
     }
 
     public function test_filters_normalize_untrusted_values_bound_pages_and_never_write_content_or_history(): void

@@ -142,3 +142,12 @@
     .mentor-admin-content .mentor-category-list > li { align-items: flex-start; flex-direction: column; gap: 4px; }
     .mentor-admin-content .mentor-invitation-form { grid-template-columns: 1fr; }
 }
+
+/* Opportunity content stays bounded in the light-only panel at narrow widths. */
+.opportunity-workspace > section { padding: clamp(16px, 3vw, 24px); border: 1px solid #E5E4E8; border-radius: 8px; background: #FFFFFF; }
+.opportunity-workspace .review-confirmation { display: grid; gap: 16px; margin-top: 24px; padding: 16px; border: 2px solid #A52667; border-radius: 8px; }
+.opportunity-workspace .review-confirmation button { justify-self: start; }
+.opportunity-workspace .account-form, .opportunity-workspace fieldset { width: 100%; }
+.opportunity-workspace fieldset:disabled { opacity: .75; }
+.opportunity-workspace [tabindex="-1"]:focus { outline: 3px solid #A52667; outline-offset: 4px; }
+.opportunity-workspace .opportunity-history-list { padding-left: 20px; }
