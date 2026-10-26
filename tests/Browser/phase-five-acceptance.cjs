@@ -133,6 +133,51 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       assert.ok(spread(edge) <= 1, `${width}px aligned filter ${edge} edges`);
     }
   }
+  async function opportunityDateFocus(page, width) {
+    const category = page.locator('#opportunity-category');
+    await category.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    assert.equal(await category.evaluate(el => el.matches(':focus-visible')), true, 'Category keyboard focus remains visible');
+    const categoryRing = await category.evaluate(el => ({ width: getComputedStyle(el).outlineWidth, offset: getComputedStyle(el).outlineOffset }));
+    assert.deepEqual(categoryRing, { width: '3px', offset: '3px' }, 'shared Category focus stays unchanged');
+    const ring = locator => locator.evaluate(el => {
+      const css = getComputedStyle(el);
+      return { visible: el.matches(':focus-visible'), thickness: parseFloat(css.outlineWidth), offset: parseFloat(css.outlineOffset),
+        color: css.outlineColor, brand: getComputedStyle(document.documentElement).getPropertyValue('--brand-dark').trim(), radius: parseFloat(css.borderRadius) };
+    });
+    const checkRing = async locator => {
+      const focus = await ring(locator);
+      assert.equal(focus.visible, true, `${width}px date control keyboard focus visible`);
+      assert.ok(focus.thickness >= 2 && focus.thickness + Math.max(0, focus.offset) <= 4, 'compact visible date ring');
+      const brandColor = await page.evaluate(brand => { const el = document.createElement('span'); el.style.color = brand; document.body.append(el); const color = getComputedStyle(el).color; el.remove(); return color; }, focus.brand);
+      assert.equal(focus.color, brandColor, 'date focus uses brand-dark');
+      assert.ok(focus.radius >= 4 && focus.radius <= 8, 'date focus follows control shape');
+    };
+    for (const id of ['opportunity-from', 'opportunity-to']) {
+      const trigger = page.locator('#' + id);
+      await trigger.scrollIntoViewIfNeeded();
+      const before = await trigger.boundingBox();
+      await page.keyboard.press('Tab');
+      assert.equal(await trigger.evaluate(el => el === document.activeElement), true, 'Tab reaches each date trigger');
+      await checkRing(trigger);
+      const after = await trigger.boundingBox();
+      assert.equal(after.width, before.width);
+      assert.equal(after.height, before.height);
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(id => Boolean(document.activeElement?.dataset.date) && document.getElementById(id + '-calendar').contains(document.activeElement), id);
+      await checkRing(page.locator(':focus'));
+      const calendar = page.locator('#' + id + '-calendar');
+      for (const label of ['Month', 'Year']) {
+        await calendar.getByLabel(label, { exact: true }).focus();
+        await checkRing(calendar.getByLabel(label, { exact: true }));
+      }
+      await page.keyboard.press('Escape');
+      assert.equal(await trigger.evaluate(el => el === document.activeElement), true, 'Escape returns date trigger focus');
+      await checkRing(trigger);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'compact ring causes no overflow');
+    }
+  }
   async function confirmation(page, title) {
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.activeElement?.id === 'opportunity-confirm-heading');
@@ -152,6 +197,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await guest.goto(base + '/opportunities');
       await guest.getByRole('heading', { name: 'Opportunities', exact: true }).waitFor();
       await opportunityFilterGeometry(guest, width);
+      await opportunityDateFocus(guest, width);
       await dateKeyboard(guest);
       const titles = await guest.locator('.opportunity-card h2, .opportunity-card h3').allTextContents();
       assert.deepEqual(titles.filter(title => title.startsWith(f.prefix)), Array.from({ length: 12 }, (_, i) => `${f.prefix} Upcoming ${String(i).padStart(2, '0')}`), 'stable upcoming date/id order');
