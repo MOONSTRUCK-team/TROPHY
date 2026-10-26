@@ -93,4 +93,15 @@ class AdminMentorshipRequestTest extends TestCase
         $this->signIn($admin);
         $this->get('/admin/mentorship-requests')->assertOk()->assertSee('Mentorship requests')->assertSee('No requests found');
     }
+
+    public function test_administrator_can_open_a_full_read_only_detail(): void
+    {
+        $id = $this->record();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->signIn($admin);
+        $this->get('/admin/mentorship-request-detail/'.$id)->assertOk()
+            ->assertSee('Original message')->assertSee('&lt;script&gt;private message&lt;/script&gt;', false)
+            ->assertDontSee('<script>private message</script>', false)->assertSee('Timeline')
+            ->assertDontSee('mentor-private@example.test')->assertDontSee('requester-private@example.test');
+    }
 }
