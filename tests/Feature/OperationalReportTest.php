@@ -130,6 +130,76 @@ class OperationalReportTest extends TestCase
         return $facts;
     }
 
+    public function test_requests_use_submission_outcomes_precise_response_sample_and_distinct_current_expertise(): void
+    {
+        Carbon::setTestNow('2026-10-27 12:00:00 UTC');
+        $this->administrator();
+        $mentor = $this->requestMentor();
+        $student = $this->requester();
+        $startup = $this->requester('startup');
+        $support = $mentor->supportTypes()->value('support_types.id');
+        DB::table('support_types')->where('id', $support)->update(['name' => 'Retired support', 'active' => false]);
+        $expertise = $mentor->expertiseAreas()->value('expertise_areas.id');
+        DB::table('expertise_areas')->where('id', $expertise)->update(['name' => 'Retired expertise', 'active' => false]);
+        $second = DB::table('expertise_areas')->insertGetId(['name' => 'Another expertise', 'active' => true]);
+        $mentor->expertiseAreas()->attach($second);
+        foreach (['accepted', 'declined', 'pending', 'cancelled', 'expired'] as $index => $status) {
+            DB::table('mentorship_requests')->insert([
+                'requester_id' => $status === 'declined' ? $startup->id : $student->id,
+                'mentor_profile_id' => $mentor->id, 'mentor_user_id' => $mentor->user_id, 'support_type_id' => $support,
+                'message' => 'PRIVATE REQUEST MESSAGE', 'decline_note' => $status === 'declined' ? 'PRIVATE DECLINE NOTE' : null,
+                'status' => $status, 'created_at' => '2026-10-25 21:00:00.000000', 'updated_at' => now(),
+                'reminder_due_at' => '2026-10-25 21:01:00', 'expires_at' => '2026-10-25 21:02:00',
+                'responded_at' => match ($status) {
+                    'accepted' => '2026-10-25 22:15:00.000001',
+                    'declined' => '2026-10-26 00:45:00.000003',
+                    // A non-decision timestamp must never enter the denominator.
+                    'cancelled' => '2026-10-26 20:00:00', default => null,
+                },
+            ]);
+        }
+        $before = $this->domainFacts();
+        $page = Livewire::test(Reports::class)->call('selectTab', 'requests')->assertOk()
+            ->set('from', '2026-10-25')->set('to', '2026-10-25')->call('applyFilters');
+        $summary = $page->get('summary');
+        $this->assertSame(5, $this->value($summary, 'Requests', 'Total', 'All requests'));
+        foreach (['Pending', 'Accepted', 'Declined', 'Cancelled', 'Expired'] as $status) {
+            $this->assertSame(1, $this->value($summary, 'Current outcomes', 'Requests', $status));
+        }
+        $this->assertSame(2, $this->value($summary, 'Response time', 'Sample count', 'Accepted/declined with response timestamp'));
+        $this->assertSame('2.5', $this->value($summary, 'Response time', 'Mean submission to response', 'Accepted/declined with response timestamp'));
+        $this->assertSame(4, $this->value($summary, 'Requester type', 'Requests', 'Student'));
+        $this->assertSame(1, $this->value($summary, 'Requester type', 'Requests', 'Startup'));
+        $this->assertSame(5, $this->value($summary, 'Stored support choice', 'Requests', 'Retired support'));
+        foreach (['Another expertise', 'Retired expertise'] as $label) {
+            $this->assertSame(5, $this->value($summary, "Requests by mentor's current expertise", 'Distinct requests', $label));
+        }
+        $csv = $this->csv($page->instance());
+        $this->assertSummaryCsv($page->instance());
+        $page->call('applyFilters')->call('exportCsv')->assertFileDownloaded('requests-summary.csv');
+        $this->assertSame($before, $this->domainFacts());
+        DB::table('mentorship_requests')->where('status', 'pending')->update(['status' => 'expired']);
+        $this->assertSame($csv, $this->csv($page->instance()));
+        $page->call('applyFilters');
+        $this->assertSame(2, $this->value($page->get('summary'), 'Current outcomes', 'Requests', 'Expired'));
+        $mentor->expertiseAreas()->detach();
+        $page->call('applyFilters');
+        $this->assertSame(5, $this->value($page->get('summary'), "Requests by mentor's current expertise", 'Distinct requests', 'No current expertise'));
+        foreach (['PRIVATE REQUEST MESSAGE', 'PRIVATE DECLINE NOTE'] as $private) {
+            $this->assertStringNotContainsString($private, json_encode([$summary, $csv]));
+            $page->assertDontSee($private);
+        }
+        // Empty and single-response cohorts have explicit, honest denominators.
+        $page->set('from', '2027-01-01')->set('to', '2027-01-01')->call('applyFilters');
+        $this->assertSame('N/A', $this->value($page->get('summary'), 'Response time', 'Mean submission to response', 'Accepted/declined with response timestamp'));
+        $this->assertSame(0, $this->value($page->get('summary'), 'Response time', 'Sample count', 'Accepted/declined with response timestamp'));
+        DB::table('mentorship_requests')->where('status', 'declined')->update(['responded_at' => null]);
+        $page->set('from', '2026-10-25')->set('to', '2026-10-25')->call('applyFilters');
+        $this->assertSame('1.3', $this->value($page->get('summary'), 'Response time', 'Mean submission to response', 'Accepted/declined with response timestamp'));
+        $this->assertSame(1, $this->value($page->get('summary'), 'Response time', 'Sample count', 'Accepted/declined with response timestamp'));
+        Carbon::setTestNow();
+    }
+
     private function assertSummaryCsv(Reports $page): void
     {
         $summary = $page->summary;
