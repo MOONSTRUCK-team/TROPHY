@@ -19,7 +19,7 @@
         </div>
     </section>
     <section class="discovery-section" aria-labelledby="opportunities-heading">
-        <div class="section-heading"><div><p class="eyebrow">Make your next move</p><h2 id="opportunities-heading">Popular opportunities</h2></div><a class="text-link" href="{{ route('opportunities.index') }}">All opportunities ↗</a></div>
+        <div class="section-heading"><div><p class="eyebrow">Make your next move</p><h2 id="opportunities-heading">{{ $samples ? 'Popular opportunities' : 'Upcoming opportunities' }}</h2></div><a class="text-link" href="{{ route('opportunities.index') }}">All opportunities ↗</a></div>
         <div class="opportunity-grid">
             @forelse ($opportunities as $opportunity)
                 <x-opportunity-card :opportunity="$opportunity" />

@@ -136,4 +136,20 @@ class OpportunityDiscoveryTest extends TestCase
             ->assertDontSee('Sample content')->assertDontSee('Ideas into Impact')->assertSee(route('opportunities.show', $ids[0]));
         $this->assertCount(3, $response->viewData('opportunities'));
     }
+
+    public function test_date_bounds_include_dst_transition_days_and_past_ties_are_stable(): void
+    {
+        $first = $this->item('DST beginning', '2026-10-24 22:00:00');
+        $second = $this->item('DST tie', '2026-10-24 22:00:00');
+        $last = $this->item('DST ending', '2026-10-25 22:59:59.999999');
+        $this->item('Before DST day', '2026-10-24 21:59:59.999999');
+        $this->item('After DST day', '2026-10-25 23:00:00');
+        $this->get('/opportunities?from=2026-10-25&to=2026-10-25&include_past=1')->assertOk()
+            ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('id')->all() === [$last->id, $first->id, $second->id]);
+        $this->item('Spring beginning', '2026-03-28 23:00:00');
+        $this->item('Spring ending', '2026-03-29 21:59:59.999999');
+        $this->item('After spring day', '2026-03-29 22:00:00');
+        $this->get('/opportunities?from=2026-03-29&to=2026-03-29&include_past=1')->assertOk()
+            ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('title')->all() === ['Spring ending', 'Spring beginning']);
+    }
 }

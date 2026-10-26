@@ -6,8 +6,8 @@ use App\Models\Opportunity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class OpportunityDirectory
 {
@@ -18,11 +18,39 @@ class OpportunityDirectory
 
     public function browse(array $filters = [], int $page = 1): LengthAwarePaginator
     {
-        $results = $this->publicQuery()->where('occurs_at', '>=', Carbon::now('Europe/Belgrade')->startOfDay()->utc())
-            ->orderBy('occurs_at')->orderBy('id')->paginate(12, ['*'], 'page', $page);
+        $results = $this->listing($filters)->paginate(12, ['*'], 'page', $page);
+        $results->appends(array_filter($filters, fn ($value) => $value !== '' && $value !== false))->fragment('opportunity-results');
         $results->setCollection($results->getCollection()->map(fn (Opportunity $item) => $this->project($item)));
 
         return $results;
+    }
+
+    private function listing(array $filters): Builder
+    {
+        $query = $this->publicQuery();
+        $cutoff = Carbon::now('Europe/Belgrade')->startOfDay()->utc();
+        if (! ($filters['include_past'] ?? false)) {
+            $query->where('occurs_at', '>=', $cutoff);
+        }
+        if ($filters['category'] ?? '') {
+            $query->where('category', $filters['category']);
+        }
+        if ($filters['from'] ?? '') {
+            $query->where('occurs_at', '>=', Carbon::parse($filters['from'], 'Europe/Belgrade')->startOfDay()->utc());
+        }
+        if ($filters['to'] ?? '') {
+            // An exclusive next-day bound includes every instant of the selected local day, including DST days.
+            $query->where('occurs_at', '<', Carbon::parse($filters['to'], 'Europe/Belgrade')->startOfDay()->addDay()->utc());
+        }
+
+        return $query->orderByRaw('CASE WHEN occurs_at >= ? THEN 0 ELSE 1 END ASC', [$cutoff])
+            ->orderByRaw('CASE WHEN occurs_at >= ? THEN occurs_at END ASC', [$cutoff])
+            ->orderByRaw('CASE WHEN occurs_at < ? THEN occurs_at END DESC', [$cutoff])->orderBy('id');
+    }
+
+    public function homepage(): array
+    {
+        return $this->listing([])->limit(3)->get()->map(fn (Opportunity $item) => $this->project($item))->all();
     }
 
     private function project(Opportunity $item): array
