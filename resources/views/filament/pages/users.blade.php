@@ -4,14 +4,16 @@
         @if($message)<p role="status">{{ $message }}</p>@endif
         @if($selectedId)
             <section class="review-confirmation" aria-labelledby="user-confirm-heading">
-                <h2 id="user-confirm-heading" tabindex="-1">Deactivate {{ $selectedName }}?</h2>
-                <p>This ends active sessions immediately. Profiles and mentorship requests are retained.</p>
-                <form wire:submit="deactivate" class="account-form">
+                <h2 id="user-confirm-heading" tabindex="-1">{{ $selectedStatus === 'inactive' ? 'Restore access for' : 'Deactivate' }} {{ $selectedName }}?</h2>
+                <p>{{ $selectedStatus === 'inactive' ? 'Restore account access under existing rules. A fresh login is required. Mentor approval, consent, hiding and request states stay as they are.' : 'This ends active sessions immediately. Profiles and mentorship requests are retained.' }}</p>
+                <form wire:submit="{{ $selectedStatus === 'inactive' ? 'restore' : 'deactivate' }}" class="account-form">
+                    @if($selectedStatus !== 'inactive')
                     <label for="user-reason">Internal reason (required, administrators only)</label>
                     <textarea id="user-reason" wire:model="reason" maxlength="2000" required aria-describedby="user-reason-error" @if($errors->has('reason')) aria-invalid="true" @endif></textarea>
                     <p id="user-reason-error" class="field-error">{{ $errors->first('reason') }}</p>
+                    @endif
                     @error('account')<p role="alert">{{ $message }}</p>@enderror
-                    <x-filament::button type="submit" color="danger" wire:loading.attr="disabled">Confirm deactivation</x-filament::button>
+                    <x-filament::button type="submit" color="{{ $selectedStatus === 'inactive' ? 'primary' : 'danger' }}" wire:loading.attr="disabled">{{ $selectedStatus === 'inactive' ? 'Confirm restoration' : 'Confirm deactivation' }}</x-filament::button>
                     <x-filament::button color="gray" wire:click="cancel" wire:loading.attr="disabled">Cancel</x-filament::button>
                 </form>
             </section>
@@ -32,6 +34,9 @@
                         <p>{{ ucfirst($user['role']) }} · {{ ucfirst($user['status']) }} · Profile completeness: {{ $user['completeness'] }}</p>
                         @if($user['status'] === 'active' && $user['id'] !== auth()->id())
                             <x-filament::button id="user-action-{{ $user['id'] }}" color="gray" wire:click="selectUser({{ $user['id'] }})" wire:loading.attr="disabled">Deactivate {{ $user['name'] }}</x-filament::button>
+                        @endif
+                        @if($user['status'] === 'inactive')
+                            <x-filament::button id="user-action-{{ $user['id'] }}" color="gray" wire:click="selectUser({{ $user['id'] }})" wire:loading.attr="disabled">Restore access for {{ $user['name'] }}</x-filament::button>
                         @endif
                     </li>
                 @endforeach

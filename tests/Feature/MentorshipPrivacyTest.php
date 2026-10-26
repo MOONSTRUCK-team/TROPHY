@@ -47,7 +47,7 @@ class MentorshipPrivacyTest extends TestCase
         $service->deactivate($admin, $mentor->user, 1, 'INTERNAL CONTACT REASON');
         $this->signIn($requester);
         $this->get('/mentorship-requests/'.$accepted->id)->assertOk()->assertDontSee('mentor-private@example.test');
-        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor))->assertNotFound();
+        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor))->assertRedirect()->assertSessionHasErrors('request');
         $this->signIn($mentor->user->fresh());
         $this->post('/mentorship-requests/'.$pending->id.'/accept')->assertForbidden()->assertDontSee('INTERNAL CONTACT REASON');
         $this->signIn($admin);

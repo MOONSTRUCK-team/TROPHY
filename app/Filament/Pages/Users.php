@@ -2,13 +2,13 @@
 
 namespace App\Filament\Pages;
 
-use App\Models\User;
-use App\Models\StudentProfile;
-use App\Models\StartupProfile;
 use App\Models\MentorProfile;
+use App\Models\StartupProfile;
+use App\Models\StudentProfile;
+use App\Models\User;
 use App\Services\Administration\ManageAccountStatus;
-use App\Services\Profiles\ProfileCompleteness;
 use App\Services\Mentors\MentorProfileCompleteness;
+use App\Services\Profiles\ProfileCompleteness;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +40,9 @@ class Users extends Page
     public ?string $selectedName = null;
 
     #[Locked]
+    public ?string $selectedStatus = null;
+
+    #[Locked]
     public ?string $message = null;
 
     public string $reason = '';
@@ -54,9 +57,10 @@ class Users extends Page
     public function selectUser(int $id): void
     {
         abort_unless(static::canAccess(), 403);
-        $user = User::findOrFail($id, ['id', 'name']);
+        $user = User::findOrFail($id, ['id', 'name', 'status']);
         $this->selectedId = $user->id;
         $this->selectedName = $user->name;
+        $this->selectedStatus = $user->status->value;
         $this->reason = '';
         $this->message = null;
         $this->resetValidation();
@@ -67,20 +71,38 @@ class Users extends Page
     {
         abort_unless(static::canAccess(), 403);
         $id = $this->selectedId;
-        $this->reset('selectedId', 'selectedName', 'reason');
+        $this->reset('selectedId', 'selectedName', 'selectedStatus', 'reason');
         $this->resetValidation();
         $this->dispatch('user-focus', id: 'user-action-'.$id);
     }
 
     public function deactivate(): void
     {
+        $this->performStatusChange(false);
+    }
+
+    public function restore(): void
+    {
+        $this->performStatusChange(true);
+    }
+
+    private function performStatusChange(bool $restore): void
+    {
         abort_unless(static::canAccess(), 403);
-        abort_unless($this->selectedId, 422);
+        abort_unless($this->selectedId && $this->selectedStatus === ($restore ? 'inactive' : 'active'), 422);
+        $this->resetValidation();
+        $this->message = null;
         try {
-            app(ManageAccountStatus::class)->deactivate(auth()->user(), User::findOrFail($this->selectedId),
-                (int) session('credential_version'), $this->reason);
+            $service = app(ManageAccountStatus::class);
+            $target = User::findOrFail($this->selectedId);
+            if ($restore) {
+                $service->restore(auth()->user(), $target, (int) session('credential_version'));
+            } else {
+                $service->deactivate(auth()->user(), $target, (int) session('credential_version'), $this->reason);
+            }
             $this->cancel();
-            $this->message = 'Account deactivated. Active sessions and recovery credentials were revoked.';
+            $this->message = $restore ? 'Account restored. A fresh login is required; mentor and request rules still apply.'
+                : 'Account deactivated. Active sessions and recovery credentials were revoked.';
         } catch (ValidationException $exception) {
             foreach ($exception->errors() as $field => $messages) {
                 $this->addError($field, $messages[0]);

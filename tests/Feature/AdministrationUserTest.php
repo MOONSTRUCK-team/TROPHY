@@ -309,6 +309,43 @@ class AdministrationUserTest extends TestCase
         $this->assertSame(2, session('credential_version'));
     }
 
+    public function test_two_live_database_cookie_sessions_lose_access_and_stay_revoked_after_restore(): void
+    {
+        config(['session.driver' => 'database', 'session.serialization' => 'json']);
+        $target = User::factory()->create();
+        $devices = [];
+        $switch = function ($id) {
+            \Illuminate\Support\Facades\Auth::forgetGuards();
+            app('session')->forgetDrivers();
+            app()->forgetInstance('session.store');
+            $this->withCookie(config('session.cookie'), $id);
+        };
+        foreach ([1, 2] as $device) {
+            $id = \Illuminate\Support\Str::random(40);
+            DB::table('sessions')->insert(['id' => $id, 'user_id' => $target->id,
+                'payload' => base64_encode(json_encode(['_token' => \Illuminate\Support\Str::random(40),
+                    \Illuminate\Support\Facades\Auth::guard()->getName() => $target->id, 'credential_version' => 1])), 'last_activity' => time()]);
+            $devices[] = $id;
+            $switch($id);
+            $this->get('/account/settings')->assertOk();
+        }
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->actingAs($admin);
+        $service = app(ManageAccountStatus::class);
+        $service->deactivate($admin, $target, 1, 'Private multi-device reason');
+        foreach ($devices as $id) {
+            $this->assertDatabaseMissing('sessions', ['id' => $id, 'user_id' => $target->id]);
+            $switch($id);
+            $this->get('/account/settings')->assertRedirect('/login');
+        }
+        $this->actingAs($admin);
+        $service->restore($admin, $target, 1);
+        foreach ($devices as $id) {
+            $switch($id);
+            $this->get('/account/settings')->assertRedirect('/login');
+        }
+    }
+
     public function test_restore_never_repairs_independent_mentor_publication_conditions(): void
     {
         foreach ([[], ['approval_status' => 'pending'], ['public_consent_at' => null], ['consent_withdrawn_at' => now()],
@@ -316,7 +353,7 @@ class AdministrationUserTest extends TestCase
             $mentor = $this->requestMentor($facts);
             $publication = app(\App\Services\Mentors\MentorPublication::class);
             $wasPublic = $publication->isPublic($mentor);
-            $before = $mentor->getRawOriginal();
+            $before = $mentor->fresh()->getRawOriginal();
             $admin = $this->administrator();
             app(ManageAccountStatus::class)->deactivate($admin, $mentor->user, 1, 'Private publication reason');
             $this->assertFalse($publication->isPublic($mentor));

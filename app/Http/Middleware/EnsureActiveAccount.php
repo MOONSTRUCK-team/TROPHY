@@ -14,7 +14,10 @@ class EnsureActiveAccount
             auth()->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
-            abort(403, 'Your account is not available. Contact the administrator.');
+            $support = config('trophy.support_email');
+            $contact = is_string($support) && strlen($support) <= 254 && filter_var($support, FILTER_VALIDATE_EMAIL)
+                ? 'Contact support at '.$support.'.' : 'Contact the administrator.';
+            abort(403, 'Your account is not available. '.$contact);
         }
 
         auth()->setUser($current);
