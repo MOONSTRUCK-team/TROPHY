@@ -12,13 +12,15 @@ use App\Http\Controllers\MentorDirectoryController;
 use App\Http\Controllers\MentorInvitationController;
 use App\Http\Controllers\MentorProfileController;
 use App\Http\Controllers\MentorshipRequestController;
+use App\Http\Controllers\OpportunityDirectoryController;
 use App\Http\Controllers\RequesterProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/mentors', [MentorDirectoryController::class, 'index'])->name('mentors.index');
 Route::get('/mentors/{mentor}', [MentorDirectoryController::class, 'show'])->middleware('account.private')->name('mentors.show');
-Route::view('/opportunities', 'preview', ['title' => 'Opportunities', 'description' => 'Funding calls, events and programmes will be available to explore here soon.'])->name('opportunities');
+Route::get('/opportunities', [OpportunityDirectoryController::class, 'index'])->name('opportunities.index');
+Route::get('/opportunities/{opportunity}', [OpportunityDirectoryController::class, 'show'])->name('opportunities.show');
 Route::middleware(['guest', 'account.private'])->group(function () {
     Route::get('/register', [RegistrationController::class, 'create'])->name('register');
     Route::post('/register', [RegistrationController::class, 'store'])->name('register.store');

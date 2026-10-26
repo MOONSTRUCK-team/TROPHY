@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Opportunities\OpportunityDirectory;
 use Illuminate\Support\Arr;
 
 class HomepagePreview
@@ -13,7 +14,7 @@ class HomepagePreview
         return [
             'samples' => $samples,
             'mentors' => $samples ? $this->rank(config('homepage.mentors', []), 'request_count', ['id', 'name', 'organization', 'expertise', 'support', 'availability']) : [],
-            'opportunities' => $samples ? $this->rank(config('homepage.opportunities', []), 'click_count', ['id', 'title', 'category', 'description', 'date']) : [],
+            'opportunities' => $samples ? $this->rank(config('homepage.opportunities', []), 'click_count', ['id', 'title', 'category', 'description', 'date']) : app(OpportunityDirectory::class)->homepage(),
         ];
     }
 

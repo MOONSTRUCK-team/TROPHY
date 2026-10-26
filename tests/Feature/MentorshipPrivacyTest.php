@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\MentorshipRequest;
 use App\Models\User;
+use App\Services\Administration\ManageAccountStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\MentorshipFixtures;
@@ -29,6 +30,33 @@ class MentorshipPrivacyTest extends TestCase
         $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor, '<script>PRIVATE MESSAGE 学生</script>'))->assertOk();
 
         return [$requester, $mentor, MentorshipRequest::latest('id')->firstOrFail()];
+    }
+
+    public function test_administrator_deactivation_and_restore_preserve_requests_and_current_contact_rules(): void
+    {
+        [$requester, $mentor, $accepted] = $this->pending();
+        $this->signIn($mentor->user);
+        $this->post('/mentorship-requests/'.$accepted->id.'/accept')->assertRedirect();
+        $otherRequester = $this->requester();
+        $this->signIn($otherRequester);
+        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor))->assertOk();
+        $pending = MentorshipRequest::latest('id')->firstOrFail();
+        $before = DB::table('mentorship_requests')->orderBy('id')->get()->toJson();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->signIn($admin);
+        $service = app(ManageAccountStatus::class);
+        $service->deactivate($admin, $mentor->user, 1, 'INTERNAL CONTACT REASON');
+        $this->signIn($requester);
+        $this->get('/mentorship-requests/'.$accepted->id)->assertOk()->assertDontSee('mentor-private@example.test');
+        $this->post('/mentors/'.$mentor->id.'/requests', $this->requestData($mentor))->assertRedirect()->assertSessionHasErrors('request');
+        $this->signIn($mentor->user->fresh());
+        $this->post('/mentorship-requests/'.$pending->id.'/accept')->assertForbidden()->assertDontSee('INTERNAL CONTACT REASON');
+        $this->signIn($admin);
+        $service->restore($admin, $mentor->user, 1);
+        $mentor->forceFill(['hidden_at' => now(), 'consent_withdrawn_at' => now()])->save();
+        $this->signIn($requester);
+        $this->get('/mentorship-requests/'.$accepted->id)->assertOk()->assertSee('mentor-private@example.test');
+        $this->assertSame($before, DB::table('mentorship_requests')->orderBy('id')->get()->toJson());
     }
 
     public function test_incoming_modal_navigation_is_reachable_from_mentor_account(): void

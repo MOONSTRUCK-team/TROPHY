@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import './multi-select.css';
+@import './date-picker.css';
+@import './opportunity-filters.css';
 @import './page-scrollbars.css';
 @import './pagination.css';
 @import './mentor-cards.css';
@@ -61,7 +63,7 @@ h3 { font-size:21px; letter-spacing:-.025em; }
 .card-description { font-size:13px; color:var(--muted); line-height:1.7; }
 .availability { display:flex; align-items:center; gap:7px; margin:21px 0 0; font-size:11px; color:#365e46; }
 .availability span { width:6px; height:6px; border-radius:50%; background:#558969; }
-.opportunity-card { border:1px solid var(--line); border-radius:9px; padding:23px; display:flex; flex-direction:column; }
+.opportunity-card { border:1px solid var(--line); border-radius:9px; padding:23px; display:flex; flex-direction:column; overflow-wrap:anywhere; }
 .card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
 .category { font-size:10px; padding:4px 9px; border-radius:4px; color:var(--brand-dark); background:#faedf4; font-weight:650; }
 .card-symbol { font-size:24px; color:#737a84; }

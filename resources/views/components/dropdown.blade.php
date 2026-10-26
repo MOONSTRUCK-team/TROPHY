@@ -1,12 +1,17 @@
-@props(['id', 'label', 'options', 'selected' => null, 'name' => null, 'wireModel' => null, 'hint' => null, 'error' => null, 'emptyMessage' => 'No categories available yet.', 'multiple' => false, 'placeholder' => 'Select an option', 'required' => false, 'autofocus' => false, 'wireLive' => false])
+@props(['id', 'label', 'options', 'selected' => null, 'name' => null, 'wireModel' => null, 'hint' => null, 'error' => null, 'emptyMessage' => 'No categories available yet.', 'multiple' => false, 'placeholder' => 'Select an option', 'required' => false, 'autofocus' => false, 'wireLive' => false, 'alpineModel' => null, 'numericValues' => false, 'hideLabel' => false, 'compactClass' => null])
 @php
     $options = collect($options)->map(fn ($choice) => (array) $choice)->values()->all();
     $selected = $multiple ? array_map('strval', (array) $selected) : (string) ($selected ?? '');
+    if ($numericValues && ! $multiple) {
+        $selected = (int) $selected;
+    }
     $labels = collect($options)->mapWithKeys(fn ($choice) => [(string) $choice['id'] => $choice['name']])->all();
     $selectionLabel = $multiple ? (count($selected) ? count($selected).' selected' : 'Select options') : ($labels[$selected] ?? $placeholder);
 @endphp
-<div class="multi-select-field">
-    <span id="{{ $id }}-label" class="multi-select-label">{{ $label }}</span>
+{{-- Opt-in local model: selected is exposed by x-modelable; dropdown-change bubbles {id, value}.
+     Dispatch dropdown-close with {id} to close that modelled dropdown without moving focus. --}}
+<div @class(['multi-select-field', $compactClass])>
+    <span id="{{ $id }}-label" @class(['multi-select-label', 'sr-only' => $hideLabel])>{{ $label }}</span>
     @if($hint)<p id="{{ $id }}-hint" class="multi-select-hint">{{ $hint }}</p>@endif
     <details class="multi-select" x-data="{ selected: {{ $wireModel ? '$wire.entangle('.\Illuminate\Support\Js::from($wireModel).')'.($wireLive ? '.live' : '') : \Illuminate\Support\Js::from($selected) }}, labels: {{ \Illuminate\Support\Js::from($labels) }},
             move(step, target) {
@@ -18,6 +23,10 @@
                 });
             }
         }"
+        @if($alpineModel)
+            x-modelable="selected" @if($numericValues) x-model.number="{{ $alpineModel }}" @else x-model="{{ $alpineModel }}" @endif
+            @dropdown-close.window="if ($event.detail?.id === {{ \Illuminate\Support\Js::from($id) }}) $el.open = false"
+        @endif
         @keydown.arrow-down.prevent="move(1, $event.target)"
         @keydown.arrow-up.prevent="move(-1, $event.target)"
         @click.outside="$el.open = false"
@@ -29,11 +38,11 @@
             <span id="{{ $id }}-selection" x-text="{{ $multiple ? "selected.length ? selected.length + ' selected' : 'Select options'" : 'labels[selected] ?? '.\Illuminate\Support\Js::from($placeholder) }}">{{ $selectionLabel }}</span>
         </summary>
         @unless($multiple)
-            <select class="dropdown-native" x-model="selected" tabindex="-1" aria-hidden="true"
+            <select class="dropdown-native" @if($numericValues) x-model.number="selected" @else x-model="selected" @endif tabindex="-1" aria-hidden="true"
                 @if($name) name="{{ $name }}" @endif @if($required) required @endif
                 @invalid.prevent="$el.closest('details').open = true; $refs.trigger.focus()">
                 @if(!array_key_exists('', $labels))<option value="">{{ $placeholder }}</option>@endif
-                @foreach($options as $choice)<option value="{{ $choice['id'] }}" @selected((string) $choice['id'] === $selected)>{{ $choice['name'] }}</option>@endforeach
+                @foreach($options as $choice)<option value="{{ $choice['id'] }}" @selected((string) $choice['id'] === (string) $selected)>{{ $choice['name'] }}</option>@endforeach
             </select>
         @endunless
         <div id="{{ $id }}-options" class="multi-select-options" role="{{ $multiple ? 'group' : 'listbox' }}" aria-labelledby="{{ $id }}-label">
@@ -48,7 +57,7 @@
                 @else
                     <button type="button" class="multi-select-option dropdown-single-option" role="option" data-dropdown-choice
                         :aria-selected="String(selected) === {{ \Illuminate\Support\Js::from((string) $choice['id']) }}"
-                        @click="selected = {{ \Illuminate\Support\Js::from((string) $choice['id']) }}; $el.closest('details').open = false; $refs.trigger.focus()">
+                        @click="selected = {{ \Illuminate\Support\Js::from($numericValues ? (int) $choice['id'] : (string) $choice['id']) }}; $el.closest('details').open = false; $refs.trigger.focus(); @if($alpineModel) $dispatch('dropdown-change', { id: {{ \Illuminate\Support\Js::from($id) }}, value: selected }); @endif">
                         {{ $choice['name'] }}
                     </button>
                 @endif
