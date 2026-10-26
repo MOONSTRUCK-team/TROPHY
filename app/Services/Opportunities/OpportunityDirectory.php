@@ -59,7 +59,7 @@ class OpportunityDirectory
             'short_description' => Str::limit($item->description, 180), 'source' => $item->source,
             'occurs_at' => $item->occurs_at->toISOString(),
             'date_label' => $item->category === 'event' ? 'Event date' : 'Application deadline',
-            'date' => $item->occurs_at->setTimezone('Europe/Belgrade')->format('j M Y, H:i').' (Europe/Belgrade)',
+            'date' => $item->occurs_at->setTimezone('Europe/Belgrade')->format('d.m.Y. H:i').' (Europe/Belgrade)',
             'url' => route('opportunities.show', $item->id)];
     }
 

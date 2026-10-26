@@ -155,4 +155,18 @@ class OpportunityDiscoveryTest extends TestCase
         $this->get('/opportunities?from=2026-03-29&to=2026-03-29&include_past=1')->assertOk()
             ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('title')->all() === ['Spring ending', 'Spring beginning']);
     }
+
+    public function test_public_dates_use_serbian_numeric_order_across_belgrade_midnight(): void
+    {
+        $item = $this->item('Numeric local date', '2026-02-06 23:05:00');
+        $detail = app(OpportunityDirectory::class)->publicDetail($item->id);
+        $this->assertSame('07.02.2026. 00:05 (Europe/Belgrade)', $detail['date']);
+        $this->assertSame('2026-02-06T23:05:00.000000Z', $detail['occurs_at']);
+        $response = $this->get('/opportunities?from=2026-02-07&to=2026-02-07&include_past=1')->assertOk()
+            ->assertSee('Numeric local date')->assertSee('07.02.2026. 00:05 (Europe/Belgrade)');
+        $this->assertSame('2026-02-07', $response->viewData('applied')['from']);
+        $this->assertSame('2026-02-07', $response->viewData('applied')['to']);
+        $response->assertSee('value="2026-02-07"', false);
+        $this->get('/opportunities/'.$item->id)->assertOk()->assertSee('07.02.2026. 00:05 (Europe/Belgrade)');
+    }
 }

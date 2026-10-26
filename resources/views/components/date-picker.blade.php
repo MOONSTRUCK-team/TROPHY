@@ -23,7 +23,11 @@
         return String(date.getUTCFullYear()).padStart(4, '0') + '-' + String(date.getUTCMonth() + 1).padStart(2, '0') + '-' + String(date.getUTCDate()).padStart(2, '0');
     },
     parts(value) { return value.split('-').map(Number); },
-    displayDate(value) { return value || 'Choose a date'; },
+    displayDate(value) {
+        if (!value) return 'DD.MM.YYYY.';
+        const [year, month, day] = this.parts(value);
+        return String(day).padStart(2, '0') + '.' + String(month).padStart(2, '0') + '.' + String(year).padStart(4, '0') + '.';
+    },
     dayLabel(value) {
         const [year, month, day] = this.parts(value);
         return day + ' ' + this.months[month - 1] + ' ' + year;
@@ -82,7 +86,7 @@
         <button id="{{ $id }}" x-ref="trigger" type="button" class="date-picker-trigger"
             aria-labelledby="{{ $id }}-label {{ $id }}-value" aria-haspopup="dialog" aria-controls="{{ $id }}-calendar"
             :aria-expanded="open" @click="toggle()">
-            <span id="{{ $id }}-value" x-text="displayDate(value)">{{ $value ?: 'Choose a date' }}</span>
+            <span id="{{ $id }}-value" x-text="displayDate(value)">{{ $value ? $parts[2].'.'.$parts[1].'.'.$parts[0].'.' : 'DD.MM.YYYY.' }}</span>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
         </button>
         <div id="{{ $id }}-calendar" x-ref="calendar" class="date-picker-calendar" hidden :hidden="!open"

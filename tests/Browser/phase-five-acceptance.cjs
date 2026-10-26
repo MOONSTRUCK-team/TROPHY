@@ -71,11 +71,13 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     const [year, month] = value.split('-');
     await page.locator('#' + id).click();
     const calendar = page.locator('#' + id + '-calendar');
+    assert.deepEqual(await calendar.locator('.date-picker-weekdays span').allTextContents(), ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], 'Monday-first calendar');
     await calendar.getByRole('spinbutton', { name: 'Year', exact: true }).fill(year);
     await calendar.getByRole('spinbutton', { name: 'Year', exact: true }).press('Tab');
     await calendar.getByRole('combobox', { name: 'Month', exact: true }).selectOption(String(Number(month) - 1));
     await calendar.locator(`[data-date="${value}"]`).click();
     assert.equal(page.url(), before, 'date selection remains pending until Search');
+    assert.equal(await page.locator('#' + id + '-value').innerText(), value.split('-').reverse().join('.') + '.', 'numeric Serbian picker display');
     assert.equal(await page.locator(`input[type=hidden][name="${id.endsWith('from') ? 'from' : 'to'}"]`).inputValue(), value);
   }
   async function dateKeyboard(page) {
@@ -83,6 +85,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await trigger.click();
     const calendar = page.locator('#opportunity-from-calendar');
     await page.waitForFunction(() => Boolean(document.activeElement?.dataset.date));
+    await shot(page, 'guest-calendar', page.viewportSize().width);
     const first = await page.locator(':focus').getAttribute('data-date');
     assert.ok(first, 'opening focuses a calendar day');
     await page.keyboard.press('ArrowRight');
@@ -102,6 +105,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await trigger.click();
     await calendar.getByRole('button', { name: 'Clear date', exact: true }).click();
     assert.equal(await page.locator('input[type=hidden][name=from]').inputValue(), '');
+    assert.equal(await page.locator('#opportunity-from-value').innerText(), 'DD.MM.YYYY.', 'empty date format hint');
     assert.equal(await trigger.evaluate(el => el === document.activeElement), true, 'Clear returns focus');
     const values = await page.locator('#opportunity-filters').evaluate(form => new FormData(form).getAll('from'));
     assert.deepEqual(values, [''], 'one successful value per date field');
@@ -198,6 +202,11 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       assert.ok(landing.top >= 0 && landing.top <= 128, 'larger results land near viewport top');
     }
   }
+  function publicDate(value) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Belgrade',
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(value)).map(part => [part.type, part.value]));
+    return `${parts.day}.${parts.month}.${parts.year}. ${parts.hour}:${parts.minute} (Europe/Belgrade)`;
+  }
   async function confirmation(page, title) {
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.activeElement?.id === 'opportunity-confirm-heading');
@@ -222,6 +231,8 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       const titles = await guest.locator('.opportunity-card h2, .opportunity-card h3').allTextContents();
       assert.deepEqual(titles.filter(title => title.startsWith(f.prefix)), Array.from({ length: 12 }, (_, i) => `${f.prefix} Upcoming ${String(i).padStart(2, '0')}`), 'stable upcoming date/id order');
       assert.equal((await guest.locator('main').innerText()).includes(f.prefix + ' Past'), false);
+      const firstDate = publicDate(inspect().opportunities.find(row => row.id === f.opportunities['Upcoming 00']).occurs_at);
+      assert.ok((await guest.locator('.opportunity-card .opportunity-date').first().innerText()).includes(firstDate), 'numeric card date in Belgrade time');
       await shot(guest, 'guest-default', width);
       await guest.locator('nav.pagination').getByRole('link', { name: width === 390 ? 'Next' : 'Go to page 2', exact: true }).click();
       assert.equal(new URL(guest.url()).searchParams.get('page'), '2');
@@ -266,6 +277,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await guest.goto(base + '/opportunities/' + f.opportunities.Past);
       await guest.getByRole('heading', { name: f.prefix + ' Past', exact: true }).waitFor();
       assert.match(await guest.locator('main').innerText(), /<script>plain text<\/script>/);
+      assert.ok((await guest.locator('main').innerText()).includes(publicDate(inspect().opportunities.find(row => row.id === f.opportunities.Past).occurs_at)), 'numeric detail date in Belgrade time');
       const external = guest.getByRole('link', { name: 'Visit opportunity website', exact: false });
       assert.equal(await external.getAttribute('href'), 'https://example.test/opportunity');
       assert.equal(await external.getAttribute('target'), '_blank');
