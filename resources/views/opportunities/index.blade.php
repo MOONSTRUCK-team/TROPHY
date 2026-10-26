@@ -7,7 +7,7 @@
         <div class="mentor-browser-content">
         @if($opportunities->isEmpty())<span id="opportunity-results" class="mentor-results-anchor" aria-hidden="true"></span>@endif
         <form id="opportunity-filters" method="get" action="{{ route('opportunities.index') }}#opportunity-results" class="account-form mentor-search-form">
-            <div class="mentor-filter-groups">
+            <div class="mentor-filter-groups opportunity-filter-groups">
                 <x-dropdown id="opportunity-category" name="category" label="Category" :selected="$applied['category']"
                     :options="[['id' => '', 'name' => 'All categories'], ['id' => 'funding', 'name' => 'Funding'], ['id' => 'event', 'name' => 'Event'], ['id' => 'program', 'name' => 'Program']]" />
                 <x-date-picker id="opportunity-from" name="from" label="From date" :value="$applied['from']" />

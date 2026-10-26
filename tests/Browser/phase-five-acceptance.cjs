@@ -106,6 +106,33 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     const values = await page.locator('#opportunity-filters').evaluate(form => new FormData(form).getAll('from'));
     assert.deepEqual(values, [''], 'one successful value per date field');
   }
+  async function opportunityFilterGeometry(page, width) {
+    await page.locator('#opportunity-from').waitFor({ state: 'visible' });
+    const fields = await page.locator('.opportunity-filter-groups').evaluate(grid =>
+      ['category', 'from', 'to'].map(name => {
+        const control = grid.querySelector('#opportunity-' + name);
+        const label = grid.querySelector('#opportunity-' + name + '-label');
+        const root = control.closest('.multi-select-field, .date-picker');
+        const rect = control.getBoundingClientRect();
+        const labelRect = label.getBoundingClientRect();
+        const fieldRect = root.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, height: rect.height,
+          gap: rect.top - labelRect.bottom, fieldLeft: fieldRect.left, fieldRight: fieldRect.right,
+          labelFont: getComputedStyle(label).fontSize, labelLineHeight: getComputedStyle(label).lineHeight };
+      }));
+    const spread = key => Math.max(...fields.map(field => field[key])) - Math.min(...fields.map(field => field[key]));
+    assert.ok(spread('height') <= 1, `${width}px equal filter control heights`);
+    assert.ok(spread('gap') <= 1, `${width}px equal label-to-control gaps`);
+    assert.equal(new Set(fields.map(field => field.labelFont)).size, 1, 'equal label font size');
+    assert.equal(new Set(fields.map(field => field.labelLineHeight)).size, 1, 'equal label line height');
+    for (const field of fields) {
+      assert.ok(Math.abs(field.left - field.fieldLeft) <= 1 && Math.abs(field.right - field.fieldRight) <= 1, `${width}px filter fills its track`);
+      assert.ok(field.left >= 0 && field.right <= width + 1, `${width}px filter does not overflow`);
+    }
+    for (const edge of width > 800 ? ['top', 'bottom'] : ['left', 'right']) {
+      assert.ok(spread(edge) <= 1, `${width}px aligned filter ${edge} edges`);
+    }
+  }
   async function confirmation(page, title) {
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.activeElement?.id === 'opportunity-confirm-heading');
@@ -124,6 +151,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       const guest = await actor(width);
       await guest.goto(base + '/opportunities');
       await guest.getByRole('heading', { name: 'Opportunities', exact: true }).waitFor();
+      await opportunityFilterGeometry(guest, width);
       await dateKeyboard(guest);
       const titles = await guest.locator('.opportunity-card h2, .opportunity-card h3').allTextContents();
       assert.deepEqual(titles.filter(title => title.startsWith(f.prefix)), Array.from({ length: 12 }, (_, i) => `${f.prefix} Upcoming ${String(i).padStart(2, '0')}`), 'stable upcoming date/id order');
