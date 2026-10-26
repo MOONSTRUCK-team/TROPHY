@@ -13,7 +13,7 @@ class HomepagePreview
         return [
             'samples' => $samples,
             'mentors' => $samples ? $this->rank(config('homepage.mentors', []), 'request_count', ['id', 'name', 'organization', 'expertise', 'support', 'availability']) : [],
-            'opportunities' => $samples ? $this->rank(config('homepage.opportunities', []), 'click_count', ['id', 'title', 'category', 'description', 'date']) : [],
+            'opportunities' => $samples ? $this->rank(config('homepage.opportunities', []), 'click_count', ['id', 'title', 'category', 'description', 'date']) : app(\App\Services\Opportunities\OpportunityDirectory::class)->homepage(),
         ];
     }
 
