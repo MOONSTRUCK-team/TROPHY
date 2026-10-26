@@ -6,7 +6,7 @@ use App\Filament\Pages\Users;
 use App\Models\User;
 use App\Services\Administration\ManageAccountStatus;
 use Filament\Facades\Filament;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
@@ -16,17 +16,17 @@ use Tests\TestCase;
 
 class AdministrationUserTest extends TestCase
 {
-    use MentorshipFixtures, RefreshDatabase {
-        refreshDatabase as private refreshTestingDatabase;
+    use MentorshipFixtures, DatabaseMigrations {
+        runDatabaseMigrations as private migrateTestingDatabase;
     }
 
-    public function refreshDatabase(): void
+    public function runDatabaseMigrations(): void
     {
         if (config('database.default') !== 'pgsql' || config('database.connections.pgsql.database') !== 'trophy_testing'
             || DB::selectOne('select current_database() as name')->name !== 'trophy_testing') {
             throw new \LogicException('User administration tests require trophy_testing.');
         }
-        $this->refreshTestingDatabase();
+        $this->migrateTestingDatabase();
     }
 
     protected function setUp(): void
@@ -131,7 +131,7 @@ class AdministrationUserTest extends TestCase
         $this->post('/mentorship-requests/'.$record->id.'/accept')->assertRedirect();
         foreach (['pending', 'declined', 'cancelled', 'expired'] as $status) {
             $copy = $record->replicate();
-            $copy->forceFill(['status' => $status, 'idempotency_key' => (string) \Illuminate\Support\Str::uuid()])->save();
+            $copy->forceFill(['status' => $status])->save();
         }
         $before = DB::table('mentorship_requests')->orderBy('id')->get()->toJson();
         $profile = $mentor->fresh()->getRawOriginal();
@@ -139,5 +139,80 @@ class AdministrationUserTest extends TestCase
         app(ManageAccountStatus::class)->deactivate($admin, $mentor->user, 1, 'Private reason');
         $this->assertSame($before, DB::table('mentorship_requests')->orderBy('id')->get()->toJson());
         $this->assertSame($profile, $mentor->fresh()->getRawOriginal());
+    }
+
+    public function test_audit_failure_rolls_back_status_sessions_and_recovery(): void
+    {
+        $admin = $this->administrator();
+        $target = User::factory()->create();
+        $token = Password::broker('users')->createToken($target);
+        DB::table('sessions')->insert(['id' => 'rollback-session', 'user_id' => $target->id, 'payload' => '', 'last_activity' => time()]);
+        \Illuminate\Support\Facades\Event::listen('eloquent.creating: App\\Models\\AdminActionLog', function ($entry) {
+            if ($entry->action === 'account_deactivated') {
+                throw new \RuntimeException('Owned audit failure');
+            }
+        });
+        try {
+            app(ManageAccountStatus::class)->deactivate($admin, $target, 1, 'Reason');
+            $this->fail('Expected audit failure');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Owned audit failure', $e->getMessage());
+        }
+        $this->assertTrue($target->fresh()->isActive());
+        $this->assertSame(1, $target->fresh()->credential_version);
+        $this->assertDatabaseHas('sessions', ['id' => 'rollback-session']);
+        $this->assertTrue(Password::broker('users')->tokenExists($target, $token));
+    }
+
+    public function test_competing_administrators_cannot_deactivate_the_last_active_operator(): void
+    {
+        $a = $this->administrator();
+        $b = User::factory()->create(['role' => 'administrator']);
+        $this->assertSame(0, DB::transactionLevel());
+        $file = tempnam(sys_get_temp_dir(), 'trophy-account-race-');
+        chmod($file, 0600);
+        file_put_contents($file, json_encode(['actors' => [$a->id, $b->id], 'targets' => [$b->id, $a->id]]));
+        $workers = [];
+        try {
+            foreach ([0, 1] as $index) {
+                $worker = new \Symfony\Component\Process\Process([PHP_BINARY, base_path('tests/Support/account-status-race-worker.php'), $file, (string) $index], base_path(),
+                    ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => 'trophy_testing', 'DB_URL' => '',
+                        'APP_CONFIG_CACHE' => $file.'.config', 'MAIL_MAILER' => 'array', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array']);
+                $worker->setTimeout(20);
+                $worker->start();
+                $workers[] = $worker;
+            }
+            $deadline = microtime(true) + 10;
+            while (! is_file($file.'.ready0') || ! is_file($file.'.ready1')) {
+                foreach ($workers as $worker) {
+                    $worker->checkTimeout();
+                    $this->assertTrue($worker->isRunning(), $worker->getErrorOutput());
+                }
+                $this->assertLessThan($deadline, microtime(true));
+                usleep(10000);
+            }
+            file_put_contents($file.'.go', 'go');
+            $outcomes = [];
+            foreach ($workers as $worker) {
+                $worker->wait();
+                $this->assertTrue($worker->isSuccessful(), $worker->getErrorOutput());
+                $outcomes[] = trim($worker->getOutput());
+            }
+            sort($outcomes);
+            $this->assertSame(['denied', 'success'], $outcomes);
+            $this->assertSame(1, User::where('role', 'administrator')->where('status', 'active')->count());
+            $this->assertDatabaseCount('admin_action_logs', 1);
+        } finally {
+            foreach ($workers as $worker) {
+                if ($worker->isRunning()) {
+                    $worker->stop(1);
+                }
+            }
+            foreach ([$file, $file.'.ready0', $file.'.ready1', $file.'.go'] as $path) {
+                if (is_file($path)) {
+                    unlink($path);
+                }
+            }
+        }
     }
 }
