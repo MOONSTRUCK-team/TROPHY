@@ -67,34 +67,23 @@
                 @foreach($keys as $key)
                     @php([$label, $max] = $fields[$key])
                     @if(in_array($key, ['expertise_areas', 'industry_domains', 'support_types']))
-                        <fieldset id="{{ $key }}" tabindex="-1" @if($errors->has($key) || $errors->has($key.'.*')) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>
-                            <legend>{{ $label }} @if(in_array($key, $missing)) — Missing @endif</legend>
-                            <input type="hidden" name="{{ $key }}" value="">
-                            @if(!$catalogs[$key]->contains(fn ($choice) => $choice->active))
-                                <p>Categories are being prepared. You can save your progress now.</p>
-                            @endif
-                            @foreach($catalogs[$key] as $choice)
-                                <label class="checkbox-row" for="{{ $key }}-{{ $choice->id }}">
-                                    <input id="{{ $key }}-{{ $choice->id }}" type="checkbox" name="{{ $key }}[]" value="{{ $choice->id }}" @checked(in_array($choice->id, (array) old($key, $selected[$key])))>
-                                    <span>{{ $choice->name }}@if(!$choice->active) — Unavailable; remove this choice or select an active category.@endif</span>
-                                </label>
-                            @endforeach
-                            @if($errors->has($key) || $errors->has($key.'.*'))
-                                <p id="{{ $key }}-error" class="field-error">{{ $errors->first($key) ?: $errors->first($key.'.*') }}</p>
-                            @endif
-                        </fieldset>
+                        <input type="hidden" name="{{ $key }}" value="">
+                        <x-dropdown :multiple="true" :id="$key" :label="$label.(in_array($key, $missing) ? ' — Missing' : '')"
+                            :name="$key" :options="$catalogs[$key]->toArray()" :selected="(array) old($key, $selected[$key])"
+                            :hint="!$catalogs[$key]->contains(fn ($choice) => $choice->active) ? 'Categories are being prepared. You can save your progress now.' : null"
+                            :error="$errors->first($key) ?: $errors->first($key.'.*')" />
                     @else
-                        <label for="{{ $key }}">{{ $label }} @if(in_array($key, $missing))<span>— Missing</span>@endif</label>
+                        @if($key !== 'availability')<label for="{{ $key }}">{{ $label }} @if(in_array($key, $missing))<span>— Missing</span>@endif</label>@endif
                         @if($key === 'availability')
-                            <select id="{{ $key }}" name="{{ $key }}" @if($errors->has($key)) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>
-                                @foreach($availabilityOptions as $option)<option value="{{ $option->value }}" @selected(old($key, $profile->availability->value) === $option->value)>{{ $option->label() }}</option>@endforeach
-                            </select>
+                            <x-dropdown :id="$key" :name="$key" :label="$label"
+                                :options="collect($availabilityOptions)->map(fn ($option) => ['id' => $option->value, 'name' => $option->label()])->all()"
+                                :selected="old($key, $profile->availability->value)" :error="$errors->first($key)" />
                         @elseif($key === 'biography')
                             <textarea id="{{ $key }}" name="{{ $key }}" maxlength="{{ $max }}" @if($errors->has($key)) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>{{ old($key, $profile->$key) }}</textarea>
                         @else
                             <input id="{{ $key }}" name="{{ $key }}" type="{{ match($key) { 'contact_email' => 'email', 'contact_phone' => 'tel', default => 'text' } }}" value="{{ old($key, $profile->$key) }}" maxlength="{{ $max }}" @if($key === 'contact_email') required @endif @if($errors->has($key)) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>
                         @endif
-                        @error($key)<p id="{{ $key }}-error" class="field-error">{{ $message }}</p>@enderror
+                        @if($key !== 'availability')@error($key)<p id="{{ $key }}-error" class="field-error">{{ $message }}</p>@enderror@endif
                     @endif
                 @endforeach
             @endforeach

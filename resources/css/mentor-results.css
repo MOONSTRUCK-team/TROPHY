@@ -1,0 +1,7 @@
+/* Keep short result lists below the header; empty lists target the filters instead. */
+.mentor-browser-content { min-height: calc(100vh - 96px); min-height: calc(100svh - 96px); }
+.mentor-results { scroll-margin-top: 96px; min-height: calc(100vh - 96px); min-height: calc(100svh - 96px); }
+.mentor-results-empty { min-height: 0; }
+.mentor-results-anchor { display: block; height: 0; scroll-margin-top: 96px; }
+.mentor-results:focus, .mentor-results-anchor:focus, .mentor-admin-content .mentor-results:focus, .mentor-admin-content .mentor-results-anchor:focus { outline: none; }
+.mentor-directory .mentor-results > p[role=status] { margin: 16px 0 24px; }

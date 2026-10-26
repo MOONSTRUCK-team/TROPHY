@@ -119,7 +119,7 @@ class MentorReviews extends Page
             fn ($query) => $query->orderBy('submitted_at'),
             fn ($query) => $query->orderBy('full_name'))
             ->orderBy('id')->paginate(20, ['*'], 'page', $this->page);
-        $profiles->appends(['tab' => $this->tab, 'filters' => $this->filters]);
+        $profiles->appends(['tab' => $this->tab, 'filters' => $this->filters])->fragment('mentor-results');
 
         return ['profiles' => $profiles, 'filterOptions' => self::FILTERS];
     }

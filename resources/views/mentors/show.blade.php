@@ -35,12 +35,9 @@
                                         <x-form-feedback :field-ids="['support_type_id' => 'request-support', 'message' => 'request-message']" />
                                         <form method="post" action="{{ route('mentorship-requests.store', ['mentor' => $mentor['id']]) }}" class="account-form" x-on:submit="$refs.sendButton.disabled = true">
                                             @csrf
-                                            <label for="request-support">Support type</label>
-                                            <select id="request-support" name="support_type_id" required autofocus @error('support_type_id') aria-invalid="true" aria-describedby="request-support-error" @enderror>
-                                                <option value="">Choose support</option>
-                                                @foreach($mentor['support_types'] as $support)<option value="{{ $support['id'] }}" @selected((string) old('support_type_id') === (string) $support['id'])>{{ $support['name'] }}</option>@endforeach
-                                            </select>
-                                            @error('support_type_id')<p id="request-support-error" class="field-error">{{ $message }}</p>@enderror
+                                            <x-dropdown id="request-support" name="support_type_id" label="Support type" placeholder="Choose support"
+                                                :options="$mentor['support_types']" :selected="old('support_type_id', '')" :required="true" :autofocus="true"
+                                                :error="$errors->first('support_type_id')" />
                                             <label for="request-message">Message to mentor</label>
                                             <textarea id="request-message" name="message" required maxlength="2000" aria-describedby="request-message-help{{ $errors->has('message') ? ' request-message-error' : '' }}" @error('message') aria-invalid="true" @enderror>{{ old('message') }}</textarea>
                                             <p id="request-message-help">Briefly describe what you would like help with. Up to 2,000 characters.</p>

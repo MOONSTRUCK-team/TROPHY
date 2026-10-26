@@ -1,5 +1,5 @@
 @if ($paginator->hasPages())
-    <nav class="pagination" aria-label="Mentor result pages">
+    <nav class="pagination" aria-label="{{ $label ?? 'Mentor result pages' }}">
         <p class="pagination-summary">Page {{ $paginator->currentPage() }} of {{ $paginator->lastPage() }}</p>
         <div class="pagination-controls">
             @if ($paginator->onFirstPage())

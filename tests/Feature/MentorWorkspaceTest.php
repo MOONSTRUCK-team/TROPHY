@@ -93,7 +93,9 @@ class MentorWorkspaceTest extends TestCase
         $this->get('/admin/mentor-reviews?tab=all')->assertOk()->assertSee('Approved Private Mentor')
             ->assertSee('Approved')->assertSee('Consent not given')->assertSee('No administrator restriction')
             ->assertSee('Self registration')->assertSee('No invitation or activation')->assertSee('No email attempt recorded')
-            ->assertSee('Public display still requires');
+            ->assertSee('Public display still requires')
+            ->assertDontSee('Submitted to mail server does not confirm inbox delivery.')
+            ->assertDontSee('Approval is recorded. The mentor controls public-display consent separately.');
     }
 
     public function test_workspace_filters_invalid_query_values_are_allowlisted_and_have_truthful_empty_states(): void
@@ -171,7 +173,54 @@ class MentorWorkspaceTest extends TestCase
         $this->profile('Excluded draft', ['internal_notes' => 'PRIVATE WORKSPACE NOTE']);
         $this->get('/admin/mentor-reviews?tab=all&filters[approval]=pending&page=2')->assertOk()
             ->assertSee('Pending mentor 21')->assertDontSee('Pending mentor 01')->assertDontSee('Excluded draft')
-            ->assertDontSee('PRIVATE WORKSPACE NOTE');
+            ->assertDontSee('PRIVATE WORKSPACE NOTE')
+            ->assertSee('aria-label="Mentor review pages"', false)
+            ->assertSee('aria-current="page" aria-label="Page 2"', false)
+            ->assertSee('aria-disabled="true">Next', false)
+            ->assertSee('href="'.e(url('/admin/mentor-reviews').'?tab=all&filters%5Bapproval%5D=pending&page=1#mentor-results').'"', false);
+    }
+
+    public function test_category_catalogs_paginate_independently_and_keep_page_state_during_edits(): void
+    {
+        $this->administrator();
+        $ids = [];
+        foreach (['expertise_areas', 'industry_domains', 'support_types'] as $table) {
+            for ($i = 1; $i <= 11; $i++) {
+                $ids[$table][] = DB::table($table)->insertGetId(['name' => sprintf('%s %02d', $table, $i), 'active' => true]);
+            }
+        }
+        $page = Livewire::withQueryParams(['expertise_page' => 2, 'industry_page' => 2])->test(MentorTaxonomies::class)
+            ->assertSet('expertisePage', 2)->assertSet('industryPage', 2)->assertSet('supportPage', 1)
+            ->assertSee('expertise_areas 11')->assertDontSee('expertise_areas 01')
+            ->assertSee('industry_domains 11')->assertDontSee('industry_domains 01')
+            ->assertSee('support_types 01')->assertDontSee('support_types 11')
+            ->assertSee('aria-label="Expertise area pages"', false)
+            ->assertViewHas('catalogs', function ($catalogs) {
+                $this->assertSame(11, $catalogs['expertise_areas']->total());
+                $this->assertSame(1, $catalogs['expertise_areas']->count());
+                $this->assertSame(10, $catalogs['support_types']->count());
+                $this->assertStringContainsString('industry_page=2', $catalogs['expertise_areas']->url(1));
+                $this->assertStringContainsString('/admin/mentor-taxonomies?', $catalogs['expertise_areas']->url(1));
+
+                return true;
+            });
+
+        $page->call('editCategory', 'expertise_areas', $ids['expertise_areas'][10])
+            ->set('name', 'expertise_areas 11 renamed')->call('saveCategory')->assertHasNoErrors()
+            ->assertSet('expertisePage', 2)->assertSet('industryPage', 2)->assertSee('expertise_areas 11 renamed')
+            ->call('setActive', 'expertise_areas', $ids['expertise_areas'][10], false)->assertHasNoErrors()
+            ->assertSet('expertisePage', 2)->assertSee('Inactive');
+        $this->assertDatabaseHas('expertise_areas', ['id' => $ids['expertise_areas'][10], 'name' => 'expertise_areas 11 renamed', 'active' => false]);
+    }
+
+    public function test_category_page_parameters_are_normalized_and_empty_pages_have_a_way_back(): void
+    {
+        $this->administrator();
+        Livewire::withQueryParams(['expertise_page' => ['2'], 'industry_page' => '-1', 'support_page' => '9999999'])
+            ->test(MentorTaxonomies::class)->assertSet('expertisePage', 1)->assertSet('industryPage', 1)->assertSet('supportPage', 1);
+        DB::table('expertise_areas')->insert(['name' => 'Available category', 'active' => true]);
+        $this->get('/admin/mentor-taxonomies?expertise_page=99')->assertOk()
+            ->assertSee('No categories on this page.')->assertSee('Return to the first page');
     }
 
     public function test_full_page_workspace_links_to_review_with_validated_return_context(): void
@@ -194,7 +243,7 @@ class MentorWorkspaceTest extends TestCase
         ]))->assertOk()->assertSee('Review Full Page Mentor')->assertSee('Back to mentors')
             ->assertSee('href="'.e(url('/admin/mentor-reviews').'?'.http_build_query([
                 'tab' => 'all', 'filters' => ['approval' => 'draft'], 'page' => 2,
-            ])).'"', false)->assertDontSee('evil.example');
+            ]).'#mentor-results').'"', false)->assertDontSee('evil.example');
     }
 
     public function test_full_page_authorization_and_reload_cannot_switch_the_locked_profile(): void

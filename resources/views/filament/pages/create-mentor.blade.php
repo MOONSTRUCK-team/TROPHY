@@ -40,15 +40,9 @@
         <fieldset>
             <legend>Expertise and support (optional)</legend>
             @foreach(['expertise_areas' => ['Expertise areas', $expertiseChoices], 'industry_domains' => ['Industry / domain', $industryChoices], 'support_types' => ['Support offered', $supportChoices]] as $field => [$label, $choices])
-                <div>
-                    <label for="create-mentor-{{ $field }}">{{ $label }}</label>
-                    <select id="create-mentor-{{ $field }}" wire:model="profile.{{ $field }}" multiple aria-describedby="create-mentor-{{ $field }}-error" @if($errors->has('profile.'.$field) || $errors->has('profile.'.$field.'.*')) aria-invalid="true" @endif>
-                        @foreach($choices as $choice)<option value="{{ $choice->id }}">{{ $choice->name }}</option>@endforeach
-                    </select>
-                    @if($errors->has('profile.'.$field) || $errors->has('profile.'.$field.'.*'))
-                        <p id="create-mentor-{{ $field }}-error" class="field-error">{{ $errors->first('profile.'.$field) ?: $errors->first('profile.'.$field.'.*') }}</p>
-                    @endif
-                </div>
+                <x-dropdown :multiple="true" :id="'create-mentor-'.$field" :label="$label" :options="$choices->toArray()"
+                    :selected="$profile[$field] ?? []" :wire-model="'profile.'.$field"
+                    :error="$errors->first('profile.'.$field) ?: $errors->first('profile.'.$field.'.*')" />
             @endforeach
         </fieldset>
         <fieldset>
@@ -61,13 +55,10 @@
                 </div>
             @endforeach
             <p>When omitted, private contact email starts with the fixed email.</p>
-            <div>
-                <label for="create-mentor-availability">Availability</label>
-                <select id="create-mentor-availability" wire:model="profile.availability" aria-describedby="create-mentor-availability-error" @error('profile.availability') aria-invalid="true" @enderror>
-                    <option value="available">Available</option><option value="limited">Limited</option><option value="not_accepting_requests">Not accepting requests</option>
-                </select>
-                @error('profile.availability')<p id="create-mentor-availability-error" class="field-error">{{ $message }}</p>@enderror
-            </div>
+            <x-dropdown id="create-mentor-availability" label="Availability" wire-model="profile.availability"
+                :selected="$profile['availability'] ?? 'available'"
+                :options="collect(\App\Enums\MentorAvailability::cases())->map(fn ($option) => ['id' => $option->value, 'name' => $option->label()])->all()"
+                :error="$errors->first('profile.availability')" />
         </fieldset>
         <div>
             <label for="create-mentor-note">Internal note (optional, administrators only)</label>

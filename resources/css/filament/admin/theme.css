@@ -1,4 +1,10 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../multi-select.css';
+@import '../../page-scrollbars.css';
+@import '../../pagination.css';
+@import '../../mentor-cards.css';
+@import '../../mentor-results.css';
+@import './mentor-review.css';
 @source '../../../views/filament/**/*.blade.php';
 .assistance-form { max-width: 700px; }
 .assistance-form input[type=email], .assistance-form textarea { min-height:44px; background:white; color:#2F3742; }
@@ -94,7 +100,45 @@
 .mentor-workspace-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: end; gap: 16px; margin: 24px 0; }
 .mentor-workspace-filters > div { display: grid; gap: 8px; }
 .mentor-workspace-filters a { color: #A52667; text-decoration: underline; padding: 8px; min-height: 44px; }
-.mentor-workspace-statuses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; }
-.mentor-admin-content .mentor-workspace-statuses dt { margin: 0; }
 .mentor-status-badge { display: inline-block; padding: 4px 8px; border: 1px solid #E5E4E8; border-radius: 8px; background: #FAF9FB; color: #2F3742; font-size: 14px; }
-.mentor-admin-content .mentor-email-explanation { font-size: 14px; }
+.mentor-admin-content .mentor-workspace-list { gap: 12px; }
+.mentor-admin-content .mentor-workspace-list > li { padding: 16px; }
+.mentor-admin-content .mentor-workspace-list > li.mentor-clickable-card { padding: 0; }
+.mentor-workspace-card-link { padding: 16px; }
+.mentor-workspace-card-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.mentor-workspace-card-header > div { min-width: 0; }
+.mentor-workspace-card-header > a { flex-shrink: 0; }
+.mentor-admin-content .mentor-workspace-card-header h3 { margin: 0; font-size: 18px; line-height: 1.4; }
+.mentor-admin-content .mentor-workspace-card-header p { margin: 4px 0 0; font-size: 14px; color: #59616c; }
+.mentor-admin-content .mentor-workspace-statuses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin: 12px 0 0; }
+.mentor-admin-content .mentor-workspace-statuses dt { margin: 0; font-size: 12px; color: #59616c; }
+.mentor-admin-content .mentor-workspace-statuses dd { margin: 2px 0 0; font-size: 13px; }
+.mentor-workspace-statuses .mentor-status-badge { padding: 2px 6px; font-size: 13px; line-height: 1.4; }
+.mentor-admin-content .mentor-category-list { gap: 0; border: 1px solid #E5E4E8; border-radius: 8px; overflow: hidden; }
+.mentor-admin-content .mentor-category-list > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 0; border-bottom: 1px solid #E5E4E8; border-radius: 0; }
+.mentor-admin-content .mentor-category-list > li:last-child { border-bottom: 0; }
+.mentor-category-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; font-size: 14px; }
+.mentor-category-name > span:first-child { overflow-wrap: anywhere; }
+.mentor-category-name .mentor-status-badge { padding: 2px 6px; font-size: 12px; }
+.mentor-category-actions { display: flex; flex-shrink: 0; gap: 8px; }
+.mentor-admin-content .mentor-category-actions button { font-size: 13px; }
+.mentor-admin-content .pagination { margin-top: 20px; }
+.mentor-admin-content .pagination-summary { margin: 0; font-size: 14px; color: #59616c; }
+.mentor-admin-content .mentor-invitation-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; max-width: 900px; margin: 0; }
+.mentor-invitation-form-help, .mentor-invitation-note-field { grid-column: 1 / -1; }
+.mentor-admin-content .mentor-invitation-form-help { margin: 0; font-size: 14px; color: #59616c; }
+.mentor-admin-content .mentor-invitation-note-field textarea { min-height: 64px; }
+.mentor-admin-content .mentor-invitation-list { gap: 12px; }
+.mentor-admin-content .mentor-invitation-list > li { padding: 16px; }
+.mentor-invitation-record { margin-left: 4px; font-size: 13px; font-weight: 400; color: #59616c; }
+.mentor-admin-content .mentor-invitation-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mentor-admin-content .mentor-invitation-actions button { font-size: 13px; }
+.mentor-invitation-note { margin-top: 12px; font-size: 13px; }
+.mentor-invitation-note summary { cursor: pointer; font-weight: 600; }
+.mentor-admin-content .mentor-invitation-note p { margin: 8px 0 0; font-size: 14px; }
+@media (max-width: 620px) {
+    .mentor-workspace-card-header { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+    .mentor-admin-content .mentor-workspace-statuses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mentor-admin-content .mentor-category-list > li { align-items: flex-start; flex-direction: column; gap: 4px; }
+    .mentor-admin-content .mentor-invitation-form { grid-template-columns: 1fr; }
+}

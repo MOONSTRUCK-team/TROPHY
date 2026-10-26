@@ -184,6 +184,6 @@ class MentorReview extends Page
         $this->filters = $state['filters'];
         $this->page = $state['page'];
 
-        return ['returnUrl' => MentorReviews::getUrl($state)];
+        return ['returnUrl' => MentorReviews::getUrl($state).'#mentor-results'];
     }
 }
