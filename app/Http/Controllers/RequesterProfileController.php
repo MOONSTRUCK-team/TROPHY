@@ -21,8 +21,10 @@ class RequesterProfileController extends Controller
         $startup = $r->user()->role === UserRole::Startup;
         $profile = $startup ? $r->user()->startupProfile()->firstOrFail() : $r->user()->studentProfile()->firstOrFail();
         $domains = Schema::hasTable('industry_domains') ? IndustryDomain::where('active', true)->orderBy('name')->get() : collect();
+        $unavailableDomain = $startup && $profile->industry_domain_id && Schema::hasTable('industry_domains')
+            ? IndustryDomain::whereKey($profile->industry_domain_id)->where('active', false)->first(['id', 'name']) : null;
 
-        return view('account.profile', ['profile' => $profile, 'fields' => $c->fields($startup), 'missing' => $c->missingFields($profile), 'startup' => $startup, 'domains' => $domains]);
+        return view('account.profile', ['profile' => $profile, 'fields' => $c->fields($startup), 'missing' => $c->missingFields($profile), 'startup' => $startup, 'domains' => $domains, 'unavailableDomain' => $unavailableDomain]);
     }
 
     public function save(SaveRequesterProfileRequest $r, ProfileCompleteness $c, SafeAccountDestination $destination)

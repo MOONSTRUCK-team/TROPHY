@@ -10,6 +10,7 @@
 @foreach($fields as $key=>[$label,$max])
 @if(!in_array($key, ['industry_domain_id', 'development_stage']))<label for="{{ $key }}">{{ $label }} @if(in_array($key,$missing))<span>— Missing</span>@endif</label>@endif
 @if($key==='industry_domain_id')
+@if($unavailableDomain)<p class="multi-select-hint">Saved industry / domain: {{ $unavailableDomain->name }} — Unavailable. Choose an active domain before saving your profile.</p>@endif
 <x-dropdown :id="$key" :name="$key" :label="$label.(in_array($key, $missing) ? ' — Missing' : '')" :options="collect(['' => 'Choose a domain'])->map(fn ($text, $value) => ['id' => $value, 'name' => $text])->values()->concat($domains->map(fn ($domain) => ['id' => $domain->id, 'name' => $domain->name]))->all()" :selected="old($key, $profile->$key)" :error="$errors->first($key)" />
 @if($domains->isEmpty())<p class="field-error">Industry categories are being prepared. You can save your progress now.</p>@endif
 @elseif($key==='development_stage')

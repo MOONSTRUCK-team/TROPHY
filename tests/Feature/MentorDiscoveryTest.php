@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\MentorProfile;
 use App\Models\User;
 use App\Services\Mentors\MentorProfileCompleteness;
+use App\Services\Mentors\ManageMentorTaxonomy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -185,6 +186,28 @@ class MentorDiscoveryTest extends TestCase
         $id = DB::table('expertise_areas')->insertGetId(['name' => 'Inactive', 'active' => false]);
         foreach ([['expertise' => [$id]], ['industries' => [999999]], ['support' => '1'], ['search' => ['not a string']]] as $query) {
             $this->getJson('/mentors?'.http_build_query($query))->assertUnprocessable();
+        }
+    }
+
+    public function test_retired_catalog_values_leave_filters_and_public_projection_without_detaching_history(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        foreach (['expertise' => ['expertiseAreas', 'expertise_areas'], 'industries' => ['industryDomains', 'industry_domains'], 'support' => ['supportTypes', 'support_types']] as $group => [$relation, $table]) {
+            $profile = $this->mentor('Retirement '.$group);
+            $id = $profile->$relation()->value($table.'.id');
+            // Another active value keeps this mentor complete and publicly visible.
+            $replacement = DB::table($table)->insertGetId(['name' => 'Replacement '.$group, 'active' => true]);
+            $profile->$relation()->attach($replacement);
+            $this->actingAs($admin);
+            app(ManageMentorTaxonomy::class)->save($admin, $table, $id, 'Historical '.$group, 1);
+            app(ManageMentorTaxonomy::class)->setActive($admin, $table, $id, false, 1);
+            $response = $this->get('/mentors')->assertOk()->assertSee($profile->full_name)->assertDontSee('Historical '.$group);
+            $this->assertNotContains($id, array_column($response->viewData('choices')[$group], 'id'));
+            $this->get('/mentors/'.$profile->id)->assertOk()->assertDontSee('Historical '.$group)->assertSee('Replacement '.$group);
+            $this->getJson('/mentors?'.http_build_query([$group => [$id]]))->assertUnprocessable()->assertJsonValidationErrors($group.'.0');
+            $this->assertEqualsCanonicalizing([$id, $replacement], $profile->$relation()->pluck($table.'.id')->all());
+            app(ManageMentorTaxonomy::class)->setActive($admin, $table, $id, true, 1);
+            $this->get('/mentors?'.http_build_query([$group => [$id]]))->assertOk()->assertSee('Historical '.$group)->assertSee($profile->full_name);
         }
     }
 
