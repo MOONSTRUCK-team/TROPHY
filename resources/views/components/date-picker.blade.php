@@ -97,8 +97,8 @@
                 <button type="button" aria-label="Next month" :disabled="year === 9999 &amp;&amp; month === 11" @click="changeMonth(month + 1)">›</button>
             </div>
             <div class="date-picker-month-controls">
-                <select aria-label="Month" :value="month" @change="changeMonth($event.target.value)">
-                    <template x-for="(name, index) in months" :key="name"><option :value="index" x-text="name"></option></template>
+                <select aria-label="Month" @change="changeMonth($event.target.value)">
+                    <template x-for="(name, index) in months" :key="name"><option :value="index" :selected="index === month" x-text="name"></option></template>
                 </select>
                 <input type="number" aria-label="Year" min="1" max="9999" step="1" :value="year" @change="changeMonth(month, $event.target.value); $el.value = year" @keydown.enter.prevent="changeMonth(month, $event.target.value); $el.value = year; focusDay()">
             </div>
