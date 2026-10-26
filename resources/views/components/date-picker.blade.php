@@ -1,11 +1,11 @@
-@props(['id', 'name', 'label', 'value' => ''])
+@props(['id', 'label', 'name' => null, 'value' => '', 'wireModel' => null, 'wireLive' => false, 'required' => false, 'error' => null])
 @php
     $value = (string) ($value ?? '');
     $parts = explode('-', $value);
     $value = preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && checkdate((int) ($parts[1] ?? 0), (int) ($parts[2] ?? 0), (int) ($parts[0] ?? 0)) ? $value : '';
 @endphp
 <div class="date-picker" x-data="{
-    value: {{ \Illuminate\Support\Js::from($value) }}, enhanced: false, open: false,
+    value: {{ $wireModel ? '$wire.entangle('.\Illuminate\Support\Js::from($wireModel).')'.($wireLive ? '.live' : '') : \Illuminate\Support\Js::from($value) }}, enhanced: false, open: false,
     year: 2000, month: 0, focused: '', today: '', panelLeft: 0,
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     init() {
@@ -13,6 +13,7 @@
         this.today = this.iso(this.date(now.getFullYear(), now.getMonth(), now.getDate()));
         this.showMonth(this.value || this.today);
         this.enhanced = true;
+        @if($wireModel) this.$watch('value', value => { if (value) this.showMonth(value); this.open = false; }); @endif
     },
     date(year, month, day) {
         const date = new Date(0);
@@ -79,17 +80,18 @@
         this.showMonth(this.iso(date)); this.focusDay();
     }
 }" @click.outside="close(false)" @keydown.escape="if (open) { $event.preventDefault(); $event.stopPropagation(); close(); }"
-    @focusout="if (!$el.contains($event.relatedTarget)) close(false)"
+    @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) close(false)"
     @dropdown-change="if ($event.detail.id === {{ \Illuminate\Support\Js::from($id.'-month') }}) changeMonth($event.detail.value)">
     <div :hidden="enhanced">
         <label for="{{ $id }}-native">{{ $label }}</label>
-        <input id="{{ $id }}-native" type="date" name="{{ $name }}" value="{{ $value }}" :disabled="enhanced">
+        <input id="{{ $id }}-native" type="date" @if($name) name="{{ $name }}" @endif value="{{ $value }}" :disabled="enhanced" @required($required)>
     </div>
-    <input type="hidden" name="{{ $name }}" value="{{ $value }}" :value="value" disabled :disabled="!enhanced">
+    <input type="hidden" @if($name) name="{{ $name }}" @endif value="{{ $value }}" :value="value" disabled :disabled="!enhanced">
     <div hidden :hidden="!enhanced">
         <span id="{{ $id }}-label" class="date-picker-label">{{ $label }}</span>
         <button id="{{ $id }}" x-ref="trigger" type="button" class="date-picker-trigger"
             aria-labelledby="{{ $id }}-label {{ $id }}-value" aria-haspopup="dialog" aria-controls="{{ $id }}-calendar"
+            @if($required) aria-required="true" @endif @if($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
             :aria-expanded="open" @click="toggle()">
             <span id="{{ $id }}-value" x-text="displayDate(value)">{{ $value ? $parts[2].'.'.$parts[1].'.'.$parts[0].'.' : 'DD.MM.YYYY.' }}</span>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
@@ -104,7 +106,7 @@
             <div class="date-picker-month-controls">
                 <x-dropdown :id="$id.'-month'" label="Month" alpine-model="month" :numeric-values="true" :hide-label="true" compact-class="date-picker-month"
                     :selected="0" :options="collect(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'])->map(fn ($name, $index) => ['id' => $index, 'name' => $name])->all()" />
-                <input type="number" aria-label="Year" min="1" max="9999" step="1" :value="year" @change="changeMonth(month, $event.target.value); $el.value = year" @keydown.enter.prevent="changeMonth(month, $event.target.value); $el.value = year; focusDay()">
+                <input type="number" aria-label="Year" min="1" max="9999" step="1" :value="year" @change="changeMonth(month, $event.target.value); $el.value = year" @keydown.enter.prevent="changeMonth(month, $event.target.value); $el.value = year; focusDay()" @keydown.tab="if (!$event.shiftKey) { $event.preventDefault(); changeMonth(month, $event.target.value); $el.value = year; focusDay(); }">
             </div>
             <div class="date-picker-weekdays" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
             <div class="date-picker-days" role="group" :aria-label="months[month] + ' ' + year" @keydown="moveDay($event)">
@@ -119,4 +121,5 @@
             <button type="button" class="date-picker-clear" @click="select('')">Clear date</button>
         </div>
     </div>
+    @if($error)<p id="{{ $id }}-error" class="field-error">{{ $error }}</p>@endif
 </div>

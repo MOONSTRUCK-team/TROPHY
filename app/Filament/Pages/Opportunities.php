@@ -37,6 +37,9 @@ class Opportunities extends Page
     public string $confirmation = '';
 
     #[Locked]
+    public bool $editorOpen = false;
+
+    #[Locked]
     public ?int $historyTargetId = null;
 
     #[Locked]
@@ -69,7 +72,17 @@ class Opportunities extends Page
         abort_unless(static::canAccess(), 403);
         $this->reset('form', 'internalNote', 'reason', 'confirmation', 'historyTargetId', 'deletedTitle', 'selectedId', 'selectedVersion', 'snapshot', 'confirmingAction', 'statusMessage');
         $this->resetValidation();
+        $this->editorOpen = true;
         $this->dispatch('opportunity-focus', id: 'opportunity-editor-heading');
+    }
+
+    public function closeEditor(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->editorOpen = false;
+        $this->reset('reason', 'confirmation', 'confirmingAction');
+        $this->resetValidation();
+        $this->dispatch('opportunity-focus', id: $this->selectedId ? 'opportunity-card-'.$this->selectedId : 'opportunity-action-new');
     }
 
     public function selectOpportunity(int $id): void
@@ -85,6 +98,7 @@ class Opportunities extends Page
             return;
         }
         $this->loadRecord($record);
+        $this->editorOpen = true;
         $this->dispatch('opportunity-focus', id: 'opportunity-editor-heading');
     }
 
@@ -96,9 +110,9 @@ class Opportunities extends Page
         $this->deletedTitle = null;
         $this->snapshot = ['title' => $record->title, 'status' => $record->status->value,
             'archived_from_status' => $record->archived_from_status, 'archive_reason' => $record->archive_reason,
-            'published_at' => $record->published_at?->timezone('Europe/Belgrade')->format('Y-m-d H:i:s T')];
+            'published_at' => $record->published_at?->timezone('Europe/Belgrade')->format('d.m.Y.')];
         $this->form = $record->only(['title', 'category', 'description', 'source', 'external_link']);
-        $this->form['occurs_at'] = $record->occurs_at->timezone('Europe/Belgrade')->format('Y-m-d\TH:i:s');
+        $this->form['occurs_at'] = $record->occurs_at->timezone('Europe/Belgrade')->format('Y-m-d');
         $this->internalNote = '';
         $this->reason = '';
         $this->confirmation = '';
@@ -115,20 +129,23 @@ class Opportunities extends Page
         $this->confirmingAction = null;
         try {
             $data = $this->form;
-            // Leave invalid dates to the lifecycle's complete field validator.
-            if (Validator::make(['date' => $data['occurs_at'] ?? null], ['date' => 'required|date'])->passes()) {
-                $data['occurs_at'] = Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->utc()->toIso8601String();
-            }
             $service = app(OpportunityLifecycle::class);
             $selected = $this->selectedId ? $this->selectedRecord() : null;
-            $record = ($this->snapshot['status'] ?? null) === OpportunityStatus::Published->value
+            $creating = $selected === null;
+            if (! $creating) {
+                Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d']])->validate();
+                $data['occurs_at'] = Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->startOfDay()->utc()->toIso8601String();
+            }
+            $record = $creating ? $service->createPublished(auth()->user(), $data, (int) session('credential_version'), $this->internalNote)
+                : (($this->snapshot['status'] ?? null) === OpportunityStatus::Published->value
                 ? $service->savePublished(auth()->user(), $selected, $data, $this->selectedVersion ?? 0,
                     (int) session('credential_version'), $this->internalNote)
                 : $service->saveDraft(auth()->user(), $data, (int) session('credential_version'), $selected,
-                    $this->selectedVersion, $this->internalNote);
+                    $this->selectedVersion, $this->internalNote));
             $this->loadRecord($record);
-            $this->statusMessage = $record->status === OpportunityStatus::Published
-                ? 'Published changes saved. They are public immediately.' : 'Draft saved. It is private until you confirm Publish.';
+            $this->editorOpen = false;
+            $this->statusMessage = $creating ? 'Opportunity created and published.' : 'Opportunity changes saved.';
+            $this->dispatch('opportunity-focus', id: 'opportunity-status-message');
         } catch (ValidationException $e) {
             $this->showErrors($e);
         }
@@ -151,7 +168,7 @@ class Opportunities extends Page
 
     public function confirmDelete(): void
     {
-        $this->beginConfirmation('delete', ['archived']);
+        $this->beginConfirmation('delete', ['draft', 'published', 'archived']);
     }
 
     private function beginConfirmation(string $action, array $states): void
@@ -204,6 +221,7 @@ class Opportunities extends Page
             $id = $this->selectedId;
             $title = $this->snapshot['title'];
             $this->newOpportunity();
+            $this->editorOpen = false;
             $this->historyTargetId = $id;
             $this->deletedTitle = $title;
             $this->statusMessage = 'Opportunity permanently deleted. Administrative history is retained.';

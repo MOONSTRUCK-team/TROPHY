@@ -46,27 +46,31 @@ class OpportunityAdministrationTest extends TestCase
     private function fields(): array
     {
         return ['title' => 'Research funding', 'category' => 'funding', 'description' => 'A research grant.',
-            'source' => 'Consortium', 'occurs_at' => '2026-12-01T12:00', 'external_link' => 'https://example.test/grant'];
+            'source' => 'Consortium', 'occurs_at' => '2026-12-01', 'external_link' => 'https://example.test/grant'];
     }
 
     public function test_administrator_opens_real_opportunities_workspace(): void
     {
         $this->administrator();
-        $this->get('/admin/opportunities')->assertOk()->assertSee('Opportunities')->assertSee('Save draft');
+        $this->get('/admin/opportunities')->assertOk()->assertSee('Opportunities')->assertSee('Create and publish');
     }
 
-    public function test_draft_is_validated_then_explicitly_published_with_committed_date(): void
+    public function test_modal_creation_validates_and_publishes_in_one_submission(): void
     {
         $this->administrator();
-        $page = Livewire::test(Opportunities::class)->call('save')->assertHasErrors(['title', 'category', 'description', 'source', 'occurs_at', 'external_link']);
+        $page = Livewire::test(Opportunities::class)->call('newOpportunity')->assertSet('editorOpen', true)
+            ->call('save')->assertHasErrors(['title', 'category', 'description', 'source', 'occurs_at', 'external_link']);
         $this->assertDatabaseCount('opportunities', 0);
-        $page->set('form', $this->fields())->call('save')->assertHasNoErrors()->assertSee('Draft')->assertSee('Draft saved');
+        $page->assertSet('editorOpen', true)->set('form', $this->fields())->call('save')->assertHasNoErrors()
+            ->assertSet('editorOpen', false)->assertSee('Opportunity created and published');
         $record = Opportunity::sole();
-        $this->assertNull($record->published_at);
-        $this->assertSame('2026-12-01 11:00', $record->occurs_at->utc()->format('Y-m-d H:i'));
-        $page->call('confirmPublish')->assertSee('Confirm publication')->call('publish')->assertHasNoErrors()->assertSee('Published')->assertSee('Published on');
-        $this->assertNotNull($record->fresh()->published_at);
+        $this->assertSame('published', $record->status->value);
+        $this->assertNotNull($record->published_at);
+        $this->assertSame('2026-11-30 23:00', $record->occurs_at->utc()->format('Y-m-d H:i'));
         $this->assertDatabaseCount('admin_action_logs', 2);
+        $this->get('/opportunities/'.$record->id)->assertOk();
+        $page->call('newOpportunity')->assertSet('form.occurs_at', '')->call('closeEditor')->assertSet('editorOpen', false);
+        $this->assertDatabaseCount('opportunities', 1);
     }
 
     public function test_access_requires_fresh_active_administrator_and_current_session(): void
@@ -95,7 +99,7 @@ class OpportunityAdministrationTest extends TestCase
         $published = $record->published_at;
         Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)
             ->assertSee('Save published changes')->set('form.title', 'Updated grant')
-            ->set('internalNote', 'Private editorial note')->call('save')->assertHasNoErrors()->assertSee('Published changes saved');
+            ->set('internalNote', 'Private editorial note')->call('save')->assertHasNoErrors()->assertSee('Opportunity changes saved');
         $this->assertSame('published', $record->fresh()->status->value);
         $this->assertTrue($published->equalTo($record->fresh()->published_at));
         $this->get('/opportunities/'.$record->id)->assertOk()->assertSee('Updated grant')->assertDontSee('Private editorial note');
@@ -159,21 +163,22 @@ class OpportunityAdministrationTest extends TestCase
         $this->assertDatabaseCount('admin_action_logs', 3);
     }
 
-    public function test_live_states_do_not_offer_delete_and_direct_unconfirmed_calls_are_rejected(): void
+    public function test_live_states_offer_direct_confirmed_deletion_but_unconfirmed_calls_are_rejected(): void
     {
         $admin = $this->administrator();
         $service = app(OpportunityLifecycle::class);
-        $record = $service->saveDraft($admin, $this->fields(), 1);
         foreach (['draft', 'published'] as $state) {
+            $record = $service->saveDraft($admin, $this->fields(), 1);
             if ($state === 'published') {
                 $record = $service->publish($admin, $record, $record->content_version, 1);
             }
-            Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)->assertDontSee('Delete permanently')
-                ->call('confirmDelete')->assertStatus(422);
-            Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)->call('deletePermanently')->assertStatus(422);
+            Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)
+                ->assertSee('Delete permanently')->call('deletePermanently')->assertStatus(422);
+            Livewire::test(Opportunities::class)->call('selectOpportunity', $record->id)->call('confirmDelete')
+                ->set('reason', 'Delete directly')->set('confirmation', $record->title)->call('deletePermanently')->assertHasNoErrors();
+            $this->assertDatabaseMissing('opportunities', ['id' => $record->id]);
+            $this->assertDatabaseHas('admin_action_logs', ['target_id' => $record->id, 'action' => 'opportunity_deleted']);
         }
-        $this->assertDatabaseCount('opportunities', 1);
-        $this->assertDatabaseCount('admin_action_logs', 2);
     }
 
     public function test_delete_rechecks_current_credentials_and_stale_target_before_mutation(): void
