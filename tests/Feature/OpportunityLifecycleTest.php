@@ -80,6 +80,40 @@ class OpportunityLifecycleTest extends TestCase
         $this->assertTrue(Schema::hasColumns('admin_action_logs', ['target_type', 'target_id', 'target_label', 'target_snapshot']));
     }
 
+    public function test_direct_creation_publishes_atomically_at_the_validated_belgrade_day(): void
+    {
+        $admin = $this->admin();
+        $service = app(OpportunityLifecycle::class);
+        $this->assertTrue(method_exists($service, 'createPublished'), 'Published creation must be one lifecycle command.');
+        foreach (['2026-02-30', '2026-12-01T12:00', 'tomorrow', '', ['2026-12-01']] as $date) {
+            $this->invalid(fn () => $service->createPublished($admin, $this->data(['occurs_at' => $date]), 1), 'occurs_at');
+        }
+        $this->assertSame(0, Opportunity::count());
+        $record = $service->createPublished($admin, $this->data(['occurs_at' => '2026-12-01']), 1, ' Publish immediately ');
+        $this->assertSame(OpportunityStatus::Published, $record->status);
+        $this->assertNotNull($record->published_at);
+        $this->assertSame('2026-11-30 23:00:00', $record->occurs_at->utc()->format('Y-m-d H:i:s'));
+        $events = AdminActionLog::where('target_id', $record->id)->orderBy('id')->get();
+        $this->assertSame(['opportunity_created', 'opportunity_published'], $events->pluck('action')->all());
+        $this->assertSame(['published', 'published'], $events->pluck('target_snapshot.status')->all());
+        $this->assertSame(['Publish immediately', 'Publish immediately'], $events->pluck('note')->all());
+        Event::listen('eloquent.creating: '.AdminActionLog::class, function ($event) {
+            if ($event->action === 'opportunity_published') {
+                throw new \RuntimeException('Publication audit unavailable');
+            }
+        });
+        try {
+            $service->createPublished($admin, $this->data(['occurs_at' => '2026-12-02']), 1);
+            $this->fail('Expected publication audit rollback.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Publication audit unavailable', $exception->getMessage());
+        } finally {
+            Event::forget('eloquent.creating: '.AdminActionLog::class);
+        }
+        $this->assertSame(1, Opportunity::count());
+        $this->assertSame(2, AdminActionLog::count());
+    }
+
     public function test_complete_private_draft_publishes_explicitly_and_published_edits_retain_first_publication(): void
     {
         $this->freezeTime();
@@ -321,14 +355,12 @@ class OpportunityLifecycleTest extends TestCase
         }
     }
 
-    public function test_delete_requires_archive_new_reason_and_exact_title_and_retains_immutable_snapshot(): void
+    public function test_delete_requires_new_reason_and_exact_title_and_retains_immutable_snapshot(): void
     {
         $admin = $this->admin();
         $service = app(OpportunityLifecycle::class);
         $draft = $service->saveDraft($admin, $this->data(), 1);
-        $this->invalid(fn () => $service->deletePermanently($admin, $draft, 1, 1, 'Delete reason', $draft->title), 'opportunity');
         $published = $service->publish($admin, $draft, 1, 1);
-        $this->invalid(fn () => $service->deletePermanently($admin, $published, 2, 1, 'Delete reason', $draft->title), 'opportunity');
         foreach ([' ', str_repeat('a', 2001)] as $reason) {
             $this->invalid(fn () => $service->archive($admin, $published, 2, 1, $reason), 'reason');
         }

@@ -16,6 +16,23 @@ class OpportunityLifecycle
 {
     public const STALE_MESSAGE = 'This opportunity changed. Reload it and try again.';
 
+    public function createPublished(User $actor, array $data, int $credentialVersion, ?string $note = null): Opportunity
+    {
+        return DB::transaction(function () use ($actor, $data, $credentialVersion, $note) {
+            $admin = $this->administrator($actor, $credentialVersion);
+            $fields = $this->fields($data);
+            Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d']])->validate();
+            $fields['occurs_at'] = Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->startOfDay()->utc();
+            $note = $this->note($note);
+            $current = new Opportunity($fields);
+            $current->forceFill(['created_by' => $admin->id, 'status' => OpportunityStatus::Published, 'published_at' => now()])->save();
+            $this->activity($admin, $current, 'opportunity_created', $note);
+            $this->activity($admin, $current, 'opportunity_published', $note);
+
+            return $current;
+        });
+    }
+
     public function saveDraft(User $actor, array $data, int $credentialVersion, ?Opportunity $opportunity = null, ?int $expectedVersion = null, ?string $note = null): Opportunity
     {
         return DB::transaction(function () use ($actor, $data, $credentialVersion, $opportunity, $expectedVersion, $note) {
@@ -99,7 +116,7 @@ class OpportunityLifecycle
     {
         DB::transaction(function () use ($actor, $opportunity, $expectedVersion, $credentialVersion, $reason, $confirmation) {
             $admin = $this->administrator($actor, $credentialVersion);
-            $current = $this->current($opportunity, $expectedVersion, OpportunityStatus::Archived);
+            $current = $this->current($opportunity, $expectedVersion, [OpportunityStatus::Draft, OpportunityStatus::Published, OpportunityStatus::Archived]);
             $reason = $this->reason($reason);
             if ($confirmation !== $current->title) {
                 throw ValidationException::withMessages(['confirmation' => 'Enter the exact opportunity title to confirm permanent deletion.']);
