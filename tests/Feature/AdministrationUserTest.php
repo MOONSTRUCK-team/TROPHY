@@ -287,4 +287,97 @@ class AdministrationUserTest extends TestCase
             $this->get('/admin/users')->assertForbidden();
         }
     }
+
+    public function test_restore_changes_only_status_and_requires_fresh_login(): void
+    {
+        $target = User::factory()->create(['password' => 'Known-password-123!']);
+        $admin = $this->administrator();
+        app(ManageAccountStatus::class)->deactivate($admin, $target, 1, 'PRIVATE RESTORE REASON');
+        $page = Livewire::test(Users::class)->assertSee('Restore access');
+        $before = $target->fresh()->getRawOriginal();
+        $page->call('selectUser', $target->id)->call('restore')->assertHasNoErrors()->assertSee('Account restored');
+        $after = $target->fresh()->getRawOriginal();
+        unset($before['status'], $before['updated_at'], $after['status'], $after['updated_at']);
+        $this->assertSame($before, $after);
+        $this->assertSame(2, $target->fresh()->credential_version);
+        $this->assertDatabaseHas('admin_action_logs', ['action' => 'account_restored', 'target_user_id' => $target->id, 'actor_id' => $admin->id]);
+        $this->signIn($target); // Still carries pre-deactivation version 1.
+        $this->get('/account')->assertRedirect(route('login'));
+        auth()->logout();
+        $this->post('/login', ['email' => $target->email, 'password' => 'Known-password-123!'])->assertRedirect('/account');
+        $this->assertAuthenticatedAs($target);
+        $this->assertSame(2, session('credential_version'));
+    }
+
+    public function test_restore_never_repairs_independent_mentor_publication_conditions(): void
+    {
+        foreach ([[], ['approval_status' => 'pending'], ['public_consent_at' => null], ['consent_withdrawn_at' => now()],
+            ['hidden_at' => now(), 'hide_reason' => 'Prior hiding'], ['biography' => null], ['availability' => 'not_accepting_requests']] as $facts) {
+            $mentor = $this->requestMentor($facts);
+            $publication = app(\App\Services\Mentors\MentorPublication::class);
+            $wasPublic = $publication->isPublic($mentor);
+            $before = $mentor->getRawOriginal();
+            $admin = $this->administrator();
+            app(ManageAccountStatus::class)->deactivate($admin, $mentor->user, 1, 'Private publication reason');
+            $this->assertFalse($publication->isPublic($mentor));
+            app(ManageAccountStatus::class)->restore($admin, $mentor->user, 1);
+            $this->assertSame($before, $mentor->fresh()->getRawOriginal());
+            $this->assertSame($wasPublic, $publication->isPublic($mentor));
+        }
+        $mentor = $this->requestMentor();
+        $mentor->user->forceFill(['email_verified_at' => null])->save();
+        $admin = $this->administrator();
+        app(ManageAccountStatus::class)->deactivate($admin, $mentor->user, 1, 'Reason');
+        app(ManageAccountStatus::class)->restore($admin, $mentor->user, 1);
+        $this->assertFalse(app(\App\Services\Mentors\MentorPublication::class)->isPublic($mentor));
+    }
+
+    public function test_disabled_guidance_uses_safe_support_contact_and_never_internal_reason(): void
+    {
+        $target = User::factory()->create();
+        $admin = $this->administrator();
+        app(ManageAccountStatus::class)->deactivate($admin, $target, 1, 'INTERNAL REASON SENTINEL');
+        foreach (['support@example.test', '<script>bad</script>', null] as $support) {
+            config(['trophy.support_email' => $support]);
+            $this->signIn($target->fresh());
+            $response = $this->get('/account')->assertForbidden()->assertSee('Your account is not available')
+                ->assertDontSee('INTERNAL REASON SENTINEL')->assertDontSee('<script>bad</script>', false);
+            if ($support === 'support@example.test') {
+                $response->assertSee($support);
+            }
+        }
+    }
+
+    public function test_restore_rejects_active_invited_suspended_targets_and_stale_or_nonadmin_actors(): void
+    {
+        $admin = $this->administrator();
+        $target = User::factory()->create();
+        foreach (['active', 'invited', 'suspended'] as $status) {
+            $target->forceFill(['status' => $status])->save();
+            try {
+                app(ManageAccountStatus::class)->restore($admin, $target, 1);
+                $this->fail('Invalid restore accepted');
+            } catch (ValidationException) {
+                $this->assertSame($status, $target->fresh()->status->value);
+            }
+        }
+        $target->forceFill(['status' => 'inactive'])->save();
+        foreach (['version', 'role', 'status', 'identity'] as $change) {
+            $actor = $this->administrator();
+            if ($change === 'identity') {
+                $this->signIn($target);
+            } else {
+                $actor->forceFill(match ($change) {
+                    'version' => ['credential_version' => 2], 'role' => ['role' => 'student'], 'status' => ['status' => 'inactive'],
+                })->save();
+            }
+            try {
+                app(ManageAccountStatus::class)->restore($actor, $target, 1);
+                $this->fail('Unauthorized restore accepted');
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $this->assertSame(403, $e->getStatusCode());
+            }
+        }
+        $this->assertDatabaseCount('admin_action_logs', 0);
+    }
 }

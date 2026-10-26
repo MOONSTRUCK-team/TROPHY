@@ -48,6 +48,45 @@ class MentorshipMailTest extends TestCase
         return app(CreateMentorshipRequest::class)->execute($user, $mentor->id, $this->requestData($mentor, $message), 1);
     }
 
+    public function test_account_moderation_blocks_queued_contact_mail_and_restore_never_revives_stale_credentials(): void
+    {
+        foreach (['new_request', 'accepted'] as $event) {
+            $record = $this->createRequest();
+            $mentor = User::findOrFail($record->mentor_user_id);
+            if ($event === 'accepted') {
+                $this->signIn($mentor);
+                app(DecideMentorshipRequest::class)->accept($mentor, $record->id, 1);
+            }
+            $attempts = MentorshipRequestMailAttempt::where('request_id', $record->id)->where('event_type', $event)->get();
+            $admin = User::factory()->create(['role' => 'administrator']);
+            $this->signIn($admin);
+            $service = app(\App\Services\Administration\ManageAccountStatus::class);
+            $service->deactivate($admin, $mentor, 1, 'PRIVATE QUEUED REASON');
+            foreach ($attempts as $attempt) {
+                (new SendMentorshipRequestMail($attempt->id))->handle();
+                $this->assertSame('cancelled', $attempt->fresh()->status);
+                $this->assertNull($attempt->fresh()->submitted_at);
+            }
+            $service->restore($admin, $mentor, 1);
+            foreach ($attempts as $attempt) {
+                (new SendMentorshipRequestMail($attempt->id))->handle();
+                $this->assertSame('cancelled', $attempt->fresh()->status);
+            }
+            $this->assertSame($event === 'accepted' ? 'accepted' : 'pending', $record->fresh()->status->value);
+        }
+        // A worker that first wakes after restore still rejects the old recipient credential generation.
+        $record = $this->createRequest();
+        $mentor = User::findOrFail($record->mentor_user_id);
+        $attempt = MentorshipRequestMailAttempt::where('request_id', $record->id)->sole();
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->signIn($admin);
+        $service->deactivate($admin, $mentor, 1, 'Reason');
+        $service->restore($admin, $mentor, 1);
+        (new SendMentorshipRequestMail($attempt->id))->handle();
+        $this->assertSame('cancelled', $attempt->fresh()->status);
+        Mail::assertNothingSent();
+    }
+
     public function test_non_delivery_transports_never_receive_private_message_or_contacts(): void
     {
         foreach (['log', 'array', 'failover'] as $transport) {
