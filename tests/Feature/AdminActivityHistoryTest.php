@@ -153,4 +153,86 @@ class AdminActivityHistoryTest extends TestCase
             DB::table('users')->where('id', $admin->id)->update(['email' => 'former-'.$admin->id.'@example.test']);
         }
     }
+
+    public function test_private_event_details_distinguish_reasons_notes_and_mentor_explanations(): void
+    {
+        $admin = $this->administrator();
+        $target = User::factory()->create();
+        $reason = $this->event($admin, $target, ['action' => 'account_deactivated', 'note' => 'PRIVATE REASON']);
+        $routine = $this->event($admin, $target, ['note' => '<script>PRIVATE NOTE</script>', 'mentor_message' => 'Explanation shared with mentor']);
+        $page = Livewire::test(ActivityHistory::class)->assertSee('View event details')
+            ->assertDontSee('PRIVATE REASON')->assertDontSee('PRIVATE NOTE')->assertDontSee('Explanation shared with mentor');
+        $page->call('selectEvent', $reason->id)->assertSee('Internal reason (administrators only)')->assertSee('PRIVATE REASON')
+            ->assertDontSee('Optional internal note')->assertDontSee('PRIVATE NOTE');
+        $page->call('selectEvent', $routine->id)->assertSee('Optional internal note (administrators only)')
+            ->assertSee('<script>PRIVATE NOTE</script>')->assertDontSee('<script>PRIVATE NOTE</script>', false)
+            ->assertSee('Mentor-facing explanation')->assertSee('Explanation shared with mentor')->assertDontSee('PRIVATE REASON');
+        $this->assertSame(['note' => '<script>PRIVATE NOTE</script>', 'mentor_message' => 'Explanation shared with mentor'],
+            $routine->fresh()->only(['note', 'mentor_message']));
+        $page->call('closeEvent')->assertDontSee('PRIVATE NOTE');
+        DB::table('users')->where('id', $admin->id)->update(['credential_version' => 2]);
+        $page->call('selectEvent', $reason->id)->assertForbidden()->assertDontSee('PRIVATE REASON');
+    }
+
+    public function test_hard_deleted_identity_is_exact_searchable_and_details_allowlist_retained_facts(): void
+    {
+        $this->freezeTime();
+        $admin = $this->administrator();
+        $service = app(OpportunityLifecycle::class);
+        $draft = $service->saveDraft($admin, ['title' => 'Exact %_ retained <title>', 'category' => 'program',
+            'description' => 'PRIVATE BODY', 'source' => 'Retained Consortium', 'occurs_at' => '2026-12-01T11:00:00Z',
+            'external_link' => 'https://example.test'], 1, note: 'Routine draft note');
+        $live = Livewire::test(ActivityHistory::class)->assertSee('Opportunity: '.$draft->title);
+        $archived = $service->archive($admin, $draft, 1, 1, 'PRIVATE ARCHIVE REASON');
+        $service->deletePermanently($admin, $archived, 2, 1, 'PRIVATE DELETE REASON', $draft->title);
+        $deleted = AdminActionLog::where('action', 'opportunity_deleted')->sole();
+        $before = DB::table('admin_action_logs')->orderBy('id')->get()->toJson();
+        $page = Livewire::test(ActivityHistory::class)->set('search', '%_')->call('applyFilters')
+            ->assertSee('Deleted opportunity: '.$draft->title)->assertDontSee('PRIVATE DELETE REASON');
+        $this->assertSame(3, $page->viewData('entries')->total());
+        foreach ($page->viewData('entries') as $entry) {
+            $this->assertSame('Deleted opportunity: '.$draft->title, $entry['target']);
+        }
+        $page->call('selectEvent', $deleted->id)->assertSee('PRIVATE DELETE REASON')->assertSee('Retained Consortium')
+            ->assertSee('program')->assertSee('2026-12-01T11:00:00.000000Z')->assertDontSee('PRIVATE BODY')->assertDontSee('PRIVATE ARCHIVE REASON');
+        $this->assertSame(['id', 'title', 'source', 'category', 'occurs_at', 'published_at'], array_keys($page->viewData('selected')['snapshot']));
+        $this->assertNull($draft->fresh());
+        $this->assertSame($before, DB::table('admin_action_logs')->orderBy('id')->get()->toJson());
+        foreach (AdminActionLog::all() as $event) {
+            foreach ([fn () => $event->update(['note' => 'rewrite']), fn () => $event->delete()] as $operation) {
+                try {
+                    $operation();
+                    $this->fail('Audit mutation accepted');
+                } catch (\LogicException $exception) {
+                    $this->assertSame('Audit records are immutable.', $exception->getMessage());
+                }
+            }
+        }
+        $this->assertSame($before, DB::table('admin_action_logs')->orderBy('id')->get()->toJson());
+        foreach (['save', 'delete', 'update', 'archive', 'restore', 'deactivate'] as $method) {
+            $this->assertFalse(method_exists(ActivityHistory::class, $method));
+        }
+    }
+
+    public function test_details_authorization_precedes_private_hydration_and_selection_is_locked(): void
+    {
+        $admin = $this->administrator();
+        $event = $this->event($admin, User::factory()->create(), ['note' => 'SECRET']);
+        $page = Livewire::test(ActivityHistory::class)->call('selectEvent', $event->id);
+        try {
+            $page->set('selectedId', $event->id + 1);
+            $this->fail('Selected identity is writable');
+        } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+            $this->assertTrue(true);
+        }
+        $page = Livewire::test(ActivityHistory::class);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        DB::table('users')->where('id', $admin->id)->update(['role' => 'student']);
+        $page->call('selectEvent', $event->id)->assertForbidden();
+        $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
+        DB::disableQueryLog();
+        $this->assertStringNotContainsString('"note"', $queries);
+        $this->assertStringNotContainsString('"target_snapshot"', $queries);
+    }
 }
