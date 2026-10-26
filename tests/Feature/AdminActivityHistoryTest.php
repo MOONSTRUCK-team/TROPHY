@@ -235,4 +235,48 @@ class AdminActivityHistoryTest extends TestCase
         $this->assertStringNotContainsString('"note"', $queries);
         $this->assertStringNotContainsString('"target_snapshot"', $queries);
     }
+
+    public function test_every_lifecycle_and_moderation_action_is_attributable_and_searchable_once_per_command(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $admin = $this->administrator();
+        $target = User::factory()->create(['name' => 'Moderated Member']);
+        $moderation = app(\App\Services\Administration\ManageAccountStatus::class);
+        $moderation->deactivate($admin, $target, 1, 'REASON NEVER SEARCHED');
+        $moderation->restore($admin, $target, 1);
+        $service = app(OpportunityLifecycle::class);
+        $data = ['title' => 'Historical grant', 'category' => 'funding', 'description' => 'Description excluded',
+            'source' => 'Consortium', 'occurs_at' => '2026-12-01', 'external_link' => 'https://example.test'];
+        $draft = $service->saveDraft($admin, $data, 1);
+        $published = $service->publish($admin, $draft, 1, 1, 'NOTE NEVER SEARCHED');
+        $edited = $service->savePublished($admin, $published, array_replace($data, ['title' => 'Renamed grant']), 2, 1);
+        $archived = $service->archive($admin, $edited, 3, 1, 'Archive reason');
+        $restored = $service->restore($admin, $archived, 4, 1);
+        $archived = $service->archive($admin, $restored, 5, 1, 'Second archive');
+        $service->deletePermanently($admin, $archived, 6, 1, 'Delete reason', $archived->title);
+        $expected = ['account_deactivated' => 1, 'account_restored' => 1, 'opportunity_created' => 1,
+            'opportunity_published' => 1, 'opportunity_updated' => 1, 'opportunity_archived' => 2,
+            'opportunity_restored' => 1, 'opportunity_deleted' => 1];
+        $this->assertSame(9, AdminActionLog::count());
+        $page = Livewire::test(ActivityHistory::class);
+        foreach ($expected as $action => $count) {
+            $events = AdminActionLog::where('action', $action)->get();
+            $this->assertCount($count, $events);
+            foreach ($events as $event) {
+                $this->assertSame($admin->id, $event->actor_id);
+                $this->assertSame($admin->id, $event->performed_by);
+                $this->assertTrue($event->created_at->equalTo(now()));
+            }
+            $page->set('search', ucfirst(str_replace('_', ' ', $action)))->call('applyFilters');
+            $this->assertSame($count, $page->viewData('entries')->total());
+        }
+        $page->set('search', 'Historical grant')->call('applyFilters');
+        $this->assertSame(2, $page->viewData('entries')->total());
+        $page->set('search', 'Renamed grant')->call('applyFilters');
+        $this->assertSame(5, $page->viewData('entries')->total());
+        foreach (['REASON NEVER SEARCHED', 'NOTE NEVER SEARCHED', 'Description excluded'] as $private) {
+            $page->set('search', $private)->call('applyFilters')->assertSee('No activity found');
+        }
+        $this->assertSame(9, AdminActionLog::count());
+    }
 }

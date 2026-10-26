@@ -301,6 +301,15 @@ class AdministrationUserTest extends TestCase
         $this->assertSame($before, $after);
         $this->assertSame(2, $target->fresh()->credential_version);
         $this->assertDatabaseHas('admin_action_logs', ['action' => 'account_restored', 'target_user_id' => $target->id, 'actor_id' => $admin->id]);
+        $events = \App\Models\AdminActionLog::where('target_user_id', $target->id)->orderBy('id')->get();
+        $this->assertSame(['account_deactivated', 'account_restored'], $events->pluck('action')->all());
+        foreach ($events as $event) {
+            $this->assertSame($admin->id, $event->actor_id);
+            $this->assertSame($admin->id, $event->performed_by);
+            $this->assertNotNull($event->created_at);
+        }
+        $this->assertSame('PRIVATE RESTORE REASON', $events[0]->note);
+        $this->assertNull($events[1]->note);
         $this->signIn($target); // Still carries pre-deactivation version 1.
         $this->get('/account')->assertRedirect(route('login'));
         auth()->logout();

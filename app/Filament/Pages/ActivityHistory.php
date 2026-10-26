@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 
 class ActivityHistory extends Page
@@ -30,6 +31,9 @@ class ActivityHistory extends Page
     #[Url]
     public mixed $page = 1;
 
+    #[Locked]
+    public ?int $selectedId = null;
+
     public static function canAccess(): bool
     {
         $user = auth()->user()?->fresh();
@@ -41,7 +45,43 @@ class ActivityHistory extends Page
     {
         abort_unless(static::canAccess(), 403);
         $this->page = 1;
+        $this->selectedId = null;
         $this->resetValidation();
+    }
+
+    public function selectEvent(int $id): void
+    {
+        abort_unless(static::canAccess(), 403);
+        abort_unless(DB::table('admin_action_logs')->where('id', $id)->exists(), 404);
+        $this->selectedId = $id;
+        $this->dispatch('activity-focus', id: 'activity-detail-heading');
+    }
+
+    public function closeEvent(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $id = $this->selectedId;
+        $this->selectedId = null;
+        $this->dispatch('activity-focus', id: 'activity-event-'.$id);
+    }
+
+    private function details(): ?array
+    {
+        // Private fields are read only after fresh authorization, never held in public Livewire state.
+        abort_unless(static::canAccess(), 403);
+        if ($this->selectedId === null) {
+            return null;
+        }
+        $entry = DB::table('admin_action_logs as a')->leftJoin('users as performer', 'performer.id', '=', 'a.performed_by')
+            ->where('a.id', $this->selectedId)->first(['a.id', 'a.action', 'a.note', 'a.mentor_message', 'a.target_type',
+                'a.target_snapshot', 'performer.name as performed_by']);
+        abort_unless($entry, 404);
+        $reason = in_array($entry->action, ['account_deactivated', 'opportunity_archived', 'opportunity_deleted', 'mentor_hidden'], true);
+        $snapshot = $entry->target_type === 'opportunity' ? json_decode($entry->target_snapshot, true, flags: JSON_THROW_ON_ERROR) : [];
+
+        return ['id' => $entry->id, 'reason' => $reason ? $entry->note : null, 'note' => $reason ? null : $entry->note,
+            'mentor_message' => $entry->mentor_message, 'performed_by' => $entry->performed_by,
+            'snapshot' => array_intersect_key($snapshot, array_flip(['id', 'title', 'source', 'category', 'occurs_at', 'published_at']))];
     }
 
     private function date(mixed $value): string
@@ -96,6 +136,6 @@ class ActivityHistory extends Page
             'time' => Carbon::parse($entry->created_at)->setTimezone('Europe/Belgrade')->format('Y-m-d H:i:s P'),
             'datetime' => Carbon::parse($entry->created_at)->utc()->toIso8601String()]);
 
-        return ['entries' => $entries, 'actionOptions' => $actions->map(fn ($action) => ['id' => $action, 'name' => ucfirst(str_replace('_', ' ', $action))])->prepend(['id' => 'all', 'name' => 'All actions'])->all()];
+        return ['entries' => $entries, 'selected' => $this->details(), 'actionOptions' => $actions->map(fn ($action) => ['id' => $action, 'name' => ucfirst(str_replace('_', ' ', $action))])->prepend(['id' => 'all', 'name' => 'All actions'])->all()];
     }
 }

@@ -106,6 +106,13 @@ class OpportunityLifecycleTest extends TestCase
         $this->assertTrue($first->equalTo($edited->published_at));
         $this->assertSame(4, $edited->content_version);
         $this->assertSame(['opportunity_created', 'opportunity_draft_saved', 'opportunity_published', 'opportunity_updated'], AdminActionLog::orderBy('id')->pluck('action')->all());
+        foreach (AdminActionLog::all() as $record) {
+            $this->assertSame($admin->id, $record->actor_id);
+            $this->assertSame($admin->id, $record->performed_by);
+            $this->assertSame($draft->id, $record->target_id);
+            $this->assertNotNull($record->created_at);
+            $this->assertSame(1, AdminActionLog::where('action', $record->action)->count());
+        }
         $event = AdminActionLog::orderByDesc('id')->first();
         $this->assertSame($admin->id, $event->actor_id);
         $this->assertSame($edited->id, $event->target_id);
@@ -306,6 +313,11 @@ class OpportunityLifecycleTest extends TestCase
             $event = AdminActionLog::orderByDesc('id')->first();
             $this->assertSame('opportunity_restored', $event->action);
             $this->assertSame('Back in service', $event->note);
+            $this->assertSame($admin->id, $event->actor_id);
+            $this->assertSame($original->id, $event->target_id);
+            $this->assertNotNull($event->created_at);
+            $this->assertSame(1, AdminActionLog::where('target_id', $original->id)->where('action', 'opportunity_archived')->count());
+            $this->assertSame(1, AdminActionLog::where('target_id', $original->id)->where('action', 'opportunity_restored')->count());
         }
     }
 
