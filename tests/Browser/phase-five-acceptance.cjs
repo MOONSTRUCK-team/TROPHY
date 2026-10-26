@@ -178,6 +178,26 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'compact ring causes no overflow');
     }
   }
+  async function opportunityLanding(page, count) {
+    await page.waitForFunction(count => document.querySelector('.mentor-results [role=status]')?.textContent.trim() === count + ' opportunities found.', count);
+    assert.equal(new URL(page.url()).hash, '#opportunity-results');
+    assert.equal(await page.locator('#opportunity-results').count(), 1, 'unique opportunity fragment');
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const landing = await page.locator('#opportunity-results').evaluate(target => {
+      const form = document.getElementById('opportunity-filters');
+      const formRect = form.getBoundingClientRect();
+      return { beforeForm: target.nextElementSibling === form, section: target.matches('section.mentor-results'),
+        top: target.getBoundingClientRect().top, formTop: formRect.top, formBottom: formRect.bottom, viewport: innerHeight };
+    });
+    if (count <= 3) {
+      assert.equal(landing.beforeForm, true, 'short result target immediately precedes filters');
+      assert.equal(landing.section, false);
+      assert.ok(landing.formTop >= 0 && landing.formBottom <= landing.viewport, 'short result filters stay in viewport');
+    } else {
+      assert.equal(landing.section, true, 'larger result target belongs to results');
+      assert.ok(landing.top >= 0 && landing.top <= 128, 'larger results land near viewport top');
+    }
+  }
   async function confirmation(page, title) {
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.activeElement?.id === 'opportunity-confirm-heading');
@@ -205,11 +225,13 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await shot(guest, 'guest-default', width);
       await guest.locator('nav.pagination').getByRole('link', { name: width === 390 ? 'Next' : 'Go to page 2', exact: true }).click();
       assert.equal(new URL(guest.url()).searchParams.get('page'), '2');
+      await opportunityLanding(guest, 15);
       await choose(guest, 'opportunity-category', 'Event');
       assert.equal(new URL(guest.url()).searchParams.get('category'), null, 'draft filter unapplied');
       await guest.getByRole('button', { name: 'Search', exact: true }).click();
       assert.equal(new URL(guest.url()).searchParams.has('page'), false, 'Search resets page');
       assert.equal(await guest.locator('.opportunity-card').count(), 5);
+      await opportunityLanding(guest, 5);
       const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(inspect().opportunities.find(row => row.id === f.opportunities['Upcoming 01']).occurs_at));
       await chooseDate(guest, 'opportunity-from', date);
       await chooseDate(guest, 'opportunity-to', date);
@@ -217,10 +239,20 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       assert.equal(new URL(guest.url()).searchParams.get('from'), date);
       assert.equal(new URL(guest.url()).searchParams.get('to'), date);
       assert.deepEqual(await guest.locator('.opportunity-card h3').allTextContents(), [f.prefix + ' Upcoming 01'], 'inclusive category/date intersection');
+      await opportunityLanding(guest, 1);
+      await choose(guest, 'opportunity-category', 'All categories');
+      await guest.getByRole('button', { name: 'Search', exact: true }).click();
+      await opportunityLanding(guest, 2);
+      const endDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(inspect().opportunities.find(row => row.id === f.opportunities['Upcoming 07']).occurs_at));
+      await choose(guest, 'opportunity-category', 'Event');
+      await chooseDate(guest, 'opportunity-to', endDate);
+      await guest.getByRole('button', { name: 'Search', exact: true }).click();
+      await opportunityLanding(guest, 3);
       await chooseDate(guest, 'opportunity-from', '2098-01-01');
       await chooseDate(guest, 'opportunity-to', '2098-01-02');
       await guest.getByRole('button', { name: 'Search', exact: true }).click();
       await guest.getByRole('heading', { name: 'No opportunities match your search.', exact: true }).waitFor();
+      await opportunityLanding(guest, 0);
       await guest.locator('#opportunity-from').click();
       await guest.locator('#opportunity-from-calendar').getByRole('button', { name: 'Clear date', exact: true }).click();
       await guest.getByRole('button', { name: 'Search', exact: true }).click();
@@ -432,6 +464,16 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await fallback.getByRole('button', { name: 'Search', exact: true }).click();
     assert.deepEqual(new URL(fallback.url()).searchParams.getAll('from'), ['2098-01-01'], 'fallback submits one ISO value');
     await fallback.getByRole('heading', { name: 'No opportunities match your search.', exact: true }).waitFor();
+    await opportunityLanding(fallback, 0);
+    const fallbackDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(inspect().opportunities.find(row => row.id === f.opportunities['Upcoming 01']).occurs_at));
+    await fallback.getByLabel('From date', { exact: true }).fill(fallbackDate);
+    await fallback.getByLabel('To date', { exact: true }).fill(fallbackDate);
+    await fallback.getByRole('button', { name: 'Search', exact: true }).click();
+    await opportunityLanding(fallback, 2);
+    await fallback.getByLabel('From date', { exact: true }).fill('');
+    await fallback.getByLabel('To date', { exact: true }).fill('');
+    await fallback.getByRole('button', { name: 'Search', exact: true }).click();
+    await opportunityLanding(fallback, 15);
     assert.deepEqual(errors, [], 'console/page/external request errors');
     console.log('PASS full: eight requirements and D-01–D-16 at 390/768/1280; no external requests/mail; no browser errors');
   } catch (error) {

@@ -5,7 +5,7 @@
         <p>Explore funding calls, events and programs.</p>
         <x-form-feedback :field-ids="['category' => 'opportunity-category', 'from' => 'opportunity-from', 'to' => 'opportunity-to', 'include_past' => 'opportunity-past']" />
         <div class="mentor-browser-content">
-        @if($opportunities->isEmpty())<span id="opportunity-results" class="mentor-results-anchor" aria-hidden="true"></span>@endif
+        @if($opportunities->total() <= 3)<span id="opportunity-results" class="mentor-results-anchor" aria-hidden="true"></span>@endif
         <form id="opportunity-filters" method="get" action="{{ route('opportunities.index') }}#opportunity-results" class="account-form mentor-search-form">
             <div class="mentor-filter-groups opportunity-filter-groups">
                 <x-dropdown id="opportunity-category" name="category" label="Category" :selected="$applied['category']"
@@ -17,7 +17,7 @@
             <p>Dates use Europe/Belgrade time and include both selected days. Choose filters, then press Search to update results.</p>
             <div class="hero-actions"><button class="button" type="submit">Search</button><a class="text-link" href="{{ route('opportunities.index') }}#opportunity-results">Clear filters</a></div>
         </form>
-        <section @unless($opportunities->isEmpty()) id="opportunity-results" @endunless class="mentor-results {{ $opportunities->isEmpty() ? 'mentor-results-empty' : '' }}" aria-label="Opportunity search results">
+        <section @if($opportunities->total() > 3) id="opportunity-results" @endif class="mentor-results {{ $opportunities->isEmpty() ? 'mentor-results-empty' : '' }}" aria-label="Opportunity search results">
             <p role="status">{{ $opportunities->total() }} opportunities found.</p>
             <div class="opportunity-grid">
                 @forelse($opportunities as $opportunity)
