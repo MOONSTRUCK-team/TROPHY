@@ -43,6 +43,33 @@ class MentorDiscoveryTest extends TestCase
         return $profile;
     }
 
+    public function test_live_homepage_shows_three_public_linked_mentors_without_private_data(): void
+    {
+        $this->app['env'] = 'production';
+        $this->mentor('A hidden mentor', ['hidden_at' => now()]);
+        $this->mentor('A pending mentor', ['approval_status' => 'pending']);
+        $this->mentor('A withdrawn mentor', ['consent_withdrawn_at' => now()]);
+        $this->mentor('A inactive mentor', [], ['status' => 'inactive']);
+        $profiles = collect(['Alpha Mentor', 'Bravo Mentor', 'Charlie Mentor', 'Delta Mentor'])
+            ->map(fn ($name) => $this->mentor($name));
+
+        $response = $this->get('/')->assertOk()->assertSeeInOrder(['Alpha Mentor', 'Bravo Mentor', 'Charlie Mentor'])
+            ->assertDontSee('Delta Mentor')->assertDontSee('A hidden mentor')->assertDontSee('A pending mentor')
+            ->assertDontSee('A withdrawn mentor')->assertDontSee('A inactive mentor')
+            ->assertDontSee('Sample content')->assertDontSee('Popular mentors');
+        $this->assertCount(3, $response->viewData('mentors'));
+        foreach ($profiles->take(3) as $profile) {
+            $response->assertSee(route('mentors.show', $profile->id));
+        }
+        foreach (['private-contact@example.test', '+381 11 123456', 'PRIVATE ADMIN NOTE', 'PRIVATE REVIEW MESSAGE'] as $private) {
+            $response->assertDontSee($private);
+            $this->assertStringNotContainsString($private, json_encode($response->viewData('mentors')));
+        }
+
+        $profiles->first()->forceFill(['consent_withdrawn_at' => now()])->save();
+        $this->get('/')->assertOk()->assertDontSee('Alpha Mentor')->assertSee('Delta Mentor');
+    }
+
     public function test_browse_eligible_mentor_card_opens_full_public_profile(): void
     {
         $profile = $this->mentor();

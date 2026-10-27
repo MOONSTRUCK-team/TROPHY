@@ -2,11 +2,25 @@
 
 namespace App\Services\Mentors;
 
+use App\Enums\MentorAvailability;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class MentorDirectory
 {
     public function __construct(private MentorPublication $publication) {}
+
+    public function homepage(): array
+    {
+        return $this->publication->candidates()->orderBy('full_name')->orderBy('id')->limit(3)->get()
+            ->map(fn ($profile) => $this->publication->project($profile))->filter()
+            ->map(fn ($mentor) => [
+                'name' => $mentor['full_name'], 'organization' => $mentor['organization'],
+                'expertise' => implode(' · ', array_column($mentor['expertise_areas'], 'name')),
+                'support' => implode(' · ', array_column($mentor['support_types'], 'name')),
+                'availability' => MentorAvailability::from($mentor['availability'])->label(),
+                'url' => route('mentors.show', $mentor['id']),
+            ])->values()->all();
+    }
 
     public function browse(array $filters = [], int $page = 1): LengthAwarePaginator
     {

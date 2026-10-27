@@ -9,7 +9,7 @@
         <p class="sample-note"><strong>Sample content</strong> · Meet the kind of mentors and opportunities you’ll find here. These examples are fictional.</p>
     @endif
     <section class="discovery-section" aria-labelledby="mentors-heading">
-        <div class="section-heading"><div><p class="eyebrow">Learn from experience</p><h2 id="mentors-heading">Popular mentors</h2></div><a class="text-link" href="{{ route('mentors.index') }}">All mentors ↗</a></div>
+        <div class="section-heading"><div><p class="eyebrow">Learn from experience</p><h2 id="mentors-heading">{{ $samples ? 'Popular mentors' : 'Mentors' }}</h2></div><a class="text-link" href="{{ route('mentors.index') }}">All mentors ↗</a></div>
         <div class="mentor-grid">
             @forelse ($mentors as $mentor)
                 <x-mentor-card :mentor="$mentor" />
