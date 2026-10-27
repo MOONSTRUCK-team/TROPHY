@@ -1,5 +1,7 @@
 # Deployment handoff
 
+**Laravel Cloud:** use [the Cloud setup](laravel-cloud.md), its committed build/deploy scripts and official deployment skill. The server/SMTP instructions below are the alternative for a conventional host. Cloud manages HTTPS, process restarts and scheduling; Resend replaces SMTP there.
+
 Prepared 2026-10-26, reviewed 2026-10-27 for the user/DevOps deployment discussion. Hosting, domain and production email are still to be arranged. **OPS-01 is not live-verified. OPS-02 documentation is prepared; private-repository handover remains pending.** Local checks and sandbox mail do not prove production readiness.
 
 ## What to provision

@@ -40,3 +40,7 @@ The Filament administrator panel requires an active administrator. English is th
 ## Accounts and administrator assistance
 
 Phase 2 provides role-first registration with privacy consent, login/logout, private student/startup drafts and completeness guidance, password settings, and an active-administrator Filament panel. Phase 2.1 adds confirmation/resend and 60-minute emailed recovery, retaining separate 48-hour audited manual recovery. See [account operations](docs/account-operations.md) for provisioning, support configuration, single-use recovery links and verification gates, credential revocation and browser acceptance. Mentor approval/profile work follows in Phase 3; mentorship requests and accepted contact cards follow in Phase 4.
+
+## Laravel Cloud deployment
+
+The project includes the official Cloud deployment skill, a local Cloud CLI and Resend support. See [Laravel Cloud setup](docs/laravel-cloud.md) for agent-driven deployment, build commands, the existing mail worker and domain/email setup.

@@ -28,9 +28,13 @@ Thumbs.db
 
 .env.*
 !.env.example
+!.env.cloud.example
 /.planning/
 
 # Regenerated from installed Filament packages by Composer.
 /public/css/filament/
 /public/js/filament/
 /public/fonts/filament/
+
+# Per-machine Cloud application/environment defaults.
+/.cloud/
