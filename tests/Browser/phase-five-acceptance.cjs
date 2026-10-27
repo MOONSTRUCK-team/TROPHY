@@ -24,7 +24,12 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     page.setDefaultTimeout(15000);
     page.setDefaultNavigationTimeout(15000);
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('console', m => {
+      if (m.type() === 'error') {
+        const url = m.location().url;
+        errors.push(m.text() + (url ? ' [' + new URL(url, base).pathname + ']' : ''));
+      }
+    });
     currentPage = page;
     return page;
   }
@@ -57,22 +62,12 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await page.keyboard.press('Enter');
       await page.locator('#report-heading').filter({ hasText: new RegExp('^' + label + '$') }).waitFor();
       assert.equal(await button.getAttribute('aria-current'), 'page');
-      assert.deepEqual(await page.locator('th[scope=col]').allTextContents(), ['Section', 'Metric', 'Group', 'Value', 'Unit']);
-      const region = page.getByRole('region', { name: `Scrollable ${label} report summary` });
-      await region.focus();
-      assert.equal(await region.evaluate(el => el === document.activeElement), true);
-      const layout = await region.evaluate(el => ({ width: el.clientWidth, content: el.scrollWidth,
-        table: el.querySelector('table').getBoundingClientRect().width,
-        wrapping: getComputedStyle(el.querySelector('table')).overflowWrap }));
-      assert.ok(layout.table >= 768, 'summary retains readable column widths');
-      assert.equal(layout.wrapping, 'normal');
-      if (width === 390) {
-        assert.ok(layout.content > layout.width, 'mobile summary scrolls within its region');
-        await page.keyboard.press('ArrowRight');
-        await page.waitForFunction(() => document.querySelector('[aria-label^="Scrollable "][aria-label$="report summary"]').scrollLeft > 0);
-        await region.evaluate(el => { el.scrollLeft = 0; });
-      }
-      const rows = await page.locator('tbody tr:has(td)').evaluateAll(rows => rows.map(row => Array.from(row.cells, cell => cell.dataset.csvValue ?? cell.textContent.trim())));
+      assert.equal(await page.getByRole('columnheader', { name: 'Section', exact: true }).count(), 0);
+      assert.equal(await page.getByRole('columnheader', { name: 'Metric', exact: true }).count(), 0);
+      assert.equal(await page.getByRole('columnheader', { name: 'Unit', exact: true }).count(), 0);
+      assert.ok(await page.locator('table').count() > 0, 'plain breakdown tables remain available');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'basic tables fit the page');
+      const rows = await page.locator('[data-report-row]').evaluateAll(elements => elements.map(el => [el.dataset.section, el.dataset.metric, el.dataset.group, el.dataset.value, el.dataset.unit]));
       assert.ok(rows.length > 0);
       const csv = await download(label);
       assert.ok(csv.startsWith('\uFEFFreport,from,to,date_basis,section,metric,group,value,unit,generated_at\r\n'));
@@ -83,7 +78,6 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
         assert.ok(known, 'owned support aggregate exists');
         assert.equal(known[3], '5');
       }
-      await region.evaluate(el => el.scrollTo({ left: 0, behavior: 'instant' }));
       await shot(page, 'report-' + label.toLowerCase().replaceAll(' ', '-'), width);
     }
     await groups.getByRole('button', { name: 'Users', exact: true }).click();
@@ -97,7 +91,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await page.getByText('No records in this range.', { exact: false }).waitFor();
     const empty = await download('Users');
     assert.ok(empty.includes('users,2098-01-01,2098-01-01,'));
-    const values = await page.locator('tbody tr:has(td)').evaluateAll(rows => rows.map(row => row.cells[3].textContent.trim()));
+    const values = await page.locator('[data-report-row]').evaluateAll(elements => elements.map(el => el.dataset.value));
     assert.ok(values.every(value => value === '0'), 'empty registration cohort shows zero totals');
     await chooseDate(page, 'reports-to', '2097-01-01');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
