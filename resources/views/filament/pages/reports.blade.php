@@ -46,19 +46,20 @@
                 <section class="mt-6" aria-label="{{ $heading }}">
                     <h3>{{ $heading }}</h3>
                     @if($section === 'Upcoming deadlines')
-                        <table class="w-full text-left"><thead><tr><th scope="col" class="p-2">Date</th><th scope="col" class="p-2">Category</th><th scope="col" class="p-2 text-right">Count</th></tr></thead>
+                        <table class="w-full table-fixed text-left"><colgroup><col style="width: 50%"><col style="width: 25%"><col style="width: 25%"></colgroup><thead><tr><th scope="col" class="p-2">Date</th><th scope="col" class="p-2">Category</th><th scope="col" class="p-2 text-right">Count</th></tr></thead>
                             <tbody>@foreach($rows as $row)<tr data-report-row data-section="{{ $section }}" data-metric="{{ $row['metric'] }}" data-group="{{ $row['group'] }}" data-value="{{ $row['value'] }}" data-unit="{{ $row['unit'] }}"><td class="p-2">{{ $formatDate($row['metric']) }}</td><td class="p-2">{{ $row['group'] }}</td><td class="p-2 text-right">{{ $row['value'] }}</td></tr>@endforeach</tbody>
                         </table>
                     @elseif($byGroup->count() === 1 && (str_starts_with((string) $byGroup->keys()->first(), 'All ') || $section === 'Response time'))
-                        <dl class="grid grid-cols-2 gap-2">
+                        <dl class="reports-summary">
                             @foreach($rows as $row)<dt>{{ $label($row['metric']) }}</dt><dd class="text-right" data-report-row data-section="{{ $section }}" data-metric="{{ $row['metric'] }}" data-group="{{ $row['group'] }}" data-value="{{ $row['value'] }}" data-unit="{{ $row['unit'] }}">{{ $row['value'] }}</dd>@endforeach
                         </dl>
                     @elseif($byGroup->every(fn ($groupRows) => $groupRows->count() === 1))
-                        <table class="w-full text-left"><thead><tr><th scope="col" class="p-2">{{ $heading }}</th><th scope="col" class="p-2 text-right">Count</th></tr></thead>
+                        <table class="w-full table-fixed text-left"><colgroup><col style="width: 75%"><col style="width: 25%"></colgroup><thead><tr><th scope="col" class="p-2">{{ $heading }}</th><th scope="col" class="p-2 text-right">Count</th></tr></thead>
                             <tbody>@foreach($rows as $row)<tr><th scope="row" class="p-2 font-normal">{{ str_starts_with($row['group'], 'All ') ? $label($row['metric']) : $label($row['group']) }}</th><td class="p-2 text-right" data-report-row data-section="{{ $section }}" data-metric="{{ $row['metric'] }}" data-group="{{ $row['group'] }}" data-value="{{ $row['value'] }}" data-unit="{{ $row['unit'] }}">{{ $row['value'] }}</td></tr>@endforeach</tbody>
                         </table>
                     @else
-                        <table class="w-full text-left">
+                        <table class="w-full table-fixed text-left">
+                            <colgroup><col style="width: {{ 100 - 25 * $metrics->count() }}%">@foreach($metrics as $metric)<col style="width: 25%">@endforeach</colgroup>
                             <thead><tr><th scope="col" class="p-2">{{ in_array($section, ['Accounts by role', 'Current profile completeness']) ? 'Role' : ($section === 'Registration cohorts with current state' ? 'Month' : $heading) }}</th>@foreach($metrics as $metric)<th scope="col" class="p-2 text-right">{{ $metrics->count() === 1 ? 'Count' : $label($metric) }}</th>@endforeach</tr></thead>
                             <tbody>@foreach($byGroup as $group => $groupRows)<tr><th scope="row" class="p-2 font-normal">{{ $label($group) }}</th>@foreach($metrics as $metric)
                                 @php($row = $groupRows->firstWhere('metric', $metric))
@@ -68,7 +69,6 @@
                     @endif
                 </section>
             @endforeach
-            <p class="mt-6 text-sm">Based on TROPHY Product Summary v1.1, section 3.12.</p>
         </section>
     </div>
 </x-filament-panels::page>

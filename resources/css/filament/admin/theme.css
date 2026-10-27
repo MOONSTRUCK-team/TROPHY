@@ -185,3 +185,8 @@
 .mentor-admin-content .date-picker-calendar :where(button,input,summary):focus-visible { outline:2px solid var(--brand-dark); outline-offset:2px; }
 .mentor-admin-content .mentor-workspace-filters > .multi-select-field { display:block; }
 @media(max-width:620px) { .mentor-admin-content .admin-editor-dialog { padding:16px; } .opportunity-workspace .admin-record-card { padding:12px; } }
+
+/* Shared numeric tracks keep report sections aligned. */
+.mentor-admin-content dl.reports-summary { display: grid; grid-template-columns: 75% 25%; align-items: baseline; }
+.mentor-admin-content .reports-summary :where(dt, dd) { margin: 0; padding: 8px; font-size: 16px; line-height: 1.6; }
+.mentor-admin-content .reports-summary dd { font-variant-numeric: tabular-nums; }
