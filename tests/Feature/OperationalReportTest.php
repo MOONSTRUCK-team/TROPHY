@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Filament\Pages\Reports;
 use App\Models\User;
 use App\Services\Mentors\MentorProfileCompleteness;
-use App\Services\Profiles\ProfileCompleteness;
 use App\Services\Opportunities\OpportunityLifecycle;
+use App\Services\Profiles\ProfileCompleteness;
 use App\Services\Reporting\OperationalReport;
 use Carbon\Carbon;
 use Filament\Facades\Filament;
@@ -21,6 +21,8 @@ use Tests\TestCase;
 
 class OperationalReportTest extends TestCase
 {
+    private array $ownedAdmins = [];
+
     use DatabaseMigrations, MentorshipFixtures {
         runDatabaseMigrations as private migrateTestingDatabase;
     }
@@ -41,9 +43,23 @@ class OperationalReportTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
     }
 
+    protected function tearDown(): void
+    {
+        try {
+            // Owned test events must be removed before the deliberately lossless rollback guard.
+            if ($this->app && DB::connection()->getDatabaseName() === 'trophy_testing') {
+                DB::table('admin_action_logs')->whereIn('actor_id', $this->ownedAdmins)->delete();
+            }
+        } finally {
+            Carbon::setTestNow();
+            parent::tearDown();
+        }
+    }
+
     private function administrator(): User
     {
         $admin = User::factory()->create(['role' => 'administrator', 'created_at' => '2025-01-01']);
+        $this->ownedAdmins[] = $admin->id;
         $this->signIn($admin);
 
         return $admin;
@@ -124,7 +140,7 @@ class OperationalReportTest extends TestCase
     private function domainFacts(): array
     {
         $facts = [];
-        foreach (['mentor_invitations', 'mentor_mail_attempts', 'mentorship_requests', 'mentorship_request_mail_attempts', 'jobs', 'admin_action_logs'] as $table) {
+        foreach (['users', 'mentor_profiles', 'opportunities', 'mentor_invitations', 'mentor_mail_attempts', 'mentorship_requests', 'mentorship_request_mail_attempts', 'jobs', 'admin_action_logs'] as $table) {
             $facts[$table] = DB::table($table)->orderBy('id')->get()->toJson();
         }
 
@@ -226,8 +242,8 @@ class OperationalReportTest extends TestCase
         $deletion = (array) DB::table('admin_action_logs')->where('action', 'opportunity_deleted')->first();
         unset($deletion['id']);
         // Same date ties choose the highest event ID, without counting another opportunity.
-        DB::table('admin_action_logs')->insert($deletion);
-        DB::table('admin_action_logs')->insert(array_replace($deletion, ['target_id' => $live->id, 'target_snapshot' => json_encode(['category' => 'program', 'published_at' => $live->published_at]) ]));
+        DB::table('admin_action_logs')->insert(array_replace($deletion, ['target_snapshot' => json_encode(['category' => 'funding', 'published_at' => $deleted->published_at])]));
+        DB::table('admin_action_logs')->insert(array_replace($deletion, ['target_id' => $live->id, 'target_snapshot' => json_encode(['category' => 'program', 'published_at' => $live->published_at])]));
         $draft = $lifecycle->saveDraft($admin, $data, 1);
         $lifecycle->archive($admin, $draft, 1, 1, 'Never published');
         $lifecycle->createPublished($admin, array_replace($data, ['occurs_at' => '2026-10-24']), 1);
@@ -246,7 +262,7 @@ class OperationalReportTest extends TestCase
         $this->assertSame(2, $this->value($summary, 'Current publication state', 'Opportunities', 'Published'));
         $this->assertSame(1, $this->value($summary, 'Current publication state', 'Opportunities', 'Archived'));
         $this->assertSame(1, $this->value($summary, 'Current publication state', 'Opportunities', 'Deleted'));
-        foreach (['Funding' => 2, 'Event' => 1, 'Program' => 1] as $category => $count) {
+        foreach (['Funding' => 3, 'Event' => 1, 'Program' => 0] as $category => $count) {
             $this->assertSame($count, $this->value($summary, 'Publication category', 'Opportunities', $category));
         }
         // Includes an old publication; excludes archived, deleted and past deadlines.
@@ -286,11 +302,63 @@ class OperationalReportTest extends TestCase
             $page->set('from', '2020-01-01');
             $this->assertSame($summary, $page->get('summary'));
             foreach (['inactive', 'suspended', 'credential'] as $change) {
+                $page = Livewire::test(Reports::class)->call('selectTab', $tab);
                 DB::table('users')->where('id', $admin->id)->update($change === 'credential' ? ['credential_version' => 2] : ['status' => $change]);
                 $page->call('exportCsv')->assertForbidden();
                 DB::table('users')->where('id', $admin->id)->update(['credential_version' => 1, 'status' => 'active']);
             }
         }
+    }
+
+    public function test_each_added_cohort_uses_inclusive_local_day_and_exclusive_next_midnight(): void
+    {
+        Carbon::setTestNow('2026-10-25 12:00:00 UTC');
+        $admin = $this->administrator();
+        $student = $this->requester();
+        // The autumn DST day has 25 hours; exact edges are stored, not inferred from UTC +24h.
+        foreach (['2026-10-24 21:59:59', '2026-10-24 22:00:00', '2026-10-25 22:59:59', '2026-10-25 23:00:00'] as $index => $time) {
+            $mentor = $this->requestMentor(['joining_path' => ['self_registration', 'invitation', 'admin_created', 'self_registration'][$index],
+                'approval_status' => ['draft', 'pending', 'approved', 'rejected'][$index]]);
+            DB::table('users')->where('id', $mentor->user_id)->update(['created_at' => $time]);
+            DB::table('mentor_invitations')->insert(['purpose' => 'invitation', 'email' => 'boundary'.$index.'@example.test',
+                'full_name' => 'PRIVATE BOUNDARY INVITE', 'authorizing_admin_id' => $admin->id,
+                'token_hash' => hash('sha256', $time), 'generation' => 1, 'created_at' => $time, 'expires_at' => now()->addDays(14)]);
+            DB::table('mentorship_requests')->insert(['requester_id' => $student->id, 'mentor_profile_id' => $mentor->id,
+                'mentor_user_id' => $mentor->user_id, 'support_type_id' => $mentor->supportTypes()->value('support_types.id'),
+                'message' => 'PRIVATE BOUNDARY MESSAGE', 'status' => 'pending', 'created_at' => $time,
+                'reminder_due_at' => '2026-11-01', 'expires_at' => '2026-11-08']);
+            DB::table('opportunities')->insert(['title' => 'PRIVATE BOUNDARY TITLE', 'category' => 'event',
+                'description' => 'Private', 'source' => 'Private', 'external_link' => 'https://example.test',
+                'created_by' => $admin->id, 'status' => 'published', 'published_at' => $time, 'occurs_at' => $time]);
+            DB::table('admin_action_logs')->insert(['actor_id' => $admin->id, 'target_user_id' => $admin->id,
+                'action' => 'mentor_approved', 'created_at' => $time]);
+        }
+        $page = Livewire::test(Reports::class)->set('from', '2026-10-25')->set('to', '2026-10-25')->call('applyFilters');
+        $before = $this->domainFacts();
+        foreach (['mentor-onboarding' => ['Mentor accounts', 'Total', 'All paths'],
+            'requests' => ['Requests', 'Total', 'All requests'],
+            'opportunities' => ['Publication cohort', 'Total', 'All categories'],
+            'admin-activity' => ['Administrative activity', 'Total', 'All recorded actions']] as $tab => $keys) {
+            $page->call('selectTab', $tab)->assertOk();
+            $this->assertSame(2, $this->value($page->get('summary'), ...$keys));
+            $this->assertSummaryCsv($page->instance());
+            $this->assertSame($page->get('summary')['rows'], app(OperationalReport::class)->summarize($admin, 1, $tab, '2026-10-25', '2026-10-25')['rows']);
+        }
+        $page->call('selectTab', 'mentor-onboarding');
+        $this->assertSame(2, $this->value($page->get('summary'), 'Invitations originally issued in period', 'Total', 'All invitations'));
+        foreach (['Invitation', 'Administrator created'] as $path) {
+            $this->assertSame(1, $this->value($page->get('summary'), 'Current joining path', 'Accounts', $path));
+        }
+        // A changed current path is reflected on explicit refresh, without changing the cohort.
+        DB::table('mentor_profiles')->where('joining_path', 'admin_created')->update(['joining_path' => 'self_registration']);
+        $page->call('applyFilters');
+        $this->assertSame(1, $this->value($page->get('summary'), 'Current joining path', 'Accounts', 'Self registration'));
+        $page->call('selectTab', 'opportunities');
+        $this->assertSame(2, $this->value($page->get('summary'), 'Upcoming deadlines', '2026-10-25', 'Event'));
+        // Only the explicit test write above changes persisted facts.
+        $after = $this->domainFacts();
+        unset($before['mentor_profiles'], $after['mentor_profiles']);
+        $this->assertSame($before, $after);
     }
 
     public function test_zero_date_is_rejected_without_widening(): void

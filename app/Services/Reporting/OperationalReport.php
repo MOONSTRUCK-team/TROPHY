@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class OperationalReport
 {
-    public const TABS = ['users' => 'Users', 'mentor-onboarding' => 'Mentor onboarding', 'requests' => 'Requests'];
+    public const TABS = ['users' => 'Users', 'mentor-onboarding' => 'Mentor onboarding', 'requests' => 'Requests', 'opportunities' => 'Opportunities', 'admin-activity' => 'Admin activity'];
 
     public function assertAuthorized(User $actor, int $credentialVersion): void
     {
@@ -24,7 +24,7 @@ class OperationalReport
     public function summarize(User $actor, int $credentialVersion, string $tab, ?string $from, ?string $to): array
     {
         $this->assertAuthorized($actor, $credentialVersion);
-        $methods = ['users' => 'users', 'mentor-onboarding' => 'mentorOnboarding', 'requests' => 'requests'];
+        $methods = ['users' => 'users', 'mentor-onboarding' => 'mentorOnboarding', 'requests' => 'requests', 'opportunities' => 'opportunities', 'admin-activity' => 'adminActivity'];
         abort_unless(isset($methods[$tab]), 422);
         [$start, $end] = $this->localBounds($from, $to);
 
@@ -33,6 +33,8 @@ class OperationalReport
                 'users' => 'Registration date; current account and profile state (Europe/Belgrade)',
                 'mentor-onboarding' => 'Account creation date with current joining path/approval state; original invitation issuance date with all later transport attempts (Europe/Belgrade). Activation credentials excluded.',
                 'requests' => 'Submission date; current stored outcomes, including responses after the selected period (Europe/Belgrade).',
+                'opportunities' => 'Publication cohort: original publication date with current state or retained deletion facts. Upcoming deadlines: independently filtered actual deadline date, currently published only, from today in Europe/Belgrade.',
+                'admin-activity' => 'Recorded action date (Europe/Belgrade); immutable events remain counted after target removal.',
             },
             'generated_at' => now()->utc()->toIso8601String(), 'rows' => $this->{$methods[$tab]}($start, $end)];
     }
@@ -108,6 +110,76 @@ class OperationalReport
             ->selectRaw('e.id, e.name, count(distinct r.id) as total')->groupBy('e.id', 'e.name')->orderBy('e.name')->orderBy('e.id')->get();
         foreach ($expertise as $group) {
             $rows[] = $this->row("Requests by mentor's current expertise", 'Distinct requests', $group->name ?? 'No current expertise', (int) $group->total, 'requests');
+        }
+
+        return $rows;
+    }
+
+    private function opportunities(?Carbon $start, ?Carbon $end): array
+    {
+        $published = $this->bounded(DB::table('opportunities')->whereNotNull('published_at'), 'published_at', $start, $end)
+            ->selectRaw('category, status, count(*) as total')->groupBy('category', 'status')->get();
+        // Pick the latest deletion per missing ID before applying publication bounds.
+        // Project only aggregate facts from JSON; never hydrate titles or private reasons.
+        $deleted = DB::table('admin_action_logs as d')->where('d.target_type', 'opportunity')->where('d.action', 'opportunity_deleted')
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('opportunities as o')->whereColumn('o.id', 'd.target_id'))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('admin_action_logs as newer')
+                ->whereColumn('newer.target_id', 'd.target_id')->where('newer.target_type', 'opportunity')->where('newer.action', 'opportunity_deleted')
+                ->where(fn ($q) => $q->whereColumn('newer.created_at', '>', 'd.created_at')
+                    ->orWhere(fn ($q) => $q->whereColumn('newer.created_at', 'd.created_at')->whereColumn('newer.id', '>', 'd.id'))))
+            ->whereRaw("d.target_snapshot->>'published_at' is not null")
+            ->when($start, fn ($q) => $q->whereRaw("(d.target_snapshot->>'published_at')::timestamptz >= ?", [$start]))
+            ->when($end, fn ($q) => $q->whereRaw("(d.target_snapshot->>'published_at')::timestamptz < ?", [$end]))
+            ->selectRaw("d.target_snapshot->>'category' as category, 'deleted' as status, count(*) as total")
+            ->groupByRaw("d.target_snapshot->>'category'")->get();
+        $counts = $published->concat($deleted);
+        $rows = [$this->row('Publication cohort', 'Total', 'All categories', (int) $counts->sum('total'), 'opportunities')];
+        foreach (['funding' => 'Funding', 'event' => 'Event', 'program' => 'Program'] as $category => $label) {
+            $rows[] = $this->row('Publication category', 'Opportunities', $label, (int) $counts->where('category', $category)->sum('total'), 'opportunities');
+        }
+        foreach (['published', 'archived', 'deleted'] as $state) {
+            $rows[] = $this->row('Current publication state', 'Opportunities', ucfirst($state), (int) $counts->where('status', $state)->sum('total'), 'opportunities');
+        }
+        $today = Carbon::now('Europe/Belgrade')->startOfDay()->utc();
+        $lower = $start && $start->gt($today) ? $start : $today;
+        $deadlines = $this->bounded(DB::table('opportunities')->where('status', 'published'), 'occurs_at', $lower, $end)
+            ->selectRaw("(occurs_at at time zone 'Europe/Belgrade')::date as day, category, count(*) as total")
+            ->groupByRaw("(occurs_at at time zone 'Europe/Belgrade')::date, category")->orderBy('day')->orderBy('category')->get();
+        foreach ($deadlines as $deadline) {
+            $rows[] = $this->row('Upcoming deadlines', $deadline->day, ucfirst($deadline->category), (int) $deadline->total, 'opportunities');
+        }
+
+        return $rows;
+    }
+
+    private function adminActivity(?Carbon $start, ?Carbon $end): array
+    {
+        $actions = $this->bounded(DB::table('admin_action_logs'), 'created_at', $start, $end)
+            ->selectRaw('action, count(*) as total')->groupBy('action')->orderBy('action')->get();
+        $groups = array_fill_keys(['Approvals', 'Invitation/activation management', 'Invitation acceptance', 'Deactivation', 'Opportunity actions', 'Other recorded actions'], []);
+        $management = [];
+        foreach (['invitation', 'activation'] as $purpose) {
+            foreach (['issued', 'resent', 'regenerated', 'cancelled'] as $action) {
+                $management[] = 'mentor_'.$purpose.'_'.$action;
+            }
+        }
+        foreach ($actions as $action) {
+            $group = match (true) {
+                in_array($action->action, ['mentor_approved', 'mentor_invitation_approved', 'mentor_activation_approved'], true) => 'Approvals',
+                in_array($action->action, $management, true) => 'Invitation/activation management',
+                $action->action === 'mentor_invitation_accepted' => 'Invitation acceptance',
+                $action->action === 'account_deactivated' => 'Deactivation',
+                str_starts_with($action->action, 'opportunity_') => 'Opportunity actions',
+                default => 'Other recorded actions',
+            };
+            $groups[$group][] = $action;
+        }
+        $rows = [$this->row('Administrative activity', 'Total', 'All recorded actions', (int) $actions->sum('total'), 'events')];
+        foreach ($groups as $group => $items) {
+            $rows[] = $this->row('Administrative activity', 'Events', $group, (int) array_sum(array_column($items, 'total')), 'events');
+            foreach ($items as $item) {
+                $rows[] = $this->row($group, 'Events', $item->action, (int) $item->total, 'events');
+            }
         }
 
         return $rows;
