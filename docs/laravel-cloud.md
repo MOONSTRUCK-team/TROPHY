@@ -8,7 +8,7 @@ Deploy with the project's [official Laravel Cloud skill](../.agents/skills/deplo
 2. Connect a Resend account in Cloud's organisation settings and verify a sending domain. Choose Ireland for EU sending. The domain owner adds the DNS records Cloud provides. This OAuth/domain verification step is currently dashboard-only; the CLI can attach email after verification.
 3. Give the deployment agent the Cloud organisation, target environment, approved EU region/compute budget, final URL and real support address. Keep credentials out of chat and Git.
 
-Then ask: **“Use the deploying-to-cloud skill to configure and deploy TROPHY from chore/laravel-cloud using docs/laravel-cloud.md.”** The installed skill becomes available for discovery on the next turn.
+Then ask: **“Use the deploying-to-cloud skill to configure and deploy TROPHY from main using docs/laravel-cloud.md.”** The installed skill becomes available for discovery on the next turn.
 
 ## Settings for the deployment agent
 
@@ -16,7 +16,7 @@ Use CLI help before each operation; discover resource IDs rather than guessing t
 
 | Setting | Value |
 |---|---|
-| Git branch | `chore/laravel-cloud` until merged; switch to `main` after merge |
+| Git branch | `main` in `MOONSTRUCK-team/TROPHY`; pushes trigger deployment |
 | PHP | 8.5; actual runtime must satisfy Composer's 8.5.12 minimum |
 | Node | 22, patched current release (at least 22.12) |
 | Database | PostgreSQL 18, same EU region as compute; confirm availability with `database:types` |
