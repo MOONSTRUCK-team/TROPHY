@@ -93,10 +93,15 @@
             </form>
             <ul class="mentor-workspace-list">
                 @foreach($opportunities as $opportunity)
-                    <li class="admin-collection-row" wire:key="opportunity-{{ $opportunity->id }}">
-                        <button type="button" id="opportunity-card-{{ $opportunity->id }}" class="admin-record-card" wire:click="selectOpportunity({{ $opportunity->id }})" aria-label="Edit opportunity {{ $opportunity->title }}">
-                            <span class="mentor-workspace-card-header"><span class="admin-record-title">{{ $opportunity->title }}</span><span class="mentor-status-badge">{{ ucfirst($opportunity->status->value) }}</span></span>
-                            <span class="admin-record-facts">{{ ucfirst($opportunity->category) }} · {{ $opportunity->occurs_at->timezone('Europe/Belgrade')->format('d.m.Y.') }}</span>
+                    <li class="mentor-clickable-card" wire:key="opportunity-{{ $opportunity->id }}">
+                        <button type="button" id="opportunity-card-{{ $opportunity->id }}" class="mentor-card-link mentor-workspace-card-link" wire:click="selectOpportunity({{ $opportunity->id }})" aria-label="Edit opportunity {{ $opportunity->title }}">
+                            <div class="mentor-workspace-card-header">
+                                <div>
+                                    <h3>{{ $opportunity->title }}</h3>
+                                    <p>{{ ucfirst($opportunity->category) }} · {{ $opportunity->occurs_at->timezone('Europe/Belgrade')->format('d.m.Y.') }}</p>
+                                </div>
+                                <span class="mentor-status-badge">{{ ucfirst($opportunity->status->value) }}</span>
+                            </div>
                         </button>
                     </li>
                 @endforeach

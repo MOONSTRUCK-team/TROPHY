@@ -4,6 +4,8 @@ namespace App\Filament\Pages;
 
 use App\Services\Reporting\OperationalReport;
 use Filament\Pages\Page;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 
 class Reports extends Page
@@ -29,6 +31,28 @@ class Reports extends Page
 
     #[Locked]
     public array $summary = [];
+
+    public const SECTION_NAMES = [
+        'Accounts' => 'Overview', 'Accounts by role' => 'Users by role', 'Current profile completeness' => 'Profiles',
+        'Registration cohorts with current state' => 'Registrations by month', 'Mentor accounts' => 'Overview',
+        'Current joining path' => 'Joining method', 'Current approval state' => 'Approval status',
+        'Invitations originally issued in period' => 'Invitations', 'Attempts for invitations originally issued in period' => 'Invitation emails',
+        'Current outcomes' => 'Request status', 'Response time' => 'Response time', 'Stored support choice' => 'Support type',
+        "Requests by mentor's current expertise" => 'Expertise (current)', 'Publication cohort' => 'Overview',
+        'Publication category' => 'Category', 'Current publication state' => 'Publication status',
+    ];
+
+    public const LABELS = ['Currently enabled' => 'Active', 'Mean submission to response' => 'Average response time (hours)', 'Sample count' => 'Responses', 'Submitted (transport accepted)' => 'Submitted', 'No current expertise' => 'Unspecified'];
+
+    public static function label(string $value): string
+    {
+        return self::LABELS[$value] ?? (str_contains($value, '_') ? Str::headline($value) : $value);
+    }
+
+    public static function visibleRows(array $summary): Collection
+    {
+        return collect($summary['rows'])->reject(fn ($row) => $row['section'] === 'Current profile completeness' && ($row['metric'] === 'N/A' || $row['group'] === 'Administrator'));
+    }
 
     public static function canAccess(): bool
     {
@@ -71,9 +95,9 @@ class Reports extends Page
         return response()->streamDownload(function () use ($summary) {
             $stream = fopen('php://output', 'w');
             fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['report', 'from', 'to', 'date_basis', 'section', 'metric', 'group', 'value', 'unit', 'generated_at'], ',', '"', '', "\r\n");
-            foreach ($summary['rows'] as $row) {
-                $cells = [$summary['tab'], $summary['from'] ?? '', $summary['to'] ?? '', $summary['date_basis'], $row['section'], $row['metric'], $row['group'], $row['value'], $row['unit'], $summary['generated_at']];
+            fputcsv($stream, ['Section', 'Metric', 'Group', 'Value'], ',', '"', '', "\r\n");
+            foreach (self::visibleRows($summary) as $row) {
+                $cells = [self::SECTION_NAMES[$row['section']] ?? $row['section'], self::label($row['metric']), self::label($row['group']), $row['value']];
                 fputcsv($stream, array_map($this->csvCell(...), $cells), ',', '"', '', "\r\n");
             }
             fclose($stream);

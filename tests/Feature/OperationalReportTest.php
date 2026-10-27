@@ -240,9 +240,10 @@ class OperationalReportTest extends TestCase
     {
         $summary = $page->summary;
         $csv = $this->csv($page);
-        $this->assertCount(count($summary['rows']) + 1, $csv);
-        foreach ($summary['rows'] as $i => $row) {
-            $this->assertSame(array_map('strval', [$summary['tab'], $summary['from'] ?? '', $summary['to'] ?? '', $summary['date_basis'], ...array_values($row), $summary['generated_at']]), $csv[$i + 1]);
+        $this->assertSame(['Section', 'Metric', 'Group', 'Value'], $csv[0]);
+        $this->assertCount(Reports::visibleRows($summary)->count() + 1, $csv);
+        foreach (Reports::visibleRows($summary)->values() as $i => $row) {
+            $this->assertSame(array_map('strval', [Reports::SECTION_NAMES[$row['section']] ?? $row['section'], Reports::label($row['metric']), Reports::label($row['group']), $row['value']]), $csv[$i + 1]);
         }
     }
 
@@ -530,8 +531,8 @@ class OperationalReportTest extends TestCase
         $page->summary['rows'] = array_map(fn ($group) => ['section' => 'Taxonomy', 'metric' => 'Count', 'group' => $group, 'value' => 2, 'unit' => 'accounts'], $labels);
         $rows = $this->csv($page);
         foreach ($labels as $index => $label) {
-            $this->assertSame(in_array($index, [0, 13]) ? $label : "'".$label, $rows[$index + 1][6]);
-            $this->assertSame('2', $rows[$index + 1][7]);
+            $this->assertSame(in_array($index, [0, 13]) ? $label : "'".$label, $rows[$index + 1][2]);
+            $this->assertSame('2', $rows[$index + 1][3]);
         }
     }
 
@@ -557,11 +558,15 @@ class OperationalReportTest extends TestCase
         fwrite($stream, substr(ob_get_clean(), 3));
         rewind($stream);
         $header = fgetcsv($stream, escape: '');
-        $this->assertSame(['report', 'from', 'to', 'date_basis', 'section', 'metric', 'group', 'value', 'unit', 'generated_at'], $header);
-        foreach ($summary['rows'] as $row) {
-            $this->assertSame(array_map('strval', [$summary['tab'], $summary['from'], $summary['to'], $summary['date_basis'], ...array_values($row), $summary['generated_at']]), fgetcsv($stream, escape: ''));
+        $this->assertSame(['Section', 'Metric', 'Group', 'Value'], $header);
+        foreach (Reports::visibleRows($summary) as $row) {
+            $this->assertSame(array_map('strval', [Reports::SECTION_NAMES[$row['section']] ?? $row['section'], Reports::label($row['metric']), Reports::label($row['group']), $row['value']]), fgetcsv($stream, escape: ''));
         }
         $this->assertFalse(fgetcsv($stream, escape: ''));
+        $csv = $this->csv($page->instance());
+        $this->assertContains(['Overview', 'Active', 'All roles', '1'], $csv);
+        $this->assertNotContains('N/A', array_column($csv, 1));
+        $this->assertNotContains('Administrator', array_column(array_filter($csv, fn ($row) => $row[0] === 'Profiles'), 2));
         fclose($stream);
     }
 }

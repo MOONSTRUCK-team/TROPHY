@@ -67,14 +67,14 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       assert.equal(await page.getByRole('columnheader', { name: 'Unit', exact: true }).count(), 0);
       assert.ok(await page.locator('table').count() > 0, 'plain breakdown tables remain available');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'basic tables fit the page');
-      const rows = await page.locator('[data-report-row]').evaluateAll(elements => elements.map(el => [el.dataset.section, el.dataset.metric, el.dataset.group, el.dataset.value, el.dataset.unit]));
+      const rows = await page.locator('[data-report-row]').evaluateAll(elements => elements.map(el => [el.dataset.section, el.dataset.metric, el.dataset.group, el.dataset.value]));
       assert.ok(rows.length > 0);
       const csv = await download(label);
-      assert.ok(csv.startsWith('\uFEFFreport,from,to,date_basis,section,metric,group,value,unit,generated_at\r\n'));
-      for (const row of rows) assert.ok(csv.includes(',' + row.map(csvCell).join(',') + ','), 'displayed row in CSV: ' + row.join('/'));
+      assert.ok(csv.startsWith('\uFEFFSection,Metric,Group,Value\r\n'));
+      for (const row of rows) assert.ok(csv.includes(row.map(csvCell).join(',') + '\r\n'), 'displayed row in CSV: ' + row.join('/'));
       for (const secret of [f.password, '-student-contact@example.test', 'private request', 'Private routine fixture note']) assert.equal(csv.includes(secret), false);
       if (label === 'Requests') {
-        const known = rows.find(row => row[0] === 'Stored support choice' && row[2] === f.prefix + ' Alpha');
+        const known = rows.find(row => row[0] === 'Support type' && row[2] === f.prefix + ' Alpha');
         assert.ok(known, 'owned support aggregate exists');
         assert.equal(known[3], '5');
       }
@@ -90,7 +90,8 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await page.getByText('Applied range: 01.01.2098. to 01.01.2098.', { exact: false }).waitFor();
     await page.getByText('No records in this range.', { exact: false }).waitFor();
     const empty = await download('Users');
-    assert.ok(empty.includes('users,2098-01-01,2098-01-01,'));
+    assert.ok(empty.includes('Overview,Registered,"All roles",0\r\n'));
+    assert.notEqual(empty, original, 'applied range changes the exported values');
     const values = await page.locator('[data-report-row]').evaluateAll(elements => elements.map(el => el.dataset.value));
     assert.ok(values.every(value => value === '0'), 'empty registration cohort shows zero totals');
     await chooseDate(page, 'reports-to', '2097-01-01');
@@ -644,7 +645,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await recordCard.focus();
       await admin.keyboard.press('Tab');
       await admin.keyboard.press('Shift+Tab');
-      assert.notEqual(await recordCard.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'keyboard card focus remains visible');
+      assert.notEqual(await recordCard.evaluate(el => getComputedStyle(el.closest('li')).outlineStyle), 'none', 'shared card outline shows keyboard focus');
       await admin.keyboard.press('Enter');
       await editor.waitFor({ state: 'visible' });
       const edited = title + ' updated';

@@ -156,11 +156,6 @@
 /* Shared compact administrative records and date-only calendars. */
 .mentor-admin-content .admin-collection-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; }
 .mentor-admin-content .mentor-workspace-list { gap:12px; }
-.opportunity-workspace .admin-collection-row { padding:0; overflow:visible; }
-.opportunity-workspace .admin-record-card { display:block; width:100%; min-width:0; height:auto; padding:16px; border:0; border-radius:8px; background:#fff; color:var(--ink); text-align:left; text-decoration:none; font:inherit; cursor:pointer; }
-.opportunity-workspace .admin-record-card:hover { background:#fff9fc; }
-.opportunity-workspace .admin-record-title { font-size:16px; font-weight:600; line-height:1.4; }
-.opportunity-workspace .admin-record-facts { display:block; margin-top:6px; font-size:14px; line-height:1.5; color:var(--muted); }
 .mentor-admin-content button.mentor-workspace-card-link { display:block; width:100%; height:auto; padding:16px; border:0; background:transparent; color:inherit; text-align:left; font:inherit; }
 .mentor-admin-content .mentor-workspace-list > li.mentor-static-card { padding:0; }
 .mentor-static-card > .mentor-card-link { cursor:default; }
@@ -184,7 +179,7 @@
 .mentor-admin-content .date-picker-month .dropdown-single-option { height:36px; min-height:36px; padding:4px 8px; }
 .mentor-admin-content .date-picker-calendar :where(button,input,summary):focus-visible { outline:2px solid var(--brand-dark); outline-offset:2px; }
 .mentor-admin-content .mentor-workspace-filters > .multi-select-field { display:block; }
-@media(max-width:620px) { .mentor-admin-content .admin-editor-dialog { padding:16px; } .opportunity-workspace .admin-record-card { padding:12px; } }
+@media(max-width:620px) { .mentor-admin-content .admin-editor-dialog { padding:16px; } }
 
 /* Shared numeric tracks keep report sections aligned. */
 .mentor-admin-content dl.reports-summary { display: grid; grid-template-columns: 75% 25%; align-items: baseline; }
