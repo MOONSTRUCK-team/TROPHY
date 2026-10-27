@@ -136,12 +136,15 @@ class Opportunities extends Page
                 Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d']])->validate();
                 $data['occurs_at'] = Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->startOfDay()->utc()->toIso8601String();
             }
-            $record = $creating ? $service->createPublished(auth()->user(), $data, (int) session('credential_version'), $this->internalNote)
-                : (($this->snapshot['status'] ?? null) === OpportunityStatus::Published->value
-                ? $service->savePublished(auth()->user(), $selected, $data, $this->selectedVersion ?? 0,
-                    (int) session('credential_version'), $this->internalNote)
-                : $service->saveDraft(auth()->user(), $data, (int) session('credential_version'), $selected,
-                    $this->selectedVersion, $this->internalNote));
+            if ($creating) {
+                $record = $service->createPublished(auth()->user(), $data, (int) session('credential_version'), $this->internalNote);
+            } elseif (($this->snapshot['status'] ?? null) === OpportunityStatus::Published->value) {
+                $record = $service->savePublished(auth()->user(), $selected, $data, $this->selectedVersion ?? 0,
+                    (int) session('credential_version'), $this->internalNote);
+            } else {
+                $record = $service->saveDraft(auth()->user(), $data, (int) session('credential_version'), $selected,
+                    $this->selectedVersion, $this->internalNote);
+            }
             $this->loadRecord($record);
             $this->editorOpen = false;
             $this->statusMessage = $creating ? 'Opportunity created and published.' : 'Opportunity changes saved.';

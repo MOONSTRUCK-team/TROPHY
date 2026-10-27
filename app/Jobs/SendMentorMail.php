@@ -17,6 +17,7 @@ use App\Models\MentorProfile;
 use App\Models\User;
 use App\Services\Mentors\ManageMentorInvitation;
 use App\Services\Mentors\MentorMailDelivery;
+use App\Support\MailTransports;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -185,7 +186,7 @@ class SendMentorMail implements ShouldBeEncrypted, ShouldQueue
     private function submit(MentorMailAttempt $attempt, Mailable $mail): void
     {
         $mailer = config('mail.default');
-        if (! in_array(config("mail.mailers.$mailer.transport"), ['smtp', 'ses', 'ses-v2', 'postmark', 'resend', 'mailgun'], true)) {
+        if (! in_array(config("mail.mailers.$mailer.transport"), MailTransports::DELIVERABLE, true)) {
             throw new \RuntimeException('Mentor mail requires a delivery transport.');
         }
         Mail::mailer($mailer)->to($attempt->recipient)->send($mail);
