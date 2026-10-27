@@ -58,7 +58,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await page.locator('#report-heading').filter({ hasText: new RegExp('^' + label + '$') }).waitFor();
       assert.equal(await button.getAttribute('aria-current'), 'page');
       assert.deepEqual(await page.locator('th[scope=col]').allTextContents(), ['Section', 'Metric', 'Group', 'Value', 'Unit']);
-      const region = page.getByRole('region', { name: 'Scrollable report summary' });
+      const region = page.getByRole('region', { name: `Scrollable ${label} report summary` });
       await region.focus();
       assert.equal(await region.evaluate(el => el === document.activeElement), true);
       const layout = await region.evaluate(el => ({ width: el.clientWidth, content: el.scrollWidth,
@@ -69,10 +69,10 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       if (width === 390) {
         assert.ok(layout.content > layout.width, 'mobile summary scrolls within its region');
         await page.keyboard.press('ArrowRight');
-        await page.waitForFunction(() => document.querySelector('[aria-label="Scrollable report summary"]').scrollLeft > 0);
+        await page.waitForFunction(() => document.querySelector('[aria-label^="Scrollable "][aria-label$="report summary"]').scrollLeft > 0);
         await region.evaluate(el => { el.scrollLeft = 0; });
       }
-      const rows = await page.locator('tbody tr').evaluateAll(rows => rows.map(row => Array.from(row.cells, cell => cell.textContent.trim())));
+      const rows = await page.locator('tbody tr:has(td)').evaluateAll(rows => rows.map(row => Array.from(row.cells, cell => cell.dataset.csvValue ?? cell.textContent.trim())));
       assert.ok(rows.length > 0);
       const csv = await download(label);
       assert.ok(csv.startsWith('\uFEFFreport,from,to,date_basis,section,metric,group,value,unit,generated_at\r\n'));
@@ -93,10 +93,11 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     assert.equal(await download('Users'), original, 'draft date leaves exported snapshot identical');
     await chooseDate(page, 'reports-to', '2098-01-01');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await page.getByText('Applied range: 2098-01-01 to 2098-01-01.', { exact: false }).waitFor();
+    await page.getByText('Applied range: 01.01.2098. to 01.01.2098.', { exact: false }).waitFor();
+    await page.getByText('No records in this range.', { exact: false }).waitFor();
     const empty = await download('Users');
     assert.ok(empty.includes('users,2098-01-01,2098-01-01,'));
-    const values = await page.locator('tbody tr').evaluateAll(rows => rows.map(row => row.cells[3].textContent.trim()));
+    const values = await page.locator('tbody tr:has(td)').evaluateAll(rows => rows.map(row => row.cells[3].textContent.trim()));
     assert.ok(values.every(value => value === '0'), 'empty registration cohort shows zero totals');
     await chooseDate(page, 'reports-to', '2097-01-01');
     await page.getByRole('button', { name: 'Search', exact: true }).click();

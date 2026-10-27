@@ -89,6 +89,25 @@ class OperationalReportTest extends TestCase
         return $rows;
     }
 
+    public function test_users_count_each_role_and_enabled_state_within_registration_dates(): void
+    {
+        $admin = $this->administrator();
+        $roles = ['student' => 'Student', 'startup' => 'Startup', 'mentor' => 'Mentor', 'administrator' => 'Administrator'];
+        foreach ($roles as $role => $label) {
+            foreach (['active', 'inactive', 'suspended', 'invited'] as $status) {
+                User::factory()->create(['role' => $role, 'status' => $status, 'created_at' => '2026-10-25 12:00:00']);
+            }
+            User::factory()->create(['role' => $role, 'status' => 'active', 'created_at' => '2026-10-26 12:00:00']);
+        }
+        $summary = app(OperationalReport::class)->summarize($admin, 1, 'users', '2026-10-25', '2026-10-25');
+        foreach ($roles as $label) {
+            $this->assertSame(4, $this->value($summary, 'Accounts by role', 'Registered', $label));
+            $this->assertSame(1, $this->value($summary, 'Accounts by role', 'Currently enabled', $label));
+        }
+        $this->assertSame(16, $this->value($summary, 'Accounts', 'Registered', 'All roles'));
+        $this->assertSame(4, $this->value($summary, 'Accounts', 'Currently enabled', 'All roles'));
+    }
+
     public function test_onboarding_uses_account_and_original_issuance_cohorts_with_independent_transport(): void
     {
         Carbon::setTestNow('2026-10-27 12:00:00 UTC');
