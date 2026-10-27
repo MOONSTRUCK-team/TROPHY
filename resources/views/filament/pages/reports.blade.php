@@ -18,8 +18,8 @@
             @if($tab === 'requests')<p>Response hours include only accepted/declined requests with a response timestamp. One request may contribute to multiple current expertise groups; those groups need not sum to the overall total.</p>@endif
             @if($tab === 'opportunities')<p>Publication counts include one retained snapshot per deleted opportunity. Upcoming deadlines are grouped by day and category; they exclude archived/deleted opportunities and do not use the publication-date filter.</p>@endif
             <x-filament::button wire:click="exportCsv" wire:loading.attr="disabled" :disabled="$errors->isNotEmpty()">Export {{ \App\Services\Reporting\OperationalReport::TABS[$tab] }} CSV</x-filament::button>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left">
+            <div class="overflow-x-auto" role="region" aria-label="Scrollable report summary" tabindex="0">
+                <table class="w-full text-left" style="min-width: 48rem; overflow-wrap: normal;">
                     <caption class="sr-only">{{ \App\Services\Reporting\OperationalReport::TABS[$tab] }} summary for the applied range</caption>
                     <thead><tr>@foreach(['Section', 'Metric', 'Group', 'Value', 'Unit'] as $heading)<th scope="col" class="p-2">{{ $heading }}</th>@endforeach</tr></thead>
                     <tbody>@foreach($summary['rows'] as $row)<tr>@foreach($row as $value)<td class="p-2">{{ $value }}</td>@endforeach</tr>@endforeach</tbody>
