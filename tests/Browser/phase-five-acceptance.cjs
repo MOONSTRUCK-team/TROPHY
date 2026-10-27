@@ -35,6 +35,92 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     await page.getByRole('button', { name: admin ? 'Sign in' : 'Log in', exact: true }).click();
     await page.waitForURL(url => !url.pathname.endsWith('/login'));
   }
+  async function reportJourney(page, width) {
+    await page.goto(base + '/admin/reports');
+    const groups = page.getByRole('navigation', { name: 'Report groups' });
+    const labels = ['Users', 'Mentor onboarding', 'Requests', 'Opportunities', 'Admin activity'];
+    async function download(label) {
+      const pending = page.waitForEvent('download');
+      await page.getByRole('button', { name: `Export ${label} CSV`, exact: true }).click();
+      const result = await pending;
+      assert.equal(await result.failure(), null);
+      return fs.readFileSync(await result.path(), 'utf8');
+    }
+    const csvCell = value => {
+      let text = String(value);
+      if (/^[\p{Z}\p{C}]*[=+\-@＝＋－＠\t\r\n]/u.test(text)) text = "'" + text;
+      return /[",\r\n\t ]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+    };
+    for (const label of labels) {
+      const button = groups.getByRole('button', { name: label, exact: true });
+      await button.focus();
+      await page.keyboard.press('Enter');
+      await page.locator('#report-heading').filter({ hasText: new RegExp('^' + label + '$') }).waitFor();
+      assert.equal(await button.getAttribute('aria-current'), 'page');
+      assert.deepEqual(await page.locator('th[scope=col]').allTextContents(), ['Section', 'Metric', 'Group', 'Value', 'Unit']);
+      const rows = await page.locator('tbody tr').evaluateAll(rows => rows.map(row => Array.from(row.cells, cell => cell.textContent.trim())));
+      assert.ok(rows.length > 0);
+      const csv = await download(label);
+      assert.ok(csv.startsWith('\uFEFFreport,from,to,date_basis,section,metric,group,value,unit,generated_at\r\n'));
+      for (const row of rows) assert.ok(csv.includes(',' + row.map(csvCell).join(',') + ','), 'displayed row in CSV: ' + row.join('/'));
+      for (const secret of [f.password, '-student-contact@example.test', 'private request', 'Private routine fixture note']) assert.equal(csv.includes(secret), false);
+      if (label === 'Requests') {
+        const known = rows.find(row => row[0] === 'Stored support choice' && row[2] === f.prefix + ' Alpha');
+        assert.ok(known, 'owned support aggregate exists');
+        assert.equal(known[3], '5');
+      }
+      await shot(page, 'report-' + label.toLowerCase().replaceAll(' ', '-'), width);
+    }
+    await groups.getByRole('button', { name: 'Users', exact: true }).click();
+    await page.locator('#report-heading').filter({ hasText: /^Users$/ }).waitFor();
+    const original = await download('Users');
+    await chooseDate(page, 'reports-from', '2098-01-01');
+    assert.equal(await download('Users'), original, 'draft date leaves exported snapshot identical');
+    await chooseDate(page, 'reports-to', '2098-01-01');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByText('Applied range: 2098-01-01 to 2098-01-01.', { exact: false }).waitFor();
+    const empty = await download('Users');
+    assert.ok(empty.includes('users,2098-01-01,2098-01-01,'));
+    const values = await page.locator('tbody tr').evaluateAll(rows => rows.map(row => row.cells[3].textContent.trim()));
+    assert.ok(values.every(value => value === '0'), 'empty registration cohort shows zero totals');
+    await chooseDate(page, 'reports-to', '2097-01-01');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByRole('button', { name: 'Export Users CSV', exact: true }).waitFor({ state: 'visible' });
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('button')).some(button => button.textContent.trim() === 'Export Users CSV' && button.disabled));
+    await shot(page, 'report-invalid-range', width);
+    assert.match(await page.locator('main').innerText(), /after|before|range/i);
+    console.log(`PASS reports ${width}px: five keyboard-selected groups, CSV/display parity, known five-request aggregate, pending edits, empty cohort, invalid range blocks export`);
+  }
+  async function measureCoreLoads(page, width) {
+    const samples = {};
+    for (const journey of ['mentorSearch', 'mentorProfile', 'opportunities']) {
+      const times = [];
+      for (let sample = 0; sample < 4; sample++) {
+        if (journey === 'mentorSearch') {
+          await page.goto(base + '/mentors');
+          await page.locator('#mentor-search').fill(f.prefix);
+        }
+        const started = performance.now();
+        if (journey === 'mentorSearch') {
+          await page.getByRole('button', { name: 'Search', exact: true }).click();
+          await page.getByRole('heading', { name: f.names.mentor, exact: true }).waitFor();
+        } else if (journey === 'mentorProfile') {
+          await page.goto(base + '/mentors/' + f.profiles.mentor);
+          await page.getByRole('heading', { name: f.names.mentor, exact: true }).waitFor();
+        } else {
+          await page.goto(base + '/opportunities');
+          await page.getByRole('heading', { name: f.prefix + ' Upcoming 00', exact: true }).waitFor();
+        }
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        times.push(Math.round((performance.now() - started) * 10) / 10);
+      }
+      samples[journey] = { warmup: times[0], warm: times.slice(1) };
+    }
+    const evidence = { width, browser: browser.version(), node: process.version, samples };
+    fs.writeFileSync(path.join(dir, `core-loads-${width}.json`), JSON.stringify(evidence, null, 2), { mode: 0o600 });
+    console.log('MEASURE ' + JSON.stringify(evidence));
+    for (const [journey, result] of Object.entries(samples)) for (const ms of result.warm) assert.ok(ms < 2000, `${journey}/${width}: ${ms} ms must be below 2000`);
+  }
   async function shot(page, name, width) {
     currentPage = page;
     await page.locator('main').waitFor();
@@ -419,6 +505,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
   try {
     for (const width of [390, 768, 1280]) {
       const guest = await actor(width);
+      await measureCoreLoads(guest, width);
       await guest.goto(base + '/opportunities');
       await guest.getByRole('heading', { name: 'Opportunities', exact: true }).waitFor();
       await opportunityFilterGeometry(guest, width);
@@ -496,6 +583,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
 
       const admin = await actor(width);
       await login(admin, f.administrator, true);
+      await reportJourney(admin, width);
       const mentorUrl = await admin.getByRole('link', { name: 'Mentors', exact: true }).getAttribute('href');
       await admin.goto(mentorUrl + '?tab=all');
       const mentorCard = admin.locator('.mentor-clickable-card > .mentor-workspace-card-link').first();
@@ -613,14 +701,14 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await login(second, f.mentor);
       await second.goto(base + '/account/mentor-profile');
       assert.equal(new URL(second.url()).pathname, '/account/mentor-profile');
-      for (const route of ['/admin/users', '/admin/opportunities', '/admin/mentor-taxonomies', '/admin/mentorship-requests', '/admin/activity-history']) {
+      for (const route of ['/admin/users', '/admin/opportunities', '/admin/mentor-taxonomies', '/admin/mentorship-requests', '/admin/activity-history', '/admin/reports']) {
         assert.equal((await second.request.get(base + route)).status(), 403);
         assert.equal(new URL((await guest.request.get(base + route)).url()).pathname, '/admin/login');
       }
       const operator = await actor(width);
       await login(operator, f['guard-admin'], true);
       fixture('stale-admin');
-      for (const route of ['/admin/users', '/admin/opportunities', '/admin/mentor-taxonomies', '/admin/mentorship-requests', '/admin/activity-history']) {
+      for (const route of ['/admin/users', '/admin/opportunities', '/admin/mentor-taxonomies', '/admin/mentorship-requests', '/admin/activity-history', '/admin/reports']) {
         const response = await operator.request.get(base + route);
         assert.ok(['/login', '/admin/login'].includes(new URL(response.url()).pathname), 'stale operator denied ' + route);
         assert.equal((await response.text()).includes(f.prefix + ' private request'), false);
@@ -630,7 +718,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       const inactive = await operator.request.get(base + '/account/settings');
       assert.equal(inactive.status(), 403);
       assert.match(await inactive.text(), /Your account is not available.*Contact/s);
-      for (const route of ['/admin/users', '/admin/opportunities', '/admin/mentor-taxonomies', '/admin/mentorship-requests', '/admin/activity-history']) {
+      for (const route of ['/admin/users', '/admin/opportunities', '/admin/mentor-taxonomies', '/admin/mentorship-requests', '/admin/activity-history', '/admin/reports']) {
         assert.equal(new URL((await operator.request.get(base + route)).url()).pathname, '/admin/login');
       }
       fixture('active-admin');
