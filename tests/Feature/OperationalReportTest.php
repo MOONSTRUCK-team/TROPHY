@@ -6,6 +6,7 @@ use App\Filament\Pages\Reports;
 use App\Models\User;
 use App\Services\Mentors\MentorProfileCompleteness;
 use App\Services\Profiles\ProfileCompleteness;
+use App\Services\Opportunities\OpportunityLifecycle;
 use App\Services\Reporting\OperationalReport;
 use Carbon\Carbon;
 use Filament\Facades\Filament;
@@ -207,6 +208,88 @@ class OperationalReportTest extends TestCase
         $this->assertCount(count($summary['rows']) + 1, $csv);
         foreach ($summary['rows'] as $i => $row) {
             $this->assertSame(array_map('strval', [$summary['tab'], $summary['from'] ?? '', $summary['to'] ?? '', $summary['date_basis'], ...array_values($row), $summary['generated_at']]), $csv[$i + 1]);
+        }
+    }
+
+    public function test_opportunities_separate_publication_deadlines_and_deduplicate_deleted_facts_with_action_date_activity(): void
+    {
+        Carbon::setTestNow('2026-10-25 12:00:00 UTC');
+        $admin = $this->administrator();
+        $lifecycle = app(OpportunityLifecycle::class);
+        $data = ['title' => 'PRIVATE OPPORTUNITY TITLE', 'category' => 'funding', 'description' => 'PRIVATE DESCRIPTION',
+            'source' => 'Source', 'external_link' => 'https://example.test', 'occurs_at' => '2026-10-25'];
+        $live = $lifecycle->createPublished($admin, $data, 1);
+        $archived = $lifecycle->createPublished($admin, array_replace($data, ['category' => 'event']), 1);
+        $lifecycle->archive($admin, $archived, 1, 1, 'PRIVATE ARCHIVE NOTE');
+        $deleted = $lifecycle->createPublished($admin, array_replace($data, ['category' => 'program']), 1);
+        $lifecycle->deletePermanently($admin, $deleted, 1, 1, 'PRIVATE DELETE NOTE', $deleted->title);
+        $deletion = (array) DB::table('admin_action_logs')->where('action', 'opportunity_deleted')->first();
+        unset($deletion['id']);
+        // Same date ties choose the highest event ID, without counting another opportunity.
+        DB::table('admin_action_logs')->insert($deletion);
+        DB::table('admin_action_logs')->insert(array_replace($deletion, ['target_id' => $live->id, 'target_snapshot' => json_encode(['category' => 'program', 'published_at' => $live->published_at]) ]));
+        $draft = $lifecycle->saveDraft($admin, $data, 1);
+        $lifecycle->archive($admin, $draft, 1, 1, 'Never published');
+        $lifecycle->createPublished($admin, array_replace($data, ['occurs_at' => '2026-10-24']), 1);
+        Carbon::setTestNow('2026-10-24 12:00:00 UTC');
+        $old = $lifecycle->createPublished($admin, array_replace($data, ['occurs_at' => '2026-10-25']), 1);
+        Carbon::setTestNow('2026-10-25 12:00:00 UTC');
+        foreach (['mentor_approved', 'mentor_invitation_approved', 'mentor_activation_approved', 'mentor_invitation_issued', 'mentor_invitation_resent', 'mentor_invitation_regenerated', 'mentor_invitation_cancelled', 'mentor_activation_issued', 'mentor_activation_resent', 'mentor_activation_regenerated', 'mentor_activation_cancelled', 'mentor_invitation_accepted', 'account_deactivated', 'unknown_recorded_action'] as $action) {
+            DB::table('admin_action_logs')->insert(['actor_id' => $admin->id, 'target_user_id' => $admin->id,
+                'action' => $action, 'note' => 'PRIVATE AUDIT NOTE', 'created_at' => now()]);
+        }
+        $before = $this->domainFacts();
+        $page = Livewire::test(Reports::class)->call('selectTab', 'opportunities')->assertOk()
+            ->set('from', '2026-10-25')->set('to', '2026-10-25')->call('applyFilters');
+        $summary = $page->get('summary');
+        $this->assertSame(4, $this->value($summary, 'Publication cohort', 'Total', 'All categories'));
+        $this->assertSame(2, $this->value($summary, 'Current publication state', 'Opportunities', 'Published'));
+        $this->assertSame(1, $this->value($summary, 'Current publication state', 'Opportunities', 'Archived'));
+        $this->assertSame(1, $this->value($summary, 'Current publication state', 'Opportunities', 'Deleted'));
+        foreach (['Funding' => 2, 'Event' => 1, 'Program' => 1] as $category => $count) {
+            $this->assertSame($count, $this->value($summary, 'Publication category', 'Opportunities', $category));
+        }
+        // Includes an old publication; excludes archived, deleted and past deadlines.
+        $this->assertSame(2, $this->value($summary, 'Upcoming deadlines', '2026-10-25', 'Funding'));
+        $this->assertSummaryCsv($page->instance());
+        $page->call('selectTab', 'admin-activity')->assertOk();
+        $activity = $page->get('summary');
+        $this->assertSame(3, $this->value($activity, 'Administrative activity', 'Events', 'Approvals'));
+        $this->assertSame(8, $this->value($activity, 'Administrative activity', 'Events', 'Invitation/activation management'));
+        $this->assertSame(1, $this->value($activity, 'Administrative activity', 'Events', 'Invitation acceptance'));
+        $this->assertSame(1, $this->value($activity, 'Administrative activity', 'Events', 'Deactivation'));
+        $this->assertSame(1, $this->value($activity, 'Administrative activity', 'Events', 'Other recorded actions'));
+        $this->assertSame(3, $this->value($activity, 'Opportunity actions', 'Events', 'opportunity_deleted'));
+        $this->assertSame(4, $this->value($activity, 'Opportunity actions', 'Events', 'opportunity_published'));
+        $this->assertSummaryCsv($page->instance());
+        $this->assertSame($before, $this->domainFacts());
+        foreach (['PRIVATE OPPORTUNITY TITLE', 'PRIVATE DESCRIPTION', 'PRIVATE ARCHIVE NOTE', 'PRIVATE DELETE NOTE', 'PRIVATE AUDIT NOTE', $admin->email] as $private) {
+            $this->assertStringNotContainsString($private, json_encode([$summary, $activity, $this->csv($page->instance())]));
+        }
+        // No upper date includes future deadlines; a later lower date excludes today.
+        DB::table('opportunities')->where('id', $old->id)->update(['occurs_at' => '2027-01-01 00:00:00']);
+        $page->call('selectTab', 'opportunities')->set('from', '2026-10-26')->set('to', '')->call('applyFilters');
+        $this->assertSame(1, $this->value($page->get('summary'), 'Upcoming deadlines', '2027-01-01', 'Funding'));
+        Carbon::setTestNow();
+    }
+
+    public function test_all_five_tabs_share_applied_dates_csv_privacy_and_current_export_authorization(): void
+    {
+        $admin = $this->administrator();
+        foreach (['users', 'mentor-onboarding', 'requests', 'opportunities', 'admin-activity'] as $tab) {
+            $page = Livewire::test(Reports::class)->call('selectTab', $tab)->assertOk()
+                ->set('from', '2027-01-01')->set('to', '2027-01-01')->call('applyFilters')->assertHasNoErrors();
+            $summary = $page->get('summary');
+            $this->assertSame('2027-01-01', $summary['from']);
+            $this->assertSame('2027-01-01', $summary['to']);
+            $this->assertSummaryCsv($page->instance());
+            $page->set('from', '2020-01-01');
+            $this->assertSame($summary, $page->get('summary'));
+            foreach (['inactive', 'suspended', 'credential'] as $change) {
+                DB::table('users')->where('id', $admin->id)->update($change === 'credential' ? ['credential_version' => 2] : ['status' => $change]);
+                $page->call('exportCsv')->assertForbidden();
+                DB::table('users')->where('id', $admin->id)->update(['credential_version' => 1, 'status' => 'active']);
+            }
         }
     }
 
