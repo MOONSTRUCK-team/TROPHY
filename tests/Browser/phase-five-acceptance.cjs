@@ -58,6 +58,20 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
       await page.locator('#report-heading').filter({ hasText: new RegExp('^' + label + '$') }).waitFor();
       assert.equal(await button.getAttribute('aria-current'), 'page');
       assert.deepEqual(await page.locator('th[scope=col]').allTextContents(), ['Section', 'Metric', 'Group', 'Value', 'Unit']);
+      const region = page.getByRole('region', { name: 'Scrollable report summary' });
+      await region.focus();
+      assert.equal(await region.evaluate(el => el === document.activeElement), true);
+      const layout = await region.evaluate(el => ({ width: el.clientWidth, content: el.scrollWidth,
+        table: el.querySelector('table').getBoundingClientRect().width,
+        wrapping: getComputedStyle(el.querySelector('table')).overflowWrap }));
+      assert.ok(layout.table >= 768, 'summary retains readable column widths');
+      assert.equal(layout.wrapping, 'normal');
+      if (width === 390) {
+        assert.ok(layout.content > layout.width, 'mobile summary scrolls within its region');
+        await page.keyboard.press('ArrowRight');
+        await page.waitForFunction(() => document.querySelector('[aria-label="Scrollable report summary"]').scrollLeft > 0);
+        await region.evaluate(el => { el.scrollLeft = 0; });
+      }
       const rows = await page.locator('tbody tr').evaluateAll(rows => rows.map(row => Array.from(row.cells, cell => cell.textContent.trim())));
       assert.ok(rows.length > 0);
       const csv = await download(label);
@@ -69,6 +83,7 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
         assert.ok(known, 'owned support aggregate exists');
         assert.equal(known[3], '5');
       }
+      await region.evaluate(el => el.scrollTo({ left: 0, behavior: 'instant' }));
       await shot(page, 'report-' + label.toLowerCase().replaceAll(' ', '-'), width);
     }
     await groups.getByRole('button', { name: 'Users', exact: true }).click();
@@ -408,6 +423,14 @@ exports.run = async ({ browser, base, assetBase, dir, fixture, fixturePath }) =>
     assert.deepEqual(await cardStyle(card, true), reference.hover, 'canonical Mentor card hover shadow/border');
   }
   async function activityStability(page, first, second) {
+    // Existing cards remain visible while the preceding Search is in flight.
+    // Observe detail-only mutations after that explicitly requested work settles.
+    await page.waitForFunction(() => {
+      const form = document.getElementById('activity-search').closest('form');
+      return !form.querySelector('button[type=submit]').disabled
+        && form.getAttribute('aria-busy') === 'false'
+        && form.closest('.activity-workspace').getAttribute('aria-busy') === 'false';
+    });
     await first.scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     await page.evaluate(() => {
