@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\FoundationProbeMail;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Transport\ResendTransport;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -41,6 +42,13 @@ class FoundationMailTest extends TestCase
         $this->assertSame('TROPHY', $sender->getName());
         $mail->assertHasSubject('TROPHY delivery check');
         $mail->assertSeeInText('This is an authorized TROPHY email delivery check.');
+    }
+
+    public function test_resend_transport_resolves_without_sending_mail(): void
+    {
+        config(['services.resend.key' => 're_local_transport_check']);
+
+        $this->assertInstanceOf(ResendTransport::class, Mail::mailer('resend')->getSymfonyTransport());
     }
 
     public function test_public_routes_have_no_mail_sender(): void
