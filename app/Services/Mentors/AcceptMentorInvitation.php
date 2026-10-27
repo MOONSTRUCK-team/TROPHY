@@ -11,6 +11,7 @@ use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\User;
+use App\Rules\BcryptPasswordLength;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ class AcceptMentorInvitation
                         && $credentialVersion === $recipient->credential_version, 410);
                 } else {
                     abort_if($actor || $identity->target_user_id !== null, 410);
-                    Validator::make($data, ['password' => ['required', 'confirmed', Password::min(12)],
+                    Validator::make($data, ['password' => ['required', 'confirmed', Password::min(12), new BcryptPasswordLength],
                         'privacy' => ['required', 'accepted']])->validate();
                     $recipient = app(RegisterAccount::class)->execute([
                         'role' => 'mentor', 'email' => $identity->email, 'password' => $data['password'],

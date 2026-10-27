@@ -5,14 +5,18 @@ namespace App\Actions\Accounts;
 use App\Enums\AccountStatus;
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Rules\BcryptPasswordLength;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class RegisterAccount
 {
     public function execute(array $data): User
     {
+        Validator::make($data, ['password' => ['required', 'string', 'min:12', new BcryptPasswordLength]])->validate();
+
         try {
             return DB::transaction(function () use ($data) {
                 $user = new User(['name' => '', 'email' => strtolower(trim($data['email'])), 'password' => $data['password']]);

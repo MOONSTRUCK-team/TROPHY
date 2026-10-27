@@ -11,6 +11,7 @@ use App\Models\MentorInvitation;
 use App\Models\MentorMailAttempt;
 use App\Models\MentorProfile;
 use App\Models\User;
+use App\Rules\BcryptPasswordLength;
 use App\Services\Accounts\CredentialRevocation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +49,7 @@ class ActivateMentorAccount
             abort_unless($attempt && $attempt->user_id === $recipient->id
                 && $attempt->mentor_profile_id === $profile->id
                 && $attempt->credential_version === $recipient->credential_version, 410);
-            Validator::make($data, ['password' => ['required', 'confirmed', Password::min(12)],
+            Validator::make($data, ['password' => ['required', 'confirmed', Password::min(12), new BcryptPasswordLength],
                 'privacy' => ['required', 'accepted']])->validate();
 
             $recipient->password = $data['password'];

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Accounts\RegisterAccount;
 use App\Http\Controllers\Controller;
+use App\Rules\BcryptPasswordLength;
 use App\Services\Accounts\AccountMailDelivery;
 use App\Support\SafeAccountDestination;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class RegistrationController extends Controller
     public function store(Request $request, RegisterAccount $register, SafeAccountDestination $destination)
     {
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
-        $data = $request->validate(['role' => ['required', Rule::in(['student', 'startup', 'mentor'])], 'email' => ['required', 'email', 'max:255', 'unique:users,email'], 'password' => ['required', 'confirmed', Password::min(12)], 'privacy' => ['required', 'accepted']]);
+        $data = $request->validate(['role' => ['required', Rule::in(['student', 'startup', 'mentor'])], 'email' => ['required', 'email', 'max:255', 'unique:users,email'], 'password' => ['required', 'confirmed', Password::min(12), new BcryptPasswordLength], 'privacy' => ['required', 'accepted']]);
         $user = $register->execute($data);
         try {
             app(AccountMailDelivery::class)->verification($user);

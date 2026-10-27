@@ -4,6 +4,7 @@ namespace App\Services\Accounts;
 
 use App\Models\AdminActionLog;
 use App\Models\User;
+use App\Rules\BcryptPasswordLength;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -47,7 +48,7 @@ class ManualPasswordRecovery
 
     public function consume(string $email, string $token, string $password): void
     {
-        Validator::make(['password' => $password], ['password' => 'required|string|min:12|max:1024'])->validate();
+        Validator::make(['password' => $password], ['password' => ['required', 'string', 'min:12', new BcryptPasswordLength]])->validate();
         DB::transaction(function () use ($email, $token, $password) {
             $user = User::where('email', strtolower(trim($email)))->lockForUpdate()->first();
             if (! $user?->isActive() || ! Password::broker('manual')->tokenExists($user, $token)) {
@@ -56,6 +57,9 @@ class ManualPasswordRecovery
             $issuance = AdminActionLog::whereKey(DB::table('manual_password_reset_tokens')->where('email', $user->email)->value('issuance_id'))->where('target_user_id', $user->id)->where('action', 'password_recovery_issued')->first();
             if (! $issuance) {
                 throw ValidationException::withMessages(['token' => 'This recovery link is invalid or expired. Contact the administrator for a new link.']);
+            }
+            if (Hash::check($password, $user->password)) {
+                throw ValidationException::withMessages(['password' => 'Choose a password different from your current password.']);
             }
             $user->password = Hash::make($password);
             app(CredentialRevocation::class)->revoke($user);
