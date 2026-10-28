@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\MentorshipRequestMailAttempt;
 use App\Services\MentorshipRequests\MentorshipRequestMailDelivery;
+use App\Support\MailTransports;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -39,7 +40,7 @@ class SendMentorshipRequestMail implements ShouldBeEncrypted, ShouldQueue
                     return;
                 }
                 $mailer = config('mail.default');
-                if (! in_array(config("mail.mailers.$mailer.transport"), ['smtp', 'ses', 'ses-v2', 'postmark', 'resend', 'mailgun'], true)) {
+                if (! in_array(config("mail.mailers.$mailer.transport"), MailTransports::DELIVERABLE, true)) {
                     throw new \RuntimeException('Request mail requires a delivery transport.');
                 }
                 Mail::mailer($mailer)->to($attempt->recipient)->send($mail);

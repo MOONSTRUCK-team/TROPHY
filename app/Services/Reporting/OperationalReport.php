@@ -66,7 +66,12 @@ class OperationalReport
         $counts = array_fill_keys(['Accepted', 'Cancelled', 'Expired', 'Open'], 0);
         $now = now();
         foreach ($invitations as $invitation) {
-            $state = $invitation->accepted_at ? 'Accepted' : ($invitation->cancelled_at ? 'Cancelled' : ($now->gte(Carbon::parse($invitation->expires_at)) ? 'Expired' : 'Open'));
+            $state = match (true) {
+                $invitation->accepted_at !== null => 'Accepted',
+                $invitation->cancelled_at !== null => 'Cancelled',
+                $now->gte(Carbon::parse($invitation->expires_at)) => 'Expired',
+                default => 'Open',
+            };
             $counts[$state]++;
         }
         $section = 'Invitations originally issued in period';

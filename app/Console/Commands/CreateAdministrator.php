@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Rules\BcryptPasswordLength;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -19,7 +20,7 @@ class CreateAdministrator extends Command
         $name = $this->ask('Name');
         $password = $this->secret('Password (at least 12 characters)');
         $confirmation = $this->secret('Confirm password');
-        $v = Validator::make(compact('email', 'name', 'password') + ['password_confirmation' => $confirmation], ['email' => 'required|email|max:255|unique:users', 'name' => 'required|string|max:255', 'password' => 'required|string|min:12|max:1024|confirmed']);
+        $v = Validator::make(compact('email', 'name', 'password') + ['password_confirmation' => $confirmation], ['email' => 'required|email|max:255|unique:users', 'name' => 'required|string|max:255', 'password' => ['required', 'string', 'min:12', new BcryptPasswordLength, 'confirmed']]);
         if ($v->fails()) {
             $this->error($v->errors()->first());
 

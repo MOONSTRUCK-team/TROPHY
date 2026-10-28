@@ -6,6 +6,7 @@ use App\Mail\AccountPasswordResetMail;
 use App\Mail\AccountVerificationMail;
 use App\Models\AccountMailAttempt;
 use App\Models\User;
+use App\Support\MailTransports;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -48,7 +49,7 @@ class SendAccountMail implements ShouldBeEncrypted, ShouldQueue
                     return;
                 }
                 $mailer = config('mail.default');
-                if (! in_array(config("mail.mailers.$mailer.transport"), ['smtp', 'ses', 'ses-v2', 'postmark', 'resend', 'mailgun'], true)) {
+                if (! in_array(config("mail.mailers.$mailer.transport"), MailTransports::DELIVERABLE, true)) {
                     throw new \RuntimeException('Credential mail requires a delivery transport.');
                 }
                 Mail::mailer($mailer)->to($attempt->recipient)->send($attempt->kind === 'recovery' ? new AccountPasswordResetMail($this->url) : new AccountVerificationMail($this->url));

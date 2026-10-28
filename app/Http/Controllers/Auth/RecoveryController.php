@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Rules\BcryptPasswordLength;
 use App\Services\Accounts\EmailPasswordRecovery;
 use App\Services\Accounts\ManualPasswordRecovery;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class RecoveryController extends Controller
 
     public function store(Request $r, EmailPasswordRecovery $service)
     {
-        $data = $r->validate(['email' => 'required|string|max:255', 'token' => 'required|string|max:255', 'password' => 'required|string|min:12|max:1024|confirmed']);
+        $data = $r->validate(['email' => 'required|string|max:255', 'token' => 'required|string|max:255', 'password' => ['required', 'string', 'min:12', new BcryptPasswordLength, 'confirmed']]);
         $service->consume($data['email'], $data['token'], $data['password']);
         Auth::logout();
         $r->session()->invalidate();
@@ -59,7 +60,7 @@ class RecoveryController extends Controller
 
     public function manualStore(Request $r, ManualPasswordRecovery $service)
     {
-        $data = $r->validate(['email' => 'required|string|max:255', 'token' => 'required|string|max:255', 'password' => 'required|string|min:12|max:1024|confirmed']);
+        $data = $r->validate(['email' => 'required|string|max:255', 'token' => 'required|string|max:255', 'password' => ['required', 'string', 'min:12', new BcryptPasswordLength, 'confirmed']]);
         $service->consume($data['email'], $data['token'], $data['password']);
         Auth::logout();
         $r->session()->invalidate();
