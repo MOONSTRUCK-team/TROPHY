@@ -8,9 +8,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('trophy:scheduled-mail-probe')
-    ->everyMinute()
-    ->environments(['local', 'testing'])
-    ->when(fn () => (bool) config('mail.foundation_probe.enabled'));
+if (app()->environment(['local', 'testing']) && config('mail.foundation_probe.enabled')) {
+    Schedule::command('trophy:scheduled-mail-probe')->everyMinute();
+}
 
-Schedule::command('trophy:process-mentorship-requests')->everyMinute()->withoutOverlapping(5);
+Schedule::command('trophy:process-mentorship-requests')->hourly()->withoutOverlapping(5);
