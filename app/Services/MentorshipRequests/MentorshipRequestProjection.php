@@ -34,7 +34,10 @@ class MentorshipRequestProjection
             if ($requesterProfile) {
                 foreach (app(ProfileCompleteness::class)->fields($requester->role === UserRole::Startup) as $key => [$label]) {
                     if (! in_array($key, ['contact_email', 'contact_phone'], true)) {
-                        $fields[$key] = ['label' => $label, 'value' => $requesterProfile->$key];
+                        $value = $key === 'industry_domains'
+                            ? DB::table('industry_domains')->whereIn('id', $requesterProfile->industryDomainIds())->orderBy('name')->pluck('name')->implode(', ')
+                            : $requesterProfile->$key;
+                        $fields[$key] = ['label' => $label, 'value' => $value];
                     }
                 }
             }

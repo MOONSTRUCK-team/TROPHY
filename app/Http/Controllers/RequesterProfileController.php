@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 class RequesterProfileController extends Controller
 {
@@ -21,10 +22,10 @@ class RequesterProfileController extends Controller
         $startup = $r->user()->role === UserRole::Startup;
         $profile = $startup ? $r->user()->startupProfile()->firstOrFail() : $r->user()->studentProfile()->firstOrFail();
         $domains = Schema::hasTable('industry_domains') ? IndustryDomain::where('active', true)->orderBy('name')->get() : collect();
-        $unavailableDomain = $startup && $profile->industry_domain_id && Schema::hasTable('industry_domains')
-            ? IndustryDomain::whereKey($profile->industry_domain_id)->where('active', false)->first(['id', 'name']) : null;
+        $selectedDomains = $startup ? $profile->industryDomainIds() : [];
+        $domainChoices = $domains->merge(IndustryDomain::whereIn('id', $selectedDomains)->where('active', false)->orderBy('name')->get());
 
-        return view('account.profile', ['profile' => $profile, 'fields' => $c->fields($startup), 'missing' => $c->missingFields($profile), 'startup' => $startup, 'domains' => $domains, 'unavailableDomain' => $unavailableDomain]);
+        return view('account.profile', ['profile' => $profile, 'fields' => $c->fields($startup), 'missing' => $c->missingFields($profile), 'startup' => $startup, 'domains' => $domains, 'domainChoices' => $domainChoices, 'selectedDomains' => $selectedDomains]);
     }
 
     public function save(SaveRequesterProfileRequest $r, ProfileCompleteness $c, SafeAccountDestination $destination)
@@ -33,7 +34,19 @@ class RequesterProfileController extends Controller
             $user = User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
             abort_unless($user->isActive() && $user->isRequester() && $r->session()->get('credential_version') === $user->credential_version, 403);
             $profile = $user->role === UserRole::Startup ? $user->startupProfile()->firstOrFail() : $user->studentProfile()->firstOrFail();
-            $profile->fill($r->validated());
+            $data = $r->validated();
+            if ($user->role === UserRole::Startup) {
+                $ids = $data['industry_domains'] ?? [];
+                // Lock selected categories through the pivot write, rechecking active status.
+                $active = IndustryDomain::whereIn('id', $ids)->orderBy('id')->sharedLock()->get();
+                if ($active->count() !== count($ids) || $active->contains(fn ($domain) => ! $domain->active)) {
+                    throw ValidationException::withMessages(['industry_domains' => 'Choose active industry / domain categories.']);
+                }
+                unset($data['industry_domains']);
+                $profile->industry_domain_id = null;
+                $profile->industryDomains()->sync($ids);
+            }
+            $profile->fill($data);
             $complete = $c->isComplete($profile);
             $profile->completed_at = $complete ? ($profile->completed_at ?? now()) : null;
             $profile->save();

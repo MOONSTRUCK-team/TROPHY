@@ -143,7 +143,7 @@ class Users extends Page
         // final six public-to-administration list fields across the view boundary.
         $ids = $users->pluck('id');
         $students = StudentProfile::whereIn('user_id', $ids)->get(array_merge(['id', 'user_id'], array_keys($requesterCompleteness->fields(false))))->keyBy('user_id');
-        $startups = StartupProfile::whereIn('user_id', $ids)->get(array_merge(['id', 'user_id'], array_keys($requesterCompleteness->fields(true))))->keyBy('user_id');
+        $startups = StartupProfile::with('industryDomains')->whereIn('user_id', $ids)->get(array_merge(['id', 'user_id'], $requesterCompleteness->storageFields(true)))->keyBy('user_id');
         $mentors = MentorProfile::whereIn('user_id', $ids)->get(array_merge(['id', 'user_id'], array_keys($mentorCompleteness->rules(true))))->keyBy('user_id');
         $users->through(function ($user) use ($students, $startups, $mentors, $requesterCompleteness, $mentorCompleteness) {
             $profile = match ($user->role) {

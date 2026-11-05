@@ -9,7 +9,7 @@
     'goals' => 'goals', 'role_in_startup' => 'role_in_startup', 'startup_name' => 'startup_name',
     'description' => 'description', 'website' => 'website', 'year_founded' => 'year_founded',
     'team_size' => 'team_size', 'development_stage' => 'development_stage',
-    'industry_domain_id' => 'industry_domain_id', 'support_needed' => 'support_needed',
+    'industry_domains' => 'industry_domains', 'support_needed' => 'support_needed',
 ]])
 @if(session('status'))<p class="form-status" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())

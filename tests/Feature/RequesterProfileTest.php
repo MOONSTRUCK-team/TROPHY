@@ -33,15 +33,15 @@ class RequesterProfileTest extends TestCase
         $catalogs->save($admin, 'industry_domains', $id, 'Historical startup domain', 1);
         $catalogs->setActive($admin, 'industry_domains', $id, false, 1);
         $this->assertSame($before, $profile->fresh()->getAttributes());
-        $this->assertContains('industry_domain_id', app(ProfileCompleteness::class)->missingFields($profile));
+        $this->assertContains('industry_domains', app(ProfileCompleteness::class)->missingFields($profile));
         $this->signIn($owner);
         $response = $this->get('/account/profile')->assertOk()->assertSee('Historical startup domain')
             ->assertSee('Unavailable')->assertSee('Your profile is incomplete.');
         $this->assertNotContains($id, $response->viewData('domains')->pluck('id')->all());
         $newOwner = $this->requester('startup');
         $this->signIn($newOwner);
-        $this->put('/account/profile', ['contact_email' => $newOwner->email, 'industry_domain_id' => $id])
-            ->assertSessionHasErrors('industry_domain_id');
+        $this->put('/account/profile', ['contact_email' => $newOwner->email, 'industry_domains' => [$id]])
+            ->assertSessionHasErrors('industry_domains.0');
         $this->assertNotSame($id, $newOwner->startupProfile()->firstOrFail()->industry_domain_id);
         $this->signIn($admin);
         $catalogs->setActive($admin, 'industry_domains', $id, true, 1);
@@ -50,8 +50,8 @@ class RequesterProfileTest extends TestCase
         $this->get('/account/profile')->assertOk()->assertSee('Historical startup domain')->assertSee('Your profile is complete.');
         $this->assertDatabaseHas('industry_domains', ['id' => $id, 'name' => 'Historical startup domain', 'active' => true]);
         $this->signIn($newOwner);
-        $this->put('/account/profile', ['contact_email' => $newOwner->email, 'industry_domain_id' => $id])
+        $this->put('/account/profile', ['contact_email' => $newOwner->email, 'industry_domains' => [$id]])
             ->assertSessionHasNoErrors()->assertRedirect();
-        $this->assertSame($id, $newOwner->startupProfile()->firstOrFail()->industry_domain_id);
+        $this->assertSame([$id], $newOwner->startupProfile()->firstOrFail()->industryDomainIds());
     }
 }

@@ -222,7 +222,10 @@ class OperationalReport
                 foreach (['student' => 'studentProfile', 'startup' => 'startupProfile', 'mentor' => 'mentorProfile'] as $role => $relation) {
                     $users->filter(fn ($user) => $user->role->value === $role)->load([$relation => function ($q) use ($role) {
                         $service = $role === 'mentor' ? app(MentorProfileCompleteness::class) : app(ProfileCompleteness::class);
-                        $fields = array_keys($role === 'mentor' ? $service->rules(true) : $service->rules($role === 'startup', true));
+                        $fields = $role === 'mentor' ? array_keys($service->rules(true)) : $service->storageFields($role === 'startup');
+                        if ($role === 'startup') {
+                            $q->with('industryDomains');
+                        }
                         $q->select(array_unique(['id', 'user_id', ...$fields]));
                     }]);
                 }
