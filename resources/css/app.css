@@ -71,6 +71,17 @@ h3 { font-size:21px; letter-spacing:-.025em; }
 .empty-state { grid-column:1/-1; padding:32px; background:var(--surface); border-radius:8px; border:1px solid var(--line); }
 .empty-state p { color:var(--muted); margin-bottom:0; }
 .site-footer { background:var(--surface); border-top:1px solid var(--line); margin-top:24px; }
+.project-contact { border-bottom:1px solid var(--line); }
+.project-contact-inner { max-width:1180px; margin:auto; padding:48px 32px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:32px 64px; }
+.project-contact h2 { margin:0; font-size:36px; letter-spacing:-1px; }
+.project-contact-details { min-width:0; font-style:normal; }
+.project-contact-details dl { margin:0; display:grid; gap:18px; }
+.project-contact-details dl > div { display:grid; grid-template-columns:145px minmax(0,1fr); gap:8px 24px; }
+.project-contact-details dt { font-size:13px; color:var(--muted); }
+.project-contact-details dd { margin:0; font-size:15px; overflow-wrap:anywhere; }
+.project-contact-details a { text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:800px) { .project-contact-inner { grid-template-columns:minmax(0,1fr); gap:24px; } }
+@media(max-width:620px) { .project-contact-inner { padding:32px 22px; } .project-contact-details dl > div { grid-template-columns:minmax(0,1fr); gap:4px; } }
 .footer-inner { min-height:100px; display:flex; gap:25px; align-items:center; font-size:12px; color:var(--muted); }
 .footer-brand { display:inline-flex; flex-shrink:0; }
 .footer-brand .brand-logo { width:112px; }

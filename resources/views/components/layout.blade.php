@@ -13,7 +13,9 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <livewire:public-navigation />
     <main id="main" class="page-shell" tabindex="-1">{{ $slot }}</main>
-    <footer class="site-footer"><div class="footer-inner"><a class="footer-brand" href="{{ route('home') }}" aria-label="TROPHY home"><img class="brand-logo" src="{{ asset('images/trophy-logo.svg') }}" alt="TROPHY" width="190" height="109" loading="lazy"></a><p>Connecting people. Opening possibilities.</p><a href="{{ route('home') }}">Home</a></div>
+    <footer class="site-footer">
+        <x-project-contact />
+        <div class="footer-inner"><a class="footer-brand" href="{{ route('home') }}" aria-label="TROPHY home"><img class="brand-logo" src="{{ asset('images/trophy-logo.svg') }}" alt="TROPHY" width="190" height="109" loading="lazy"></a><p>Connecting people. Opening possibilities.</p><a href="{{ route('home') }}">Home</a></div>
         <div class="project-support" aria-label="Project support and funding">
             <div class="project-support-logos">
                 <img class="project-support-climate" src="{{ asset('images/partners/climate-kic.png') }}" alt="Climate KIC" width="3770" height="1380" loading="lazy">
