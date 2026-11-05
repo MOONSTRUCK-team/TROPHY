@@ -52,7 +52,7 @@
         @elseif($profile->joining_path === \App\Enums\MentorJoiningPath::AdminCreated->value)
             <p>An administrator started your private profile. Check the information, complete the required fields, explicitly confirm that you checked it, and give public-display consent before publication. You can save progress and return later. A rejection or administrator restriction still applies.</p>
         @else
-            <p>Saving a complete profile with confirmed email and public-display consent sends it for review automatically.</p>
+            <p>Your profile is sent for review automatically once your saved profile is complete, your email is confirmed and public-display consent is recorded.</p>
         @endif
         <form method="POST" action="{{ route('account.mentor.save') }}" class="account-form">
             @csrf
