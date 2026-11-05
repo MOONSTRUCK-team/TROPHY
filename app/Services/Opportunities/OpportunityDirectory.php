@@ -40,7 +40,7 @@ class OpportunityDirectory
         }
         if ($filters['to'] ?? '') {
             // An exclusive next-day bound includes every instant of the selected local day, including DST days.
-            $query->where('occurs_at', '<', Carbon::parse($filters['to'], 'Europe/Belgrade')->startOfDay()->addDay()->utc());
+            $query->whereRaw('COALESCE(starts_at, occurs_at) < ?', [Carbon::parse($filters['to'], 'Europe/Belgrade')->startOfDay()->addDay()->utc()]);
         }
 
         return $query->orderByRaw('CASE WHEN occurs_at >= ? THEN 0 ELSE 1 END ASC', [$cutoff])
@@ -58,6 +58,8 @@ class OpportunityDirectory
         return ['id' => $item->id, 'title' => $item->title, 'category' => $item->category,
             'short_description' => Str::limit($item->description, 180), 'source' => $item->source,
             'occurs_at' => $item->occurs_at->toISOString(),
+            'starts_at' => $item->starts_at?->toISOString(),
+            'start_date' => $item->starts_at?->setTimezone('Europe/Belgrade')->format('d.m.Y.'),
             'date_label' => $item->category === 'event' ? 'Event date' : 'Application deadline',
             'date' => $item->occurs_at->setTimezone('Europe/Belgrade')->format('d.m.Y.'),
             'url' => route('opportunities.show', $item->id)];

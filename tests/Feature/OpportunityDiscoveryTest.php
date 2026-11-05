@@ -72,7 +72,7 @@ class OpportunityDiscoveryTest extends TestCase
             $this->get('/opportunities/'.$id)->assertNotFound();
         }
         $detail = app(OpportunityDirectory::class)->publicDetail($past->id);
-        $this->assertSame(['id', 'title', 'category', 'short_description', 'source', 'occurs_at', 'date_label', 'date', 'url', 'description', 'external_link'], array_keys($detail));
+        $this->assertSame(['id', 'title', 'category', 'short_description', 'source', 'occurs_at', 'starts_at', 'start_date', 'date_label', 'date', 'url', 'description', 'external_link'], array_keys($detail));
         foreach (['javascript:alert(1)', 'data:text/html,evil', '//example.test', 'ftp://example.test'] as $unsafe) {
             $past->forceFill(['external_link' => $unsafe])->save();
             $this->get('/opportunities/'.$past->id)->assertOk()->assertDontSee('href="'.$unsafe.'"', false);

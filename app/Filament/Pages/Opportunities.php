@@ -28,7 +28,7 @@ class Opportunities extends Page
     #[Url]
     public mixed $page = 1;
 
-    public array $form = ['title' => '', 'category' => '', 'description' => '', 'source' => '', 'occurs_at' => '', 'external_link' => ''];
+    public array $form = ['title' => '', 'category' => '', 'description' => '', 'source' => '', 'starts_at' => '', 'occurs_at' => '', 'external_link' => ''];
 
     public string $internalNote = '';
 
@@ -112,6 +112,7 @@ class Opportunities extends Page
             'archived_from_status' => $record->archived_from_status, 'archive_reason' => $record->archive_reason,
             'published_at' => $record->published_at?->timezone('Europe/Belgrade')->format('d.m.Y.')];
         $this->form = $record->only(['title', 'category', 'description', 'source', 'external_link']);
+        $this->form['starts_at'] = $record->starts_at?->timezone('Europe/Belgrade')->format('Y-m-d') ?? '';
         $this->form['occurs_at'] = $record->occurs_at->timezone('Europe/Belgrade')->format('Y-m-d');
         $this->internalNote = '';
         $this->reason = '';
@@ -133,7 +134,8 @@ class Opportunities extends Page
             $selected = $this->selectedId ? $this->selectedRecord() : null;
             $creating = $selected === null;
             if (! $creating) {
-                Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d']])->validate();
+                Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d'], 'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
+                $data['starts_at'] = empty($data['starts_at']) ? null : Carbon::parse($data['starts_at'], 'Europe/Belgrade')->startOfDay()->utc()->toIso8601String();
                 $data['occurs_at'] = Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->startOfDay()->utc()->toIso8601String();
             }
             if ($creating) {
@@ -286,7 +288,7 @@ class Opportunities extends Page
         $this->page = is_scalar($this->page) && preg_match('/^[1-9][0-9]{0,5}$/D', (string) $this->page) ? (int) $this->page : 1;
         $records = Opportunity::query()->when($this->status !== 'all', fn ($query) => $query->where('status', $this->status))
             ->when($this->search !== '', fn ($query) => $query->whereRaw('title ILIKE ?', ['%'.addcslashes($this->search, '\\%_').'%']))
-            ->orderByDesc('id')->paginate(20, ['id', 'title', 'status', 'category', 'occurs_at'], 'page', $this->page)
+            ->orderByDesc('id')->paginate(20, ['id', 'title', 'status', 'category', 'starts_at', 'occurs_at'], 'page', $this->page)
             ->withPath(static::getUrl())->appends(['status' => $this->status, 'search' => $this->search])->fragment('opportunity-results');
 
         return ['opportunities' => $records, 'history' => $this->historyTargetId
