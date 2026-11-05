@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\MentorApprovalStatus;
 use App\Enums\MentorAvailability;
+use App\Enums\MentorJoiningPath;
 use App\Enums\UserRole;
 use App\Http\Requests\SaveMentorProfileRequest;
 use App\Http\Requests\SetMentorConsentRequest;
@@ -50,7 +51,11 @@ class MentorProfileController extends Controller
         $message = match ($profile->approval_status) {
             MentorApprovalStatus::Approved => 'Your profile is saved. Your approval remains valid.',
             MentorApprovalStatus::Pending => 'Pending review — your profile is private. You can keep editing; administrators review your latest saved profile.',
-            default => 'Your progress is saved. Your profile remains private.',
+            default => $profile->joining_path === MentorJoiningPath::SelfRegistration->value
+                && in_array($profile->approval_status, [MentorApprovalStatus::Draft, MentorApprovalStatus::ChangesRequested], true)
+                && $profile->completed_at && ! $request->user()->fresh()->hasVerifiedEmail()
+                ? 'Your profile is saved, but has not been sent for review. Confirm your login email to send it to administrators.'
+                : 'Your progress is saved. Your profile remains private.',
         };
 
         return redirect()->route('account.mentor')->with('status', $message);

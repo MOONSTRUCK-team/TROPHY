@@ -12,6 +12,15 @@
         <p><a class="text-link" href="{{ route('mentorship-requests.incoming') }}">Incoming requests</a></p>
 <div class="completion-notice" role="status">
             <strong>Your profile is {{ $missing ? 'incomplete' : 'complete' }}.</strong>
+            @if($profile->joining_path === \App\Enums\MentorJoiningPath::SelfRegistration->value
+                && in_array($profile->approval_status, [\App\Enums\MentorApprovalStatus::Draft, \App\Enums\MentorApprovalStatus::ChangesRequested])
+                && !auth()->user()->hasVerifiedEmail())
+                <p><strong>Not submitted for review</strong></p>
+                <p>Confirm your login email before your profile can enter Waiting for review. <a href="{{ route('verification.notice') }}">Confirm your email</a> to check delivery or request another confirmation.</p>
+                @if(!$missing && $profile->public_consent_at && !$profile->consent_withdrawn_at && !$profile->hidden_at)
+                    <p>Your saved profile and consent are ready. Confirming your email will send it for review automatically.</p>
+                @endif
+            @endif
             <p>{{ $isPublic ? 'Your profile is eligible for public display.' : 'Your profile is private.' }} Review status: {{ str_replace('_', ' ', $profile->approval_status->value) }}.</p>
             @if($profile->hidden_at)
                 <p>An administrator has hidden your profile. Reason: {{ $profile->hide_reason }}. Saving or changing consent will not remove this restriction.</p>

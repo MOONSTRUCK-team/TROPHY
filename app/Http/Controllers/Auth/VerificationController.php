@@ -34,7 +34,13 @@ class VerificationController extends Controller
         $profile = $user->mentorProfile;
         if ($profile?->joining_path === MentorJoiningPath::SelfRegistration->value
             && in_array($profile->approval_status, [MentorApprovalStatus::Draft, MentorApprovalStatus::ChangesRequested], true)) {
-            app(SaveMentorProfile::class)->execute($user, [], (int) $request->session()->get('credential_version'));
+            $profile = app(SaveMentorProfile::class)->execute($user, [], (int) $request->session()->get('credential_version'));
+        }
+
+        if ($profile?->joining_path === MentorJoiningPath::SelfRegistration->value) {
+            return redirect()->route('account.mentor')->with('status', $profile->approval_status === MentorApprovalStatus::Pending
+                ? 'Your email is confirmed. Your profile has been sent to administrators for review.'
+                : 'Your email is confirmed. Review your profile status and any remaining requirements below.');
         }
 
         return redirect($destination->afterLogin($request) ?? route('verification.notice'))->with('status', 'Your email is confirmed.');

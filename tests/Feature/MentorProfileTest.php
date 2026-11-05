@@ -72,6 +72,33 @@ class MentorProfileTest extends TestCase
         Livewire::test(MentorReviews::class)->assertSee($profile->full_name);
     }
 
+    public function test_complete_unverified_mentor_sees_the_review_blocker_and_next_step(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $user = $this->mentor();
+        $this->actingAs($user)->withSession(['credential_version' => 1])
+            ->put(route('account.mentor.save'), $this->completeData() + ['public_display_consent' => '1'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('account.mentor'))
+            ->assertSessionHas('status', 'Your profile is saved, but has not been sent for review. Confirm your login email to send it to administrators.');
+        $this->get(route('account.mentor'))->assertOk()->assertSeeInOrder([
+            'Your profile is complete.', 'Not submitted for review', 'Confirm your login email', 'Professional details',
+        ])->assertSee('href="'.route('verification.notice').'"', false);
+        $profile = $user->mentorProfile()->firstOrFail();
+        $this->assertSame(MentorApprovalStatus::Draft, $profile->approval_status);
+        $this->assertNull($profile->submitted_at);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($admin)->withSession(['credential_version' => 1]);
+        Livewire::test(MentorReviews::class)->assertDontSee($profile->full_name);
+
+        $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+        $this->actingAs($user)->withSession(['credential_version' => 1])->get($url)
+            ->assertRedirect(route('account.mentor'));
+        $this->get(route('account.mentor'))->assertOk()->assertSee('Pending review')->assertDontSee('Not submitted for review');
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->fresh()->approval_status);
+        $this->actingAs($admin)->withSession(['credential_version' => 1]);
+        Livewire::test(MentorReviews::class)->assertSee($profile->full_name);
+    }
+
     public function test_separate_consent_as_last_step_submits_only_an_eligible_profile(): void
     {
         $savedData = $this->completeData();
