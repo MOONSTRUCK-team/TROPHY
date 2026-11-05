@@ -20,7 +20,7 @@ class SaveRequesterProfileRequest extends FormRequest
             $v = $this->input($k);
             if (is_string($v)) {
                 $v = trim($v);
-            } $data[$k] = $v === '' ? null : $v;
+            } $data[$k] = $k === 'industry_domains' && ($v === null || $v === '') ? [] : ($v === '' ? null : $v);
         } $this->merge($data);
     }
 

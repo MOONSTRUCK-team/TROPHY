@@ -270,6 +270,7 @@ class OpportunityLifecycleTest extends TestCase
         DB::table('admin_action_logs')->insert(['actor_id' => $admin->id, 'invitation_id' => $invitation, 'action' => 'mentor_invited']);
         $before = DB::table('admin_action_logs')->orderBy('id')->get()->map(fn ($row) => (array) $row)->all();
         $migration->up();
+        (require database_path('migrations/2026_11_05_110000_add_start_date_to_opportunities.php'))->up();
         foreach ($before as $row) {
             $this->assertEquals($row, array_intersect_key((array) DB::table('admin_action_logs')->find($row['id']), $row));
         }

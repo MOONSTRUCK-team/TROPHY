@@ -2,6 +2,8 @@
 
 namespace App\Services\Mentors;
 
+use App\Enums\MentorApprovalStatus;
+use App\Enums\MentorJoiningPath;
 use App\Enums\UserRole;
 use App\Http\Requests\SetMentorConsentRequest;
 use App\Models\MentorProfile;
@@ -14,7 +16,7 @@ class SetMentorConsent
 {
     public function execute(User $actor, array $data, int $credentialVersion): MentorProfile
     {
-        return DB::transaction(function () use ($actor, $data, $credentialVersion) {
+        $profile = DB::transaction(function () use ($actor, $data, $credentialVersion) {
             $user = User::whereKey($actor->id)->lockForUpdate()->firstOrFail();
             abort_unless($user->isActive() && $user->role === UserRole::Mentor && $credentialVersion === $user->credential_version, 403);
             $profile = $user->mentorProfile()->lockForUpdate()->firstOrFail();
@@ -39,8 +41,14 @@ class SetMentorConsent
             $profile->consent_version++;
             $profile->save();
 
-            // Consent records permission only. Publication checks all other current gates.
+            // Publication still requires every approval and visibility gate.
             return $profile;
         });
+        if ($data['consent'] && $profile->joining_path === MentorJoiningPath::SelfRegistration->value
+            && in_array($profile->approval_status, [MentorApprovalStatus::Draft, MentorApprovalStatus::ChangesRequested], true)) {
+            return app(SaveMentorProfile::class)->execute($actor, [], $credentialVersion);
+        }
+
+        return $profile;
     }
 }

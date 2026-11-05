@@ -58,10 +58,12 @@ class MentorProfileController extends Controller
 
     public function consent(SetMentorConsentRequest $request, SetMentorConsent $consent)
     {
-        $consent->execute($request->user(), $request->validated(), $request->session()->get('credential_version'));
+        $profile = $consent->execute($request->user(), $request->validated(), $request->session()->get('credential_version'));
 
         return redirect()->route('account.mentor')->with('status', $request->boolean('consent')
-            ? 'Public-display consent recorded. Any remaining approval, completeness or administrator restriction still applies.'
+            ? ($profile->approval_status === MentorApprovalStatus::Pending
+                ? 'Public-display consent recorded. Pending review — your profile has been sent to administrators for review.'
+                : 'Public-display consent recorded. Any remaining approval, completeness or administrator restriction still applies.')
             : 'Public-display consent withdrawn. Your profile is no longer eligible for public display.');
     }
 }

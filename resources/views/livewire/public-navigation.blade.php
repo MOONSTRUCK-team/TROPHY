@@ -1,6 +1,6 @@
 <header class="site-header" x-on:keydown.escape.window="$wire.close(); $refs.menuButton?.focus()">
     <div class="header-inner">
-        <a class="wordmark" href="{{ route('home') }}" aria-label="TROPHY home"><span class="brand-mark" aria-hidden="true">t</span>TROPHY<span class="brand-caption">CONNECT & GROW</span></a>
+        <a class="wordmark" href="{{ route('home') }}" aria-label="TROPHY home"><img class="brand-logo" src="{{ asset('images/trophy-logo.svg') }}" alt="TROPHY" width="190" height="109"></a>
         <nav class="desktop-nav" aria-label="Main navigation">
             @foreach (['home' => 'Home', 'mentors.index' => 'Mentors', 'opportunities.index' => 'Opportunities'] as $route => $label)
                 <a href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>

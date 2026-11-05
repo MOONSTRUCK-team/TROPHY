@@ -17,6 +17,7 @@ class MentorTaxonomies extends Page
 
     public string $catalog = 'expertise_areas';
 
+    #[Locked]
     public ?int $categoryId = null;
 
     public string $name = '';
@@ -65,6 +66,9 @@ class MentorTaxonomies extends Page
         $this->catalog = $catalog;
         $this->categoryId = $id;
         $this->name = $category->name;
+        $this->statusMessage = null;
+        $this->resetValidation();
+        $this->dispatch('category-edit');
     }
 
     public function setActive(string $catalog, int $id, bool $active): void

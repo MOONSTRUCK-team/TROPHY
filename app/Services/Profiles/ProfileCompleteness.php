@@ -14,7 +14,14 @@ class ProfileCompleteness
     {
         $base = ['full_name' => ['Name', 255], 'contact_email' => ['Contact email', 255], 'contact_phone' => ['Phone (optional)', 50], 'location' => ['Location', 255]];
 
-        return $startup ? $base + ['role_in_startup' => ['Role in startup', 255], 'startup_name' => ['Startup name', 255], 'description' => ['Startup description', 2000], 'industry_domain_id' => ['Industry / domain', null], 'development_stage' => ['Development stage', null], 'year_founded' => ['Year founded', null], 'team_size' => ['Team size', null], 'website' => ['Website (optional)', 2048], 'support_needed' => ['Support needed', 3000]] : $base + ['institution' => ['Institution / organization', 255], 'field_of_interest' => ['Study area / interest', 255], 'biography' => ['Biography (optional)', 2000], 'goals' => ['Goals', 3000]];
+        return $startup ? $base + ['role_in_startup' => ['Role in startup', 255], 'startup_name' => ['Startup name', 255], 'description' => ['Startup description', 2000], 'industry_domains' => ['Industry / domain', null], 'development_stage' => ['Development stage', null], 'year_founded' => ['Year founded', null], 'team_size' => ['Team size', null], 'website' => ['Website (optional)', 2048], 'support_needed' => ['Support needed', 3000]] : $base + ['institution' => ['Institution / organization', 255], 'field_of_interest' => ['Study area / interest', 255], 'biography' => ['Biography (optional)', 2000], 'goals' => ['Goals', 3000]];
+    }
+
+    public function storageFields(bool $startup): array
+    {
+        $fields = array_keys($this->fields($startup));
+
+        return $startup ? [...array_diff($fields, ['industry_domains']), 'industry_domain_id'] : $fields;
     }
 
     public function rules(bool $startup, bool $complete = false): array
@@ -33,9 +40,11 @@ class ProfileCompleteness
             $rules['team_size'] = array_merge($rules['team_size'], ['integer', 'min:1', 'max:2147483647']);
             $rules['development_stage'][] = 'in:idea,prototype,early_market,growth';
             $rules['website'][] = 'url:http,https';
-            $rules['industry_domain_id'][] = 'integer';
+            $rules['industry_domains'][] = 'array';
+            $rules['industry_domains'][] = 'max:100';
+            $rules['industry_domains.*'] = ['integer', 'distinct'];
             if (Schema::hasTable('industry_domains')) {
-                $rules['industry_domain_id'][] = Rule::exists('industry_domains', 'id')->where('active', true);
+                $rules['industry_domains.*'][] = Rule::exists('industry_domains', 'id')->where('active', true);
             }
         }
 
@@ -45,9 +54,13 @@ class ProfileCompleteness
     public function missingFields(StudentProfile|StartupProfile $profile): array
     {
         $startup = $profile instanceof StartupProfile;
-        $validator = Validator::make($profile->getAttributes(), $this->rules($startup, true));
+        $data = $profile->getAttributes();
+        if ($startup) {
+            $data['industry_domains'] = $profile->industryDomainIds();
+        }
+        $validator = Validator::make($data, $this->rules($startup, true));
 
-        return array_keys($validator->errors()->messages());
+        return array_values(array_unique(array_map(fn ($key) => explode('.', $key)[0], array_keys($validator->errors()->messages()))));
     }
 
     public function isComplete(StudentProfile|StartupProfile $profile): bool

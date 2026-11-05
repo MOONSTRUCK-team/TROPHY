@@ -21,7 +21,10 @@ class OpportunityLifecycle
         return DB::transaction(function () use ($actor, $data, $credentialVersion, $note) {
             $admin = $this->administrator($actor, $credentialVersion);
             $fields = $this->fields($data);
-            Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d']])->validate();
+            Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d'], 'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
+            if (! empty($data['starts_at'])) {
+                $fields['starts_at'] = Carbon::parse($data['starts_at'], 'Europe/Belgrade')->startOfDay()->utc();
+            }
             $fields['occurs_at'] = Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->startOfDay()->utc();
             $note = $this->note($note);
             $current = new Opportunity($fields);
@@ -167,8 +170,10 @@ class OpportunityLifecycle
             'description' => ['required', 'string', 'max:10000'],
             'source' => ['required', 'string', 'max:255'],
             'occurs_at' => ['required', 'date'],
+            'starts_at' => ['nullable', 'date', 'before_or_equal:occurs_at'],
             'external_link' => ['required', 'string', 'max:2048', 'url:http,https'],
         ])->validate();
+        $fields['starts_at'] = empty($fields['starts_at']) ? null : Carbon::parse($fields['starts_at'])->utc();
         $fields['occurs_at'] = Carbon::parse($fields['occurs_at'])->utc();
 
         return $fields;
@@ -187,7 +192,7 @@ class OpportunityLifecycle
         AdminActionLog::create([
             'actor_id' => $admin->id, 'performed_by' => $admin->id, 'action' => $action,
             'target_type' => 'opportunity', 'target_id' => $current->id, 'target_label' => $current->title,
-            'target_snapshot' => $current->only(['id', 'title', 'source', 'category', 'status', 'occurs_at', 'published_at',
+            'target_snapshot' => $current->only(['id', 'title', 'source', 'category', 'status', 'starts_at', 'occurs_at', 'published_at',
                 'archived_from_status', 'archived_at', 'archived_by', 'archive_reason', 'content_version']),
             'note' => $note, 'created_at' => now(),
         ]);

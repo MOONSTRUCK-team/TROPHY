@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Actions\Accounts\RegisterAccount;
 use App\Enums\MentorApprovalStatus;
 use App\Enums\MentorAvailability;
+use App\Filament\Pages\MentorReviews;
 use App\Filament\Pages\MentorTaxonomies;
 use App\Models\MentorProfile;
 use App\Models\User;
@@ -15,6 +16,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -50,6 +52,58 @@ class MentorProfileTest extends TestCase
         }
 
         return $data;
+    }
+
+    public function test_email_confirmation_as_last_step_submits_saved_profile_once(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $user = $this->mentor();
+        app(SaveMentorProfile::class)->execute($user, $this->completeData() + ['public_display_consent' => true], 1);
+        $this->assertSame(MentorApprovalStatus::Draft, $user->mentorProfile()->first()->approval_status);
+        $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+        $this->actingAs($user)->withSession(['credential_version' => 1])->get($url)->assertRedirect();
+        $this->get($url)->assertRedirect();
+        $profile = $user->mentorProfile()->firstOrFail();
+        $this->assertSame(MentorApprovalStatus::Pending, $profile->approval_status);
+        $this->assertSame(1, $profile->review_cycle);
+        $this->assertDatabaseCount('mentor_mail_attempts', 1);
+        $this->actingAs($admin)->withSession(['credential_version' => 1]);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Livewire::test(MentorReviews::class)->assertSee($profile->full_name);
+    }
+
+    public function test_separate_consent_as_last_step_submits_only_an_eligible_profile(): void
+    {
+        $savedData = $this->completeData();
+        foreach ([true, false] as $complete) {
+            $user = $this->mentor();
+            $user->forceFill(['email_verified_at' => now()])->save();
+            $data = $savedData;
+            if (! $complete) {
+                $data['biography'] = '';
+            }
+            $profile = app(SaveMentorProfile::class)->execute($user, $data, 1);
+            $this->actingAs($user)->withSession(['credential_version' => 1])
+                ->put(route('account.mentor.consent'), ['consent' => '1', 'content_version' => $profile->content_version, 'consent_version' => $profile->consent_version])
+                ->assertSessionHasNoErrors()->assertRedirect();
+            $this->assertSame($complete ? MentorApprovalStatus::Pending : MentorApprovalStatus::Draft, $profile->fresh()->approval_status);
+        }
+    }
+
+    public function test_rename_action_selects_the_correct_category_across_catalogs(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->actingAs($admin)->withSession(['credential_version' => 1]);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $page = Livewire::test(MentorTaxonomies::class);
+        foreach (['industry_domains', 'support_types', 'expertise_areas'] as $table) {
+            $id = DB::table($table)->insertGetId(['name' => 'Original '.$table, 'active' => true]);
+            $page->call('editCategory', $table, $id)->assertSet('catalog', $table)
+                ->assertSet('categoryId', $id)->assertSet('name', 'Original '.$table)->assertDispatched('category-edit')
+                ->set('name', 'Changed '.$table)->call('saveCategory')->assertHasNoErrors();
+            $this->assertDatabaseHas($table, ['id' => $id, 'name' => 'Changed '.$table]);
+            $this->assertSame(1, DB::table($table)->count());
+        }
     }
 
     public function test_complete_verified_consenting_save_enters_pending_once(): void
@@ -215,7 +269,7 @@ class MentorProfileTest extends TestCase
                 ->set('catalog', $table)->set('name', 'New category')->call('saveCategory')->assertHasNoErrors();
             $id = DB::table($table)->where('name', 'New category')->value('id');
             $this->assertNotNull($id);
-            $page->set('categoryId', $id)->set('name', 'Renamed category')->call('saveCategory')->assertHasNoErrors();
+            $page->call('editCategory', $table, $id)->assertSet('categoryId', $id)->set('name', 'Renamed category')->call('saveCategory')->assertHasNoErrors();
             $this->assertDatabaseHas($table, ['id' => $id, 'name' => 'Renamed category', 'active' => true]);
             $page->call('setActive', $table, $id, false)->assertHasNoErrors();
             $this->assertDatabaseHas($table, ['id' => $id, 'active' => false]);

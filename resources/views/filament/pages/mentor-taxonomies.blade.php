@@ -4,7 +4,7 @@
     <p>Opportunity categories are fixed as Funding, Event and Program. Manage opportunities in the Opportunities section.</p>
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
     <x-form-feedback :field-ids="['catalog' => 'catalog', 'name' => 'category-name']" />
-    <form wire:submit="saveCategory" class="account-form" aria-busy="false" wire:loading.attr="aria-busy">
+    <form x-data @category-edit.window="$nextTick(() => { const input = document.getElementById('category-name'); input.scrollIntoView({ block: 'center', behavior: 'smooth' }); input.focus({ preventScroll: true }); input.select(); })" wire:key="category-editor-{{ $catalog }}-{{ $categoryId ?? 'new' }}" wire:submit="saveCategory" class="account-form" aria-busy="false" wire:loading.attr="aria-busy">
         <x-dropdown id="catalog" label="Catalog" wire-model="catalog" :wire-live="true" :selected="$catalog"
             :options="[['id' => 'expertise_areas', 'name' => 'Expertise areas'], ['id' => 'industry_domains', 'name' => 'Industry / domain'], ['id' => 'support_types', 'name' => 'Support offered']]"
             :error="$errors->first('catalog')" />

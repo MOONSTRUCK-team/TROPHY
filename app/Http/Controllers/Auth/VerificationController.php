@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\MentorApprovalStatus;
+use App\Enums\MentorJoiningPath;
 use App\Http\Controllers\Controller;
 use App\Models\AccountMailAttempt;
 use App\Models\User;
 use App\Services\Accounts\AccountMailDelivery;
+use App\Services\Mentors\SaveMentorProfile;
 use App\Support\SafeAccountDestination;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +29,13 @@ class VerificationController extends Controller
                 $user->markEmailAsVerified();
             }
         });
+
+        $user = $request->user()->fresh();
+        $profile = $user->mentorProfile;
+        if ($profile?->joining_path === MentorJoiningPath::SelfRegistration->value
+            && in_array($profile->approval_status, [MentorApprovalStatus::Draft, MentorApprovalStatus::ChangesRequested], true)) {
+            app(SaveMentorProfile::class)->execute($user, [], (int) $request->session()->get('credential_version'));
+        }
 
         return redirect($destination->afterLogin($request) ?? route('verification.notice'))->with('status', 'Your email is confirmed.');
     }

@@ -6,7 +6,7 @@
         <dialog id="opportunity-editor-dialog" wire:ignore.self class="admin-editor-dialog" aria-labelledby="opportunity-editor-heading" @cancel.prevent="$wire.closeEditor()">
         <section aria-labelledby="opportunity-editor-heading">
             <button type="button" class="admin-dialog-close" wire:click="closeEditor" aria-label="Close editor">×</button>
-        <x-form-feedback :field-ids="['title' => 'opportunity-title', 'category' => 'opportunity-category', 'description' => 'opportunity-description', 'source' => 'opportunity-source', 'occurs_at' => 'opportunity-date', 'external_link' => 'opportunity-link', 'internalNote' => 'opportunity-note', 'reason' => 'opportunity-reason', 'confirmation' => 'opportunity-confirmation']" />
+        <x-form-feedback :field-ids="['title' => 'opportunity-title', 'category' => 'opportunity-category', 'description' => 'opportunity-description', 'source' => 'opportunity-source', 'starts_at' => 'opportunity-start-date', 'occurs_at' => 'opportunity-date', 'external_link' => 'opportunity-link', 'internalNote' => 'opportunity-note', 'reason' => 'opportunity-reason', 'confirmation' => 'opportunity-confirmation']" />
             @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
             <h2 id="opportunity-editor-heading" tabindex="-1">{{ $selectedId ? 'Edit opportunity' : 'New opportunity' }}</h2>
             @if($snapshot)
@@ -31,7 +31,8 @@
                         <p id="{{ $id }}-error" class="field-error">{{ $errors->first($field) }}</p>
                     </div>
                 @endforeach
-                <x-date-picker id="opportunity-date" label="Event date / deadline (required)" wire-model="form.occurs_at" :value="$form['occurs_at'] ?? ''" :required="true" :error="$errors->first('occurs_at')" />
+                <x-date-picker id="opportunity-start-date" label="Start date" wire-model="form.starts_at" :value="$form['starts_at'] ?? ''" :error="$errors->first('starts_at')" />
+                <x-date-picker id="opportunity-date" label="End date / deadline (required)" wire-model="form.occurs_at" :value="$form['occurs_at'] ?? ''" :required="true" :error="$errors->first('occurs_at')" />
                 <x-dropdown id="opportunity-category" label="Category (required)" wire-model="form.category" :selected="$form['category'] ?? ''" :required="true" :options="[['id' => 'funding', 'name' => 'Funding'], ['id' => 'event', 'name' => 'Event'], ['id' => 'program', 'name' => 'Program']]" :error="$errors->first('category')" />
                 </fieldset>
                 <div><label for="opportunity-note">Internal note (optional, administrators only)</label><textarea id="opportunity-note" wire:model="internalNote" maxlength="1000" aria-describedby="opportunity-note-error" @if($errors->has('internalNote')) aria-invalid="true" @endif></textarea><p id="opportunity-note-error" class="field-error">{{ $errors->first('internalNote') }}</p></div>
@@ -98,7 +99,7 @@
                             <div class="mentor-workspace-card-header">
                                 <div>
                                     <h3>{{ $opportunity->title }}</h3>
-                                    <p>{{ ucfirst($opportunity->category) }} · {{ $opportunity->occurs_at->timezone('Europe/Belgrade')->format('d.m.Y.') }}</p>
+                                    <p>{{ ucfirst($opportunity->category) }} · @if($opportunity->starts_at){{ $opportunity->starts_at->timezone('Europe/Belgrade')->format('d.m.Y.') }} – @endif {{ $opportunity->occurs_at->timezone('Europe/Belgrade')->format('d.m.Y.') }}</p>
                                 </div>
                                 <span class="mentor-status-badge">{{ ucfirst($opportunity->status->value) }}</span>
                             </div>
