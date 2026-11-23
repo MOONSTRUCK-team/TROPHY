@@ -9,7 +9,7 @@
         @if($errors->any() && $profile->approval_status === \App\Enums\MentorApprovalStatus::Approved && !$errors->has('consent') && !$errors->has('profile'))
             <p role="alert">Your changes were not saved. Complete the following fields to update an approved profile. Your previously saved profile is unchanged. You can still withdraw public-display consent below.</p>
         @endif
-        <p><a class="text-link" href="{{ route('mentorship-requests.incoming') }}">Incoming requests</a></p>
+        <p><a class="text-link" href="{{ route('mentorship-requests.incoming') }}">Incoming requests</a> · <a class="text-link" href="{{ route('account.opportunities') }}">My opportunities / propose an opportunity</a></p>
 <div class="completion-notice" role="status">
             <strong>Your profile is {{ $missing ? 'incomplete' : 'complete' }}.</strong>
             @if($profile->joining_path === \App\Enums\MentorJoiningPath::SelfRegistration->value
@@ -63,7 +63,7 @@
         @else
             <p>Your profile is sent for review automatically once your saved profile is complete, your email is confirmed and public-display consent is recorded.</p>
         @endif
-        <form method="POST" action="{{ route('account.mentor.save') }}" class="account-form">
+        <form method="POST" action="{{ route('account.mentor.save') }}" class="account-form"><p class="required-note">* Required to complete your profile for review. You can save incomplete progress; contact email is required to save.</p>
             @csrf
             @method('PUT')
             <input type="hidden" name="content_version" value="{{ $profile->content_version }}">
@@ -77,14 +77,14 @@
                     @php([$label, $max] = $fields[$key])
                     @if(in_array($key, ['expertise_areas', 'industry_domains', 'support_types']))
                         <input type="hidden" name="{{ $key }}" value="">
-                        <x-dropdown :multiple="true" :id="$key" :label="$label.(in_array($key, $missing) ? ' — Missing' : '')"
+                        <x-dropdown :multiple="true" :completion-required="true" :id="$key" :label="$label.(in_array($key, $missing) ? ' — Missing' : '')"
                             :name="$key" :options="$catalogs[$key]->toArray()" :selected="(array) old($key, $selected[$key])"
                             :hint="!$catalogs[$key]->contains(fn ($choice) => $choice->active) ? 'Categories are being prepared. You can save your progress now.' : null"
                             :error="$errors->first($key) ?: $errors->first($key.'.*')" />
                     @else
-                        @if($key !== 'availability')<label for="{{ $key }}">{{ $label }} @if(in_array($key, $missing))<span>— Missing</span>@endif</label>@endif
+                        @if($key !== 'availability')<label for="{{ $key }}">{{ $label }} @if($key !== 'contact_phone')<x-required-mark />@endif @if(in_array($key, $missing))<span>— Missing</span>@endif</label>@endif
                         @if($key === 'availability')
-                            <x-dropdown :id="$key" :name="$key" :label="$label"
+                            <x-dropdown :completion-required="true" :id="$key" :name="$key" :label="$label"
                                 :options="collect($availabilityOptions)->map(fn ($option) => ['id' => $option->value, 'name' => $option->label()])->all()"
                                 :selected="old($key, $profile->availability->value)" :error="$errors->first($key)" />
                         @elseif($key === 'biography')
@@ -101,7 +101,7 @@
                 @if(!$profile->mentor_checked_at)
                     <label class="checkbox-row" for="mentor_checked">
                         <input id="mentor_checked" type="checkbox" name="mentor_checked" value="1" @checked(old('mentor_checked')) @if($errors->has('mentor_checked')) aria-invalid="true" aria-describedby="mentor_checked-error" @endif>
-                        <span>I have checked the information in my mentor profile.</span>
+                        <span><x-required-mark /> I have checked the information in my mentor profile.</span>
                     </label>
                     @error('mentor_checked')<p id="mentor_checked-error" class="field-error">{{ $message }}</p>@enderror
                 @else
@@ -112,7 +112,7 @@
             @if(!$profile->public_consent_at && !$profile->consent_withdrawn_at)
                 <label class="checkbox-row" for="public_display_consent">
                     <input id="public_display_consent" type="checkbox" name="public_display_consent" value="1" @checked(old('public_display_consent')) @if($errors->has('public_display_consent')) aria-invalid="true" aria-describedby="public_display_consent-error" @endif>
-                    <span>I agree to public display of my mentor profile.</span>
+                    <span><x-required-mark /> I agree to public display of my mentor profile.</span>
                 </label>
                 @error('public_display_consent')<p id="public_display_consent-error" class="field-error">{{ $message }}</p>@enderror
             @else

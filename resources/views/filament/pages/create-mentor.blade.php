@@ -11,14 +11,14 @@
         'profile.contact_email' => 'create-mentor-contact_email', 'profile.contact_phone' => 'create-mentor-contact_phone',
         'profile.availability' => 'create-mentor-availability',
     ]" />
-    <form wire:submit="create" class="account-form">
+    <form wire:submit="create" class="account-form"><p class="required-note">* Required field</p>
         <div>
-            <label for="create-mentor-name">Full name</label>
+            <label for="create-mentor-name">Full name <x-required-mark /></label>
             <input id="create-mentor-name" type="text" wire:model="fullName" maxlength="255" autocomplete="name" required aria-describedby="create-mentor-name-error" @error('fullName') aria-invalid="true" @enderror>
             @error('fullName')<p id="create-mentor-name-error" class="field-error">{{ $message }}</p>@enderror
         </div>
         <div>
-            <label for="create-mentor-email">Fixed email</label>
+            <label for="create-mentor-email">Fixed email <x-required-mark /></label>
             <input id="create-mentor-email" type="email" wire:model="email" maxlength="255" autocomplete="email" required aria-describedby="create-mentor-email-help create-mentor-email-error" @error('email') aria-invalid="true" @enderror>
             <p id="create-mentor-email-help">An existing account cannot be converted or reactivated. The activation is bound to this email.</p>
             @error('email')<p id="create-mentor-email-error" class="field-error">{{ $message }}</p>@enderror

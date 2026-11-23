@@ -240,7 +240,7 @@ class AdministrationUserTest extends TestCase
         $this->assertSame('N/A', $byId[$admin->id]['completeness']);
         $this->assertSame('Incomplete', $byId[$missing->id]['completeness']);
         $this->assertSame($student->studentProfile->full_name, $byId[$student->id]['name']);
-        $this->assertSame(['id', 'name', 'email', 'role', 'status', 'completeness'], array_keys($byId[$student->id]));
+        $this->assertSame(['id', 'name', 'email', 'role', 'status', 'institution', 'completeness'], array_keys($byId[$student->id]));
         foreach (['requester-private@example.test', 'mentor-private@example.test', '+381 1111', '+381 2222', 'Helping founders'] as $private) {
             $page->assertDontSee($private);
         }

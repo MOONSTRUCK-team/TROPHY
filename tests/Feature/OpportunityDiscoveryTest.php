@@ -56,9 +56,11 @@ class OpportunityDiscoveryTest extends TestCase
     public function test_public_details_escape_text_and_hide_private_states_and_metadata(): void
     {
         $future = $this->item('Future detail', '2026-10-28 12:00:00');
-        $past = $this->item('Past detail', '2026-10-01 12:00:00');
+        $expired = $this->item('Expired detail', '2026-10-01 12:00:00');
+        $this->get('/opportunities/'.$expired->id)->assertNotFound();
+        $past = $this->item('Escaped detail', '2026-10-28 12:00:00');
         $past->forceFill(['description' => '<script>alert("stored")</script>', 'source' => '<b>Source</b>'])->save();
-        $this->get('/opportunities/'.$past->id)->assertOk()->assertSee('Past detail')
+        $this->get('/opportunities/'.$past->id)->assertOk()->assertSee('Escaped detail')
             ->assertSee('&lt;script&gt;', false)->assertDontSee('<script>alert(', false)
             ->assertSee('&lt;b&gt;Source&lt;/b&gt;', false)->assertSee('rel="noopener noreferrer"', false)
             ->assertSee('https://example.test/apply')->assertDontSee('PRIVATE_REASON');
@@ -80,7 +82,7 @@ class OpportunityDiscoveryTest extends TestCase
         }
     }
 
-    public function test_filters_use_inclusive_belgrade_days_and_future_then_recent_past_order(): void
+    public function test_filters_use_inclusive_belgrade_days_and_never_reveal_expired_records(): void
     {
         $old = $this->item('Older', '2026-10-24 22:00:00', category: 'funding');
         $recent = $this->item('Recent', '2026-10-25 22:59:59.999999', category: 'funding');
@@ -92,11 +94,12 @@ class OpportunityDiscoveryTest extends TestCase
         $query = '/opportunities?category=funding&from=2026-10-26&to=2026-10-26&include_past=1';
         $this->get($query)->assertOk()->assertViewHas('opportunities', fn ($rows) => $rows->pluck('id')->all() === [$start->id, $tie->id, $end->id]);
         $rows = $this->get('/opportunities?category=funding&include_past=1')->assertOk()->viewData('opportunities');
-        $this->assertSame([$recent->id, $old->id], array_slice($rows->pluck('id')->all(), -2));
+        $this->assertNotContains($recent->id, $rows->pluck('id')->all());
+        $this->assertNotContains($old->id, $rows->pluck('id')->all());
         $this->get('/opportunities?category=funding&from=2026-10-25&to=2026-10-25&include_past=1')->assertOk()
-            ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('id')->all() === [$recent->id, $old->id]);
+            ->assertViewHas('opportunities', fn ($rows) => $rows->isEmpty());
         $this->get('/opportunities?from=2026-10-25&to=2026-10-25')->assertOk()->assertSee('No opportunities match your search.');
-        $this->get('/opportunities?include_past=1')->assertSee(route('opportunities.show', $old->id));
+        $this->get('/opportunities?include_past=1')->assertDontSee(route('opportunities.show', $old->id));
     }
 
     public function test_invalid_filters_fail_validation_and_pagination_keeps_only_applied_values(): void
@@ -140,24 +143,27 @@ class OpportunityDiscoveryTest extends TestCase
         $this->assertCount(3, $response->viewData('opportunities'));
     }
 
-    public function test_date_bounds_include_dst_transition_days_and_past_ties_are_stable(): void
+    public function test_date_bounds_include_dst_transition_days_and_current_ties_are_stable(): void
     {
+        $this->travelTo(Carbon::parse('2026-10-25 12:00:00', 'Europe/Belgrade'));
         $first = $this->item('DST beginning', '2026-10-24 22:00:00');
         $second = $this->item('DST tie', '2026-10-24 22:00:00');
         $last = $this->item('DST ending', '2026-10-25 22:59:59.999999');
         $this->item('Before DST day', '2026-10-24 21:59:59.999999');
         $this->item('After DST day', '2026-10-25 23:00:00');
         $this->get('/opportunities?from=2026-10-25&to=2026-10-25&include_past=1')->assertOk()
-            ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('id')->all() === [$last->id, $first->id, $second->id]);
+            ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('id')->all() === [$first->id, $second->id, $last->id]);
+        $this->travelTo(Carbon::parse('2026-03-29 12:00:00', 'Europe/Belgrade'));
         $this->item('Spring beginning', '2026-03-28 23:00:00');
         $this->item('Spring ending', '2026-03-29 21:59:59.999999');
         $this->item('After spring day', '2026-03-29 22:00:00');
         $this->get('/opportunities?from=2026-03-29&to=2026-03-29&include_past=1')->assertOk()
-            ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('title')->all() === ['Spring ending', 'Spring beginning']);
+            ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('title')->all() === ['Spring beginning', 'Spring ending']);
     }
 
     public function test_public_dates_use_serbian_numeric_order_across_belgrade_midnight(): void
     {
+        $this->travelTo(Carbon::parse('2026-02-07 12:00:00', 'Europe/Belgrade'));
         $item = $this->item('Numeric local date', '2026-02-06 23:05:00');
         $detail = app(OpportunityDirectory::class)->publicDetail($item->id);
         $this->assertSame('07.02.2026.', $detail['date']);

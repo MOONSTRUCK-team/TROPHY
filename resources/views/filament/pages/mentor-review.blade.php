@@ -64,7 +64,7 @@
                 <x-filament::button color="gray" wire:click="reviewProfile({{ $reviewedProfileId }})" wire:loading.attr="disabled">Reload profile</x-filament::button>
             @enderror
                 <div aria-busy="false" wire:loading.attr="aria-busy" wire:target="approve,requestChanges,reject,reopen,hide,show" class="account-form review-decision-form">
-                    <label for="review-mentor-message">Message to mentor</label>
+                    <label for="review-mentor-message">Message to mentor <x-required-mark /></label>
                     <textarea id="review-mentor-message" wire:model="mentorMessage" maxlength="2000" aria-describedby="review-mentor-message-help{{ $errors->has('mentorMessage') ? ' review-mentor-message-error' : '' }}" @if($errors->has('mentorMessage')) aria-invalid="true" @endif></textarea>
                     <p id="review-mentor-message-help">Required for Request changes and Hide profile; optional for Reject. The mentor can read this message. Internal notes remain separate.</p>
                     @error('mentorMessage')<p id="review-mentor-message-error" role="alert">{{ $message }}</p>@enderror

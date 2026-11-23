@@ -2,13 +2,25 @@
     <div class="mentor-admin-content" x-data x-on:user-focus.window="$nextTick(() => document.getElementById($event.detail.id)?.focus())" aria-busy="false" wire:loading.attr="aria-busy">
         <p>Manage account access. Mentor review and invitations remain in <a href="{{ \App\Filament\Pages\MentorReviews::getUrl() }}">Mentors</a>.</p>
         @if($message)<p role="status">{{ $message }}</p>@endif
+        <details>
+            <summary>Create administrator</summary>
+            <p>Administrators can manage users and review mentors and opportunities across all institutions.</p>
+            <form wire:submit="createAdministrator" class="account-form"><p class="required-note">* Required field</p>
+                @foreach(['name' => ['Name', 'text'], 'email' => ['Login email', 'email'], 'institution' => ['Institution (optional)', 'text'], 'password' => ['Password (at least 12 characters)', 'password'], 'password_confirmation' => ['Confirm password', 'password']] as $field => [$label, $type])
+                    <label for="administrator-{{ $field }}">{{ $label }} @if($field !== 'institution')<x-required-mark />@endif</label>
+                    <input id="administrator-{{ $field }}" type="{{ $type }}" wire:model="administrator.{{ $field }}" @if($field !== 'institution') required @endif @if($type !== 'password') maxlength="255" @else autocomplete="new-password" minlength="12" @endif aria-describedby="administrator-{{ $field }}-error" @if($errors->has('administrator.'.$field)) aria-invalid="true" @endif>
+                    <p id="administrator-{{ $field }}-error" class="field-error">{{ $errors->first('administrator.'.$field) }}</p>
+                @endforeach
+                <x-filament::button type="submit" wire:loading.attr="disabled">Create administrator</x-filament::button>
+            </form>
+        </details>
         @if($selectedId)
             <section class="review-confirmation" aria-labelledby="user-confirm-heading">
                 <h2 id="user-confirm-heading" tabindex="-1">{{ $selectedStatus === 'inactive' ? 'Restore access for' : 'Deactivate' }} {{ $selectedName }}?</h2>
                 <p>{{ $selectedStatus === 'inactive' ? 'Restore account access under existing rules. A fresh login is required. Mentor approval, consent, hiding and request states stay as they are.' : 'This ends active sessions immediately. Profiles and mentorship requests are retained.' }}</p>
-                <form wire:submit="{{ $selectedStatus === 'inactive' ? 'restore' : 'deactivate' }}" class="account-form">
+                <form wire:submit="{{ $selectedStatus === 'inactive' ? 'restore' : 'deactivate' }}" class="account-form"><p class="required-note">* Required field</p>
                     @if($selectedStatus !== 'inactive')
-                    <label for="user-reason">Internal reason (required, administrators only)</label>
+                    <label for="user-reason">Internal reason (required, administrators only) <x-required-mark /></label>
                     <textarea id="user-reason" wire:model="reason" maxlength="2000" required aria-describedby="user-reason-error" @if($errors->has('reason')) aria-invalid="true" @endif></textarea>
                     <p id="user-reason-error" class="field-error">{{ $errors->first('reason') }}</p>
                     @endif
@@ -34,6 +46,7 @@
                         @if($actionable)<button type="button" class="mentor-card-link mentor-workspace-card-link" id="user-action-{{ $user['id'] }}" wire:click="selectUser({{ $user['id'] }})" aria-label="{{ $user['status'] === 'inactive' ? 'Restore access for' : 'Deactivate' }} {{ $user['name'] }}">@else<div class="mentor-card-link mentor-workspace-card-link">@endif
                             <div class="mentor-workspace-card-header"><div><h3>{{ $user['name'] }}</h3><p>{{ $user['email'] }}</p></div></div>
                             <dl class="mentor-workspace-statuses">
+                                @if($user['institution'])<div><dt>Institution</dt><dd>{{ $user['institution'] }}</dd></div>@endif
                                 <div><dt>Role</dt><dd>{{ ucfirst($user['role']) }}</dd></div>
                                 <div><dt>Account status</dt><dd><span class="mentor-status-badge">{{ ucfirst($user['status']) }}</span></dd></div>
                                 <div><dt>Profile completeness</dt><dd>{{ $user['completeness'] }}</dd></div>

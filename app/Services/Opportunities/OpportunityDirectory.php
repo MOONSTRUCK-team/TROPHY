@@ -13,7 +13,8 @@ class OpportunityDirectory
 {
     private function publicQuery(): Builder
     {
-        return Opportunity::where('status', 'published')->whereNotNull('published_at')->whereNull('archived_at');
+        return Opportunity::where('status', 'published')->whereNotNull('published_at')->whereNull('archived_at')
+            ->where('occurs_at', '>=', Carbon::now('Europe/Belgrade')->startOfDay()->utc());
     }
 
     public function browse(array $filters = [], int $page = 1): LengthAwarePaginator
@@ -28,10 +29,6 @@ class OpportunityDirectory
     private function listing(array $filters): Builder
     {
         $query = $this->publicQuery();
-        $cutoff = Carbon::now('Europe/Belgrade')->startOfDay()->utc();
-        if (! ($filters['include_past'] ?? false)) {
-            $query->where('occurs_at', '>=', $cutoff);
-        }
         if ($filters['category'] ?? '') {
             $query->where('category', $filters['category']);
         }
@@ -43,9 +40,7 @@ class OpportunityDirectory
             $query->whereRaw('COALESCE(starts_at, occurs_at) < ?', [Carbon::parse($filters['to'], 'Europe/Belgrade')->startOfDay()->addDay()->utc()]);
         }
 
-        return $query->orderByRaw('CASE WHEN occurs_at >= ? THEN 0 ELSE 1 END ASC', [$cutoff])
-            ->orderByRaw('CASE WHEN occurs_at >= ? THEN occurs_at END ASC', [$cutoff])
-            ->orderByRaw('CASE WHEN occurs_at < ? THEN occurs_at END DESC', [$cutoff])->orderBy('id');
+        return $query->orderBy('occurs_at')->orderBy('id');
     }
 
     public function homepage(): array

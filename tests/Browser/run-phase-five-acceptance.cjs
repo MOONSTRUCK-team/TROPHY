@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
 const { spawn, execFileSync } = require('node:child_process');
-const { run } = require('./phase-five-acceptance.cjs');
+const { run } = require(process.argv[2] === '--forms' ? './form-controls-acceptance.cjs' : './phase-five-acceptance.cjs');
 const root = path.resolve(__dirname, '../..');
 const redact = value => String(value).replace(/https?:\/\/[^\s"'<>]+/g, '[private URL]')
   .replace(/(?:token|password|signature)\s*[=:]\s*[^\s&,]+/gi, '[private credential]');
@@ -43,8 +43,8 @@ async function stop(child) {
 }
 
 async function main() {
-  if (process.argv.length !== 3 || !['--smoke', '--full'].includes(process.argv[2])) {
-    throw new Error('Usage: node tests/Browser/run-phase-five-acceptance.cjs --smoke|--full');
+  if (process.argv.length !== 3 || !['--smoke', '--full', '--forms'].includes(process.argv[2])) {
+    throw new Error('Usage: node tests/Browser/run-phase-five-acceptance.cjs --smoke|--full|--forms');
   }
   const mode = process.argv[2];
   const { chromium, executablePath } = runtime();
@@ -60,10 +60,12 @@ if ($uri !== '/' && is_file($root.'/public'.$uri)) { return false; }
 define('LARAVEL_START', microtime(true));
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
+$request = \\Illuminate\\Http\\Request::capture();
+$app->instance('request', $request);
 $app->make(\\Illuminate\\Contracts\\Http\\Kernel::class)->bootstrap();
 $app->make(\\Illuminate\\Foundation\\Vite::class)->useHotFile(getenv('TROPHY_BROWSER_HOT_FILE'));
 $app->make('config')->set('homepage.samples_enabled', false);
-$app->handleRequest(\\Illuminate\\Http\\Request::capture());
+$app->handleRequest($request);
 if ($app->bound('session') && $app->make('session')->isStarted()) {
     $file = getenv('TROPHY_BROWSER_SESSIONS');
     $ids = is_file($file) ? json_decode(file_get_contents($file), true) : [];
@@ -150,10 +152,15 @@ server: { host: '127.0.0.1', port: ${assetPort}, strictPort: true, cors: { origi
     page.setDefaultTimeout(10000);
     const loginResponse = await page.goto(base + '/login', { timeout: 10000 });
     if (!loginResponse.ok()) throw new Error(`Isolated login returned HTTP ${loginResponse.status()}: ${serverError}`);
-    await page.getByRole('button', { name: 'Log in', exact: true }).waitFor();
+    try {
+      await page.getByRole('button', { name: 'Log in', exact: true }).waitFor();
+    } catch (error) {
+      await page.screenshot({ path: path.join(dir, 'login-failure.png'), fullPage: true });
+      throw new Error('Login control unavailable; see private login-failure.png. ' + serverError);
+    }
     await context.close();
     console.log('PASS smoke: installed runtime, guarded trophy_testing fixture, isolated health/login');
-    if (mode === '--full') await run({ browser, base, assetBase, dir, fixture, fixturePath });
+    if (mode !== '--smoke') await run({ browser, base, assetBase, dir, fixture, fixturePath });
     })()]);
   } finally {
     if (browser) await browser.close().catch(error => { cleanupError = error; });

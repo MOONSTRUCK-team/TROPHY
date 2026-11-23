@@ -4,12 +4,12 @@
     <p>Opportunity categories are fixed as Funding, Event and Program. Manage opportunities in the Opportunities section.</p>
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
     <x-form-feedback :field-ids="['catalog' => 'catalog', 'name' => 'category-name']" />
-    <form x-data @category-edit.window="$nextTick(() => { const input = document.getElementById('category-name'); input.scrollIntoView({ block: 'center', behavior: 'smooth' }); input.focus({ preventScroll: true }); input.select(); })" wire:key="category-editor-{{ $catalog }}-{{ $categoryId ?? 'new' }}" wire:submit="saveCategory" class="account-form" aria-busy="false" wire:loading.attr="aria-busy">
-        <x-dropdown id="catalog" label="Catalog" wire-model="catalog" :wire-live="true" :selected="$catalog"
+    <form x-data @category-edit.window="$nextTick(() => { const input = document.getElementById('category-name'); input.scrollIntoView({ block: 'center', behavior: 'smooth' }); input.focus({ preventScroll: true }); input.select(); })" wire:key="category-editor-{{ $catalog }}-{{ $categoryId ?? 'new' }}" wire:submit="saveCategory" class="account-form" aria-busy="false" wire:loading.attr="aria-busy"><p class="required-note">* Required field</p>
+        <x-dropdown id="catalog" label="Catalog" :required="true" wire-model="catalog" :wire-live="true" :selected="$catalog"
             :options="[['id' => 'expertise_areas', 'name' => 'Expertise areas'], ['id' => 'industry_domains', 'name' => 'Industry / domain'], ['id' => 'support_types', 'name' => 'Support offered']]"
             :error="$errors->first('catalog')" />
         <div>
-        <label for="category-name">Category name{{ $categoryId ? ' — rename selected category' : ' — add category' }}</label>
+        <label for="category-name">Category name{{ $categoryId ? ' — rename selected category' : ' — add category' }} <x-required-mark /></label>
         <input id="category-name" type="text" wire:model="name" maxlength="255" required @if($errors->has('name')) aria-invalid="true" aria-describedby="category-name-error" @endif>
         @error('name')<p id="category-name-error" class="field-error">{{ $message }}</p>@enderror
         </div>

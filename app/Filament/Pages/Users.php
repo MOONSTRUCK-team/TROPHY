@@ -6,6 +6,7 @@ use App\Models\MentorProfile;
 use App\Models\StartupProfile;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\Administration\CreateAdministrator;
 use App\Services\Administration\ManageAccountStatus;
 use App\Services\Mentors\MentorProfileCompleteness;
 use App\Services\Profiles\ProfileCompleteness;
@@ -46,6 +47,23 @@ class Users extends Page
     public ?string $message = null;
 
     public string $reason = '';
+
+    public array $administrator = ['name' => '', 'email' => '', 'institution' => '', 'password' => '', 'password_confirmation' => ''];
+
+    public function createAdministrator(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->resetValidation();
+        try {
+            app(CreateAdministrator::class)->execute(auth()->user(), $this->administrator, (int) session('credential_version'));
+            $this->reset('administrator');
+            $this->message = 'Administrator created. They can sign in and review mentors and opportunities across institutions.';
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $field => $messages) {
+                $this->addError('administrator.'.$field, $messages[0]);
+            }
+        }
+    }
 
     public static function canAccess(): bool
     {
@@ -127,7 +145,7 @@ class Users extends Page
             ->leftJoin('student_profiles as s', fn ($q) => $q->on('s.user_id', '=', 'u.id')->where('u.role', 'student'))
             ->leftJoin('startup_profiles as t', fn ($q) => $q->on('t.user_id', '=', 'u.id')->where('u.role', 'startup'))
             ->leftJoin('mentor_profiles as m', fn ($q) => $q->on('m.user_id', '=', 'u.id')->where('u.role', 'mentor'))
-            ->select(['u.id', 'u.email', 'u.role', 'u.status'])
+            ->select(['u.id', 'u.email', 'u.role', 'u.status', 'u.institution'])
             ->selectRaw("COALESCE(NULLIF(trim(s.full_name), ''), NULLIF(trim(t.full_name), ''), NULLIF(trim(m.full_name), ''), u.name) as name");
         $users = DB::query()->fromSub($base, 'workspace')
             ->when($this->role !== 'all', fn ($q) => $q->where('role', $this->role))
@@ -153,7 +171,7 @@ class Users extends Page
             $complete = $profile && ($user->role === 'mentor' ? $mentorCompleteness->isComplete($profile) : $requesterCompleteness->isComplete($profile));
 
             return ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role,
-                'status' => $user->status, 'completeness' => $user->role === 'administrator' ? 'N/A' : ($complete ? 'Complete' : 'Incomplete')];
+                'status' => $user->status, 'institution' => $user->institution, 'completeness' => $user->role === 'administrator' ? 'N/A' : ($complete ? 'Complete' : 'Incomplete')];
         });
 
         return ['users' => $users];

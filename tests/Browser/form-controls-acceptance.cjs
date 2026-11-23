@@ -1,0 +1,80 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+exports.run = async ({ browser, base, assetBase, dir, fixturePath }) => {
+  const f = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+  const errors = [];
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 960 } });
+    await context.route('**/*', route => [base, assetBase].includes(new URL(route.request().url()).origin)
+      ? route.continue() : route.abort());
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    const login = async (email, admin = false) => {
+      await page.goto(base + (admin ? '/admin/login' : '/login'));
+      await page.locator('input[type=email]').fill(email);
+      await page.locator('input[type=password]').fill(f.password);
+      await page.getByRole('button', { name: admin ? 'Sign in' : 'Log in', exact: true }).click();
+      await page.waitForURL(url => !url.pathname.endsWith('/login'));
+    };
+    await login(f.mentor);
+    await page.goto(base + '/account/mentor-profile');
+    const trigger = page.locator('#expertise_areas');
+    await trigger.click();
+    const search = page.locator('#expertise_areas-search');
+    await search.fill('beta');
+    await page.locator('#expertise_areas-options label').filter({ hasText: 'Alpha' }).waitFor({ state: 'hidden' });
+    const visible = page.locator('#expertise_areas-options label:visible');
+    assert.equal(await visible.count(), 1);
+    assert.match(await visible.textContent(), /Beta/);
+    const selected = await page.locator('#expertise_areas-options input:checked').count();
+    assert.equal(selected, 2, 'filtering retains previously selected choices');
+    await search.fill('no-match-xyz');
+    await visible.waitFor({ state: 'hidden' });
+    assert.equal(await visible.count(), 0);
+    await page.getByText('No matching options.', { exact: true }).first().waitFor({ state: 'visible' });
+    await search.fill('alpha');
+    await page.locator('#expertise_areas-options label').filter({ hasText: 'Alpha' }).waitFor({ state: 'visible' });
+    await search.press('ArrowDown');
+    await page.waitForFunction(() => document.activeElement?.id.startsWith('expertise_areas-option-'));
+    assert.match(await page.locator(':focus').getAttribute('id'), /expertise_areas-option/);
+    await page.keyboard.press('Escape');
+    assert.equal(await trigger.evaluate(el => el.closest('details').open), false);
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
+    assert.ok(await page.locator('label[for=full_name] .required-mark').count());
+    await page.goto(base + '/account/opportunities');
+    assert.ok(await page.locator('.required-note').count());
+    assert.equal(await page.locator('form.account-form').evaluate(form => form.checkValidity()), false);
+    await context.close();
+
+    const adminContext = await browser.newContext({ viewport: { width, height: 960 } });
+    await adminContext.route('**/*', route => [base, assetBase].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
+    const admin = await adminContext.newPage();
+    admin.on('pageerror', error => errors.push(error.message));
+    await admin.goto(base + '/admin/login');
+    await admin.locator('input[type=email]').fill(f.administrator);
+    await admin.locator('input[type=password]').fill(f.password);
+    await admin.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await admin.waitForURL(url => !url.pathname.endsWith('/login'));
+    await admin.goto(base + '/admin/create-mentor');
+    await admin.locator('#create-mentor-expertise_areas').click();
+    await admin.locator('#create-mentor-expertise_areas-search').fill('beta');
+    await admin.locator('#create-mentor-expertise_areas-options label').filter({ hasText: 'Alpha' }).waitFor({ state: 'hidden' });
+    assert.equal(await admin.locator('#create-mentor-expertise_areas-options label:visible').count(), 1);
+    await admin.locator('#create-mentor-expertise_areas-options input:visible').check();
+    await admin.keyboard.press('Escape');
+    assert.match(await admin.locator('#create-mentor-expertise_areas-selection').textContent(), /1 selected/);
+    await admin.goto(base + '/admin/users');
+    await admin.getByText('Create administrator', { exact: true }).first().click();
+    assert.ok(await admin.locator('label[for=administrator-name] .sr-only').evaluate(el => el.getBoundingClientRect().width <= 1), 'accessible required text is visually hidden');
+    assert.equal(await admin.locator('#administrator-institution').getAttribute('required'), null);
+    assert.equal(await admin.locator('#administrator-email').getAttribute('required'), '');
+    await admin.screenshot({ path: path.join(dir, `form-controls-${width}.png`), fullPage: true });
+    assert.equal(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+    await adminContext.close();
+    console.log(`PASS form controls: mentor/admin search, keyboard, retained choices, required fields, optional institution at ${width}px`);
+  }
+  assert.deepEqual(errors, []);
+};

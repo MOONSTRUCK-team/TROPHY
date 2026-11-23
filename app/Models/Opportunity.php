@@ -19,6 +19,7 @@ class Opportunity extends Model
             'status' => OpportunityStatus::class, 'content_version' => 'integer',
             'starts_at' => 'immutable_datetime', 'occurs_at' => 'immutable_datetime', 'published_at' => 'immutable_datetime',
             'archived_at' => 'immutable_datetime',
+            'submitted_at' => 'immutable_datetime', 'reviewed_at' => 'immutable_datetime',
         ];
     }
 }

@@ -83,12 +83,12 @@
     @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) close(false)"
     @dropdown-change="if ($event.detail.id === {{ \Illuminate\Support\Js::from($id.'-month') }}) changeMonth($event.detail.value)">
     <div :hidden="enhanced">
-        <label for="{{ $id }}-native">{{ $label }}</label>
+        <label for="{{ $id }}-native">{{ $label }} @if($required)<x-required-mark />@endif</label>
         <input id="{{ $id }}-native" type="date" @if($name) name="{{ $name }}" @endif value="{{ $value }}" :disabled="enhanced" @required($required)>
     </div>
     <input type="hidden" @if($name) name="{{ $name }}" @endif value="{{ $value }}" :value="value" disabled :disabled="!enhanced">
     <div hidden :hidden="!enhanced">
-        <span id="{{ $id }}-label" class="date-picker-label">{{ $label }}</span>
+        <span id="{{ $id }}-label" class="date-picker-label">{{ $label }} @if($required)<x-required-mark />@endif</span>
         <button id="{{ $id }}" x-ref="trigger" type="button" class="date-picker-trigger"
             aria-labelledby="{{ $id }}-label {{ $id }}-value" aria-haspopup="dialog" aria-controls="{{ $id }}-calendar"
             @if($required) aria-required="true" @endif @if($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
@@ -104,7 +104,7 @@
                 <button type="button" aria-label="Next month" :disabled="year === 9999 &amp;&amp; month === 11" @click="changeMonth(month + 1)">›</button>
             </div>
             <div class="date-picker-month-controls">
-                <x-dropdown :id="$id.'-month'" label="Month" alpine-model="month" :numeric-values="true" :hide-label="true" compact-class="date-picker-month"
+                <x-dropdown :id="$id.'-month'" label="Month" :searchable="false" alpine-model="month" :numeric-values="true" :hide-label="true" compact-class="date-picker-month"
                     :selected="0" :options="collect(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'])->map(fn ($name, $index) => ['id' => $index, 'name' => $name])->all()" />
                 <input type="number" aria-label="Year" min="1" max="9999" step="1" :value="year" @change="changeMonth(month, $event.target.value); $el.value = year" @keydown.enter.prevent="changeMonth(month, $event.target.value); $el.value = year; focusDay()" @keydown.tab="if (!$event.shiftKey) { $event.preventDefault(); changeMonth(month, $event.target.value); $el.value = year; focusDay(); }">
             </div>

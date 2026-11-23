@@ -34,6 +34,8 @@ class Opportunities extends Page
 
     public string $reason = '';
 
+    public string $reviewMessage = '';
+
     public string $confirmation = '';
 
     #[Locked]
@@ -70,7 +72,7 @@ class Opportunities extends Page
     public function newOpportunity(): void
     {
         abort_unless(static::canAccess(), 403);
-        $this->reset('form', 'internalNote', 'reason', 'confirmation', 'historyTargetId', 'deletedTitle', 'selectedId', 'selectedVersion', 'snapshot', 'confirmingAction', 'statusMessage');
+        $this->reset('form', 'internalNote', 'reason', 'reviewMessage', 'confirmation', 'historyTargetId', 'deletedTitle', 'selectedId', 'selectedVersion', 'snapshot', 'confirmingAction', 'statusMessage');
         $this->resetValidation();
         $this->editorOpen = true;
         $this->dispatch('opportunity-focus', id: 'opportunity-editor-heading');
@@ -116,6 +118,7 @@ class Opportunities extends Page
         $this->form['occurs_at'] = $record->occurs_at->timezone('Europe/Belgrade')->format('Y-m-d');
         $this->internalNote = '';
         $this->reason = '';
+        $this->reviewMessage = '';
         $this->confirmation = '';
         $this->confirmingAction = null;
         $this->statusMessage = null;
@@ -173,7 +176,31 @@ class Opportunities extends Page
 
     public function confirmDelete(): void
     {
-        $this->beginConfirmation('delete', ['draft', 'published', 'archived']);
+        $this->beginConfirmation('delete', ['draft', 'pending', 'rejected', 'published', 'archived']);
+    }
+
+    public function approveProposal(): void
+    {
+        $this->reviewProposal(true);
+    }
+
+    public function rejectProposal(): void
+    {
+        $this->reviewProposal(false);
+    }
+
+    private function reviewProposal(bool $approve): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->resetValidation();
+        try {
+            $record = app(OpportunityLifecycle::class)->review(auth()->user(), $this->selectedRecord(),
+                $this->selectedVersion ?? 0, (int) session('credential_version'), $approve, $this->reviewMessage);
+            $this->loadRecord($record);
+            $this->statusMessage = $approve ? 'Proposal approved and published. Mentor notification queued.' : 'Proposal rejected. Mentor notification queued.';
+        } catch (ValidationException $e) {
+            $this->showErrors($e);
+        }
     }
 
     private function beginConfirmation(string $action, array $states): void
@@ -283,7 +310,7 @@ class Opportunities extends Page
     protected function getViewData(): array
     {
         abort_unless(static::canAccess(), 403);
-        $this->status = is_string($this->status) && in_array($this->status, ['all', 'draft', 'published', 'archived'], true) ? $this->status : 'all';
+        $this->status = is_string($this->status) && in_array($this->status, ['all', 'draft', 'pending', 'rejected', 'published', 'archived'], true) ? $this->status : 'all';
         $this->search = is_string($this->search) ? mb_substr(trim($this->search), 0, 200) : '';
         $this->page = is_scalar($this->page) && preg_match('/^[1-9][0-9]{0,5}$/D', (string) $this->page) ? (int) $this->page : 1;
         $records = Opportunity::query()->when($this->status !== 'all', fn ($query) => $query->where('status', $this->status))

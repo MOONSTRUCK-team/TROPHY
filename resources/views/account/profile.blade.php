@@ -6,15 +6,15 @@
 <p>Your profile has the information needed for mentorship requests.</p>
 @endif
 </div><p>Your contact email and phone stay private. After a request is accepted, they are shared with that mentor while both accounts are active.</p>
-<form method="POST" action="{{ route('account.profile.save') }}" class="account-form">@csrf @method('PUT')
+<form method="POST" action="{{ route('account.profile.save') }}" class="account-form"><p class="required-note">* Required before requesting mentorship. You can save incomplete progress; contact email is required to save.</p>@csrf @method('PUT')
 @foreach($fields as $key=>[$label,$max])
-@if(!in_array($key, ['industry_domains', 'development_stage']))<label for="{{ $key }}">{{ $label }} @if(in_array($key,$missing))<span>— Missing</span>@endif</label>@endif
+@if(!in_array($key, ['industry_domains', 'development_stage']))<label for="{{ $key }}">{{ $label }} @if(!in_array($key, ['biography', 'contact_phone', 'website']))<x-required-mark />@endif @if(in_array($key,$missing))<span>— Missing</span>@endif</label>@endif
 @if($key==='industry_domains')
 <input type="hidden" name="industry_domains" value="">
-<x-dropdown :multiple="true" :id="$key" :name="$key" :label="$label.(in_array($key, $missing) ? ' — Missing' : '')" :options="$domainChoices->toArray()" :selected="(array) old($key, $selectedDomains)" :error="$errors->first($key) ?: $errors->first($key.'.*')" />
+<x-dropdown :completion-required="true" :multiple="true" :id="$key" :name="$key" :label="$label.(in_array($key, $missing) ? ' — Missing' : '')" :options="$domainChoices->toArray()" :selected="(array) old($key, $selectedDomains)" :error="$errors->first($key) ?: $errors->first($key.'.*')" />
 @if($domains->isEmpty())<p class="field-error">Industry categories are being prepared. You can save your progress now.</p>@endif
 @elseif($key==='development_stage')
-<x-dropdown :id="$key" :name="$key" :label="$label.(in_array($key, $missing) ? ' — Missing' : '')" :options="collect(['' => 'Choose a stage', 'idea' => 'Idea', 'prototype' => 'Prototype', 'early_market' => 'Early market', 'growth' => 'Growth'])->map(fn ($text, $value) => ['id' => $value, 'name' => $text])->values()->all()" :selected="old($key, $profile->$key)" :error="$errors->first($key)" />
+<x-dropdown :completion-required="true" :id="$key" :name="$key" :label="$label.(in_array($key, $missing) ? ' — Missing' : '')" :options="collect(['' => 'Choose a stage', 'idea' => 'Idea', 'prototype' => 'Prototype', 'early_market' => 'Early market', 'growth' => 'Growth'])->map(fn ($text, $value) => ['id' => $value, 'name' => $text])->values()->all()" :selected="old($key, $profile->$key)" :error="$errors->first($key)" />
 @elseif(in_array($key,['biography','description','goals','support_needed']))
 <textarea id="{{ $key }}" name="{{ $key }}" maxlength="{{ $max }}" @if($errors->has($key)) aria-invalid="true" aria-describedby="{{ $key }}-error" @endif>{{ old($key,$profile->$key) }}</textarea>
 @else

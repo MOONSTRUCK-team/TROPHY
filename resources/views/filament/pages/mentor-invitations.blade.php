@@ -4,14 +4,14 @@
     <p>Invite a mentor using a fixed email. Invitations are single use and expire 14 days after issue. An invitation does not create an account, verify email or record public-display consent.</p>
     @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
     <x-form-feedback :field-ids="['fullName' => 'invitation-full-name', 'email' => 'invitation-email', 'internalNote' => 'invitation-note']" />
-    <form wire:submit="issue" class="account-form mentor-invitation-form">
+    <form wire:submit="issue" class="account-form mentor-invitation-form"><p class="required-note">* Required field</p>
         <div>
-            <label for="invitation-full-name">Full name</label>
+            <label for="invitation-full-name">Full name <x-required-mark /></label>
             <input id="invitation-full-name" type="text" wire:model="fullName" maxlength="255" autocomplete="name" required aria-describedby="invitation-full-name-error" @error('fullName') aria-invalid="true" @enderror>
             @error('fullName')<p id="invitation-full-name-error" class="field-error">{{ $message }}</p>@enderror
         </div>
         <div>
-            <label for="invitation-email">Fixed email</label>
+            <label for="invitation-email">Fixed email <x-required-mark /></label>
             <input id="invitation-email" type="email" wire:model="email" maxlength="255" autocomplete="email" required aria-describedby="invitation-email-help invitation-email-error" @error('email') aria-invalid="true" @enderror>
             @error('email')<p id="invitation-email-error" class="field-error">{{ $message }}</p>@enderror
         </div>

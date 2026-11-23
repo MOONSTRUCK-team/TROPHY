@@ -8,6 +8,39 @@ if (document.readyState === 'loading') {
 
 document.addEventListener('livewire:navigated', focusErrors);
 
+// Also cover fields rendered by Filament and fields introduced by Livewire.
+const enhanceRequiredFields = () => {
+    document.querySelectorAll('input[required], textarea[required], select[required]').forEach(field => {
+        if (field.type === 'hidden' || field.disabled) return;
+        const label = field.labels?.[0];
+        if (label && !label.querySelector('.required-mark')) {
+            const mark = document.createElement('span');
+            mark.className = 'required-mark';
+            mark.textContent = ' *';
+            mark.setAttribute('aria-hidden', 'true');
+            label.append(mark);
+        }
+        const form = field.closest('form');
+        if (form && !form.querySelector('.required-note')) {
+            const note = document.createElement('p');
+            note.className = 'required-note';
+            note.textContent = '* Required field';
+            form.prepend(note);
+        }
+    });
+};
+let requiredUpdatePending = false;
+const scheduleRequiredUpdate = () => {
+    if (requiredUpdatePending) return;
+    requiredUpdatePending = true;
+    requestAnimationFrame(() => {
+        requiredUpdatePending = false;
+        enhanceRequiredFields();
+    });
+};
+enhanceRequiredFields();
+new MutationObserver(scheduleRequiredUpdate).observe(document.body, { childList: true, subtree: true });
+
 // Keep keyboard focus on the controls of the active native modal, including
 // browsers that briefly move focus to the document at the end of a Tab cycle.
 document.addEventListener('keydown', event => {

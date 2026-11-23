@@ -259,6 +259,8 @@ class OpportunityLifecycleTest extends TestCase
     public function test_additive_migration_preserves_preexisting_account_recovery_review_and_invitation_rows(): void
     {
         $migration = require database_path('migrations/2026_10_26_090000_create_opportunities_and_extend_admin_action_logs.php');
+        $reviewMigration = require database_path('migrations/2026_11_23_090000_add_opportunity_review_and_administrator_institution.php');
+        $reviewMigration->down();
         $migration->down();
         $admin = $this->admin();
         $target = User::factory()->create();
@@ -271,6 +273,7 @@ class OpportunityLifecycleTest extends TestCase
         $before = DB::table('admin_action_logs')->orderBy('id')->get()->map(fn ($row) => (array) $row)->all();
         $migration->up();
         (require database_path('migrations/2026_11_05_110000_add_start_date_to_opportunities.php'))->up();
+        $reviewMigration->up();
         foreach ($before as $row) {
             $this->assertEquals($row, array_intersect_key((array) DB::table('admin_action_logs')->find($row['id']), $row));
         }

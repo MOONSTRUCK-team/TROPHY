@@ -3,6 +3,8 @@
 namespace App\Services\Opportunities;
 
 use App\Enums\OpportunityStatus;
+use App\Enums\UserRole;
+use App\Jobs\SendOpportunityOutcome;
 use App\Models\AdminActionLog;
 use App\Models\Opportunity;
 use App\Models\User;
@@ -15,6 +17,88 @@ use Illuminate\Validation\ValidationException;
 class OpportunityLifecycle
 {
     public const STALE_MESSAGE = 'This opportunity changed. Reload it and try again.';
+
+    public function propose(User $actor, array $data, int $credentialVersion): Opportunity
+    {
+        return DB::transaction(function () use ($actor, $data, $credentialVersion) {
+            abort_unless(Auth::id() === $actor->id, 403);
+            $mentor = User::whereKey($actor->id)->lockForUpdate()->first();
+            abort_unless($mentor?->isActive() && $mentor->role === UserRole::Mentor
+                && $mentor->credential_version === $credentialVersion, 403);
+            $fields = $this->calendarFields($data);
+            $this->unexpired($fields['occurs_at']);
+            $record = new Opportunity($fields);
+            $record->forceFill(['created_by' => $mentor->id, 'status' => OpportunityStatus::Pending, 'submitted_at' => now()])->save();
+
+            return $record;
+        });
+    }
+
+    public function review(User $actor, Opportunity $opportunity, int $expectedVersion, int $credentialVersion, bool $approve, ?string $message = null): Opportunity
+    {
+        return DB::transaction(function () use ($actor, $opportunity, $expectedVersion, $credentialVersion, $approve, $message) {
+            $admin = $this->administrator($actor, $credentialVersion);
+            $current = $this->current($opportunity, $expectedVersion, OpportunityStatus::Pending);
+            $message = trim($message ?? '');
+            Validator::make(['review_message' => $message], ['review_message' => [$approve ? 'nullable' : 'required', 'string', 'max:2000']])->validate();
+            if ($approve) {
+                $this->fields($current->only($current->getFillable()));
+                $this->unexpired($current->occurs_at);
+            }
+            $current->forceFill([
+                'status' => $approve ? OpportunityStatus::Published : OpportunityStatus::Rejected,
+                'published_at' => $approve ? now() : null, 'reviewed_at' => now(), 'reviewed_by' => $admin->id,
+                'review_message' => $message ?: null, 'content_version' => $current->content_version + 1,
+            ])->save();
+            $this->activity($admin, $current, $approve ? 'opportunity_approved' : 'opportunity_rejected', $message ?: null);
+            SendOpportunityOutcome::dispatch($current->id, $current->content_version)->onQueue('account-mail')->afterCommit();
+
+            return $current;
+        });
+    }
+
+    public function expire(): int
+    {
+        $count = 0;
+        Opportunity::where('status', OpportunityStatus::Published->value)
+            ->where('occurs_at', '<', Carbon::now('Europe/Belgrade')->startOfDay()->utc())
+            ->select('id')->chunkById(100, function ($records) use (&$count) {
+                foreach ($records as $record) {
+                    $count += DB::transaction(function () use ($record) {
+                        $current = Opportunity::whereKey($record->id)->lockForUpdate()->first();
+                        if (! $current || $current->status !== OpportunityStatus::Published
+                            || $current->occurs_at->gte(Carbon::now('Europe/Belgrade')->startOfDay()->utc())) {
+                            return 0;
+                        }
+                        $current->forceFill(['status' => OpportunityStatus::Archived, 'archived_from_status' => 'published',
+                            'archived_at' => now(), 'archived_by' => null, 'archive_reason' => 'Automatically archived after the deadline.',
+                            'content_version' => $current->content_version + 1])->save();
+
+                        return 1;
+                    });
+                }
+            });
+
+        return $count;
+    }
+
+    private function calendarFields(array $data): array
+    {
+        Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d'],
+            'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
+        foreach (['starts_at', 'occurs_at'] as $key) {
+            $data[$key] = empty($data[$key]) ? null : Carbon::parse($data[$key], 'Europe/Belgrade')->startOfDay()->utc();
+        }
+
+        return $this->fields($data);
+    }
+
+    private function unexpired(\DateTimeInterface $deadline): void
+    {
+        if (Carbon::instance($deadline)->lt(Carbon::now('Europe/Belgrade')->startOfDay()->utc())) {
+            throw ValidationException::withMessages(['occurs_at' => 'Choose a deadline of today or later.']);
+        }
+    }
 
     public function createPublished(User $actor, array $data, int $credentialVersion, ?string $note = null): Opportunity
     {
@@ -119,7 +203,7 @@ class OpportunityLifecycle
     {
         DB::transaction(function () use ($actor, $opportunity, $expectedVersion, $credentialVersion, $reason, $confirmation) {
             $admin = $this->administrator($actor, $credentialVersion);
-            $current = $this->current($opportunity, $expectedVersion, [OpportunityStatus::Draft, OpportunityStatus::Published, OpportunityStatus::Archived]);
+            $current = $this->current($opportunity, $expectedVersion, [OpportunityStatus::Draft, OpportunityStatus::Pending, OpportunityStatus::Rejected, OpportunityStatus::Published, OpportunityStatus::Archived]);
             $reason = $this->reason($reason);
             if ($confirmation !== $current->title) {
                 throw ValidationException::withMessages(['confirmation' => 'Enter the exact opportunity title to confirm permanent deletion.']);

@@ -33,12 +33,12 @@
                                         <a class="button" href="{{ route('mentorship-requests.index') }}">My requests</a>
                                     @else
                                         <x-form-feedback :field-ids="['support_type_id' => 'request-support', 'message' => 'request-message']" />
-                                        <form method="post" action="{{ route('mentorship-requests.store', ['mentor' => $mentor['id']]) }}" class="account-form" x-on:submit="$refs.sendButton.disabled = true">
+                                        <form method="post" action="{{ route('mentorship-requests.store', ['mentor' => $mentor['id']]) }}" class="account-form" x-on:submit="$refs.sendButton.disabled = true"><p class="required-note">* Required field</p>
                                             @csrf
                                             <x-dropdown id="request-support" name="support_type_id" label="Support type" placeholder="Choose support"
                                                 :options="$mentor['support_types']" :selected="old('support_type_id', '')" :required="true" :autofocus="true"
                                                 :error="$errors->first('support_type_id')" />
-                                            <label for="request-message">Message to mentor</label>
+                                            <label for="request-message">Message to mentor <x-required-mark /></label>
                                             <textarea id="request-message" name="message" required maxlength="2000" aria-describedby="request-message-help{{ $errors->has('message') ? ' request-message-error' : '' }}" @error('message') aria-invalid="true" @enderror>{{ old('message') }}</textarea>
                                             <p id="request-message-help">Briefly describe what you would like help with. Up to 2,000 characters.</p>
                                             @error('message')<p id="request-message-error" class="field-error">{{ $message }}</p>@enderror

@@ -6,7 +6,7 @@
         <dialog id="opportunity-editor-dialog" wire:ignore.self class="admin-editor-dialog" aria-labelledby="opportunity-editor-heading" @cancel.prevent="$wire.closeEditor()">
         <section aria-labelledby="opportunity-editor-heading">
             <button type="button" class="admin-dialog-close" wire:click="closeEditor" aria-label="Close editor">×</button>
-        <x-form-feedback :field-ids="['title' => 'opportunity-title', 'category' => 'opportunity-category', 'description' => 'opportunity-description', 'source' => 'opportunity-source', 'starts_at' => 'opportunity-start-date', 'occurs_at' => 'opportunity-date', 'external_link' => 'opportunity-link', 'internalNote' => 'opportunity-note', 'reason' => 'opportunity-reason', 'confirmation' => 'opportunity-confirmation']" />
+        <x-form-feedback :field-ids="['title' => 'opportunity-title', 'category' => 'opportunity-category', 'description' => 'opportunity-description', 'source' => 'opportunity-source', 'starts_at' => 'opportunity-start-date', 'occurs_at' => 'opportunity-date', 'external_link' => 'opportunity-link', 'internalNote' => 'opportunity-note', 'reason' => 'opportunity-reason', 'confirmation' => 'opportunity-confirmation', 'review_message' => 'opportunity-review-message']" />
             @if($statusMessage)<p role="status">{{ $statusMessage }}</p>@endif
             <h2 id="opportunity-editor-heading" tabindex="-1">{{ $selectedId ? 'Edit opportunity' : 'New opportunity' }}</h2>
             @if($snapshot)
@@ -18,11 +18,11 @@
                 @endif
             @endif
             @error('opportunity')<p role="alert">{{ $message }}</p>@if($selectedId)<x-filament::button wire:click="selectOpportunity({{ $selectedId }})" color="gray">Reload opportunity</x-filament::button>@endif @enderror
-            <form wire:submit="save" class="account-form" aria-busy="false" wire:loading.attr="aria-busy">
-                <fieldset @disabled(($snapshot['status'] ?? null) === 'archived')>
+            <form wire:submit="save" class="account-form" aria-busy="false" wire:loading.attr="aria-busy"><p class="required-note">* Required field</p>
+                <fieldset @disabled(in_array($snapshot['status'] ?? null, ['archived', 'pending', 'rejected']))>
                 @foreach(['title' => ['Title', 'text', 200, 'opportunity-title'], 'description' => ['Description (plain text)', 'textarea', 10000, 'opportunity-description'], 'source' => ['Source', 'text', 255, 'opportunity-source'], 'external_link' => ['External link (HTTP or HTTPS)', 'url', 2048, 'opportunity-link']] as $field => [$label, $type, $limit, $id])
                     <div>
-                        <label for="{{ $id }}">{{ $label }} (required)</label>
+                        <label for="{{ $id }}">{{ $label }} (required) <x-required-mark /></label>
                         @if($type === 'textarea')
                             <textarea id="{{ $id }}" wire:model="form.{{ $field }}" maxlength="{{ $limit }}" required aria-describedby="{{ $id }}-error" @if($errors->has($field)) aria-invalid="true" @endif></textarea>
                         @else
@@ -36,8 +36,19 @@
                 <x-dropdown id="opportunity-category" label="Category (required)" wire-model="form.category" :selected="$form['category'] ?? ''" :required="true" :options="[['id' => 'funding', 'name' => 'Funding'], ['id' => 'event', 'name' => 'Event'], ['id' => 'program', 'name' => 'Program']]" :error="$errors->first('category')" />
                 </fieldset>
                 <div><label for="opportunity-note">Internal note (optional, administrators only)</label><textarea id="opportunity-note" wire:model="internalNote" maxlength="1000" aria-describedby="opportunity-note-error" @if($errors->has('internalNote')) aria-invalid="true" @endif></textarea><p id="opportunity-note-error" class="field-error">{{ $errors->first('internalNote') }}</p></div>
-                @if(($snapshot['status'] ?? null) !== 'archived')<x-filament::button type="submit" wire:loading.attr="disabled">{{ !$selectedId ? 'Create and publish' : (($snapshot['status'] ?? null) === 'published' ? 'Save published changes' : 'Save draft') }}</x-filament::button>@endif
+                @if(!in_array($snapshot['status'] ?? null, ['archived', 'pending', 'rejected']))<x-filament::button type="submit" wire:loading.attr="disabled">{{ !$selectedId ? 'Create and publish' : (($snapshot['status'] ?? null) === 'published' ? 'Save published changes' : 'Save draft') }}</x-filament::button>@endif
             </form>
+            @if(($snapshot['status'] ?? null) === 'pending')
+                <section class="review-confirmation">
+                    <h3>Review mentor proposal</h3>
+                    <p>Review the saved content above. Approve publishes it immediately; reject keeps it private and sends your explanation to the mentor.</p>
+                    <label for="opportunity-review-message">Message to mentor (required when rejecting) <x-required-mark /></label>
+                    <textarea id="opportunity-review-message" wire:model="reviewMessage" maxlength="2000" aria-describedby="opportunity-review-message-error" @if($errors->has('review_message')) aria-invalid="true" @endif></textarea>
+                    <p id="opportunity-review-message-error" class="field-error">{{ $errors->first('review_message') }}</p>
+                    <x-filament::button wire:click="approveProposal" wire:confirm="Approve and publish this proposal?" wire:loading.attr="disabled">Approve proposal</x-filament::button>
+                    <x-filament::button color="danger" wire:click="rejectProposal" wire:confirm="Reject this proposal and notify the mentor?" wire:loading.attr="disabled">Reject proposal</x-filament::button>
+                </section>
+            @endif
             <div class="mentor-admin-actions">
                 @if(($snapshot['status'] ?? null) === 'draft')<x-filament::button id="opportunity-action-publish" wire:click="confirmPublish" wire:loading.attr="disabled">Publish</x-filament::button>@endif
                 @if(in_array($snapshot['status'] ?? null, ['draft', 'published']))<x-filament::button color="gray" id="opportunity-action-archive" wire:click="confirmArchive" wire:loading.attr="disabled">Archive</x-filament::button>@endif
@@ -56,10 +67,10 @@
                 <div class="review-confirmation" role="group" aria-labelledby="opportunity-confirm-heading">
                     <h3 id="opportunity-confirm-heading" tabindex="-1">Confirm permanent deletion</h3>
                     <p>Permanently delete {{ $snapshot['title'] }}? Content cannot be restored after deletion. Administrative history is retained.</p>
-                    <label for="opportunity-reason">Internal deletion reason (required)</label>
+                    <label for="opportunity-reason">Internal deletion reason (required) <x-required-mark /></label>
                     <textarea id="opportunity-reason" wire:model="reason" maxlength="2000" aria-describedby="opportunity-reason-error" @if($errors->has('reason')) aria-invalid="true" @endif></textarea>
                     <p id="opportunity-reason-error" class="field-error">{{ $errors->first('reason') }}</p>
-                    <label for="opportunity-confirmation">Enter the exact current title: {{ $snapshot['title'] }}</label>
+                    <label for="opportunity-confirmation">Enter the exact current title: {{ $snapshot['title'] }} <x-required-mark /></label>
                     <input id="opportunity-confirmation" wire:model="confirmation" maxlength="200" autocomplete="off" aria-describedby="opportunity-confirmation-error" @if($errors->has('confirmation')) aria-invalid="true" @endif>
                     <p id="opportunity-confirmation-error" class="field-error">{{ $errors->first('confirmation') }}</p>
                     <x-filament::button color="danger" wire:click="deletePermanently" wire:loading.attr="disabled">Confirm permanent deletion</x-filament::button>
@@ -71,7 +82,7 @@
                     <h3 id="opportunity-confirm-heading" tabindex="-1">{{ $confirmingAction === 'archive' ? 'Confirm archive' : 'Confirm restoration' }}</h3>
                     @if($confirmingAction === 'archive')
                         <p>Archive {{ $snapshot['title'] }}? Public access is removed. You can restore it to {{ ucfirst($snapshot['status']) }} later.</p>
-                        <label for="opportunity-reason">Internal archive reason (required)</label>
+                        <label for="opportunity-reason">Internal archive reason (required) <x-required-mark /></label>
                         <textarea id="opportunity-reason" wire:model="reason" maxlength="2000" aria-describedby="opportunity-reason-error" @if($errors->has('reason')) aria-invalid="true" @endif></textarea>
                         <p id="opportunity-reason-error" class="field-error">{{ $errors->first('reason') }}</p>
                         <x-filament::button wire:click="archive" wire:loading.attr="disabled">Confirm Archive</x-filament::button>
@@ -88,7 +99,7 @@
             <h2 id="opportunity-results-heading">Saved opportunities</h2>
             <form wire:submit="applyFilters" class="mentor-workspace-filters">
                 <div><label for="opportunity-search">Search titles</label><input id="opportunity-search" wire:model="search" maxlength="200"></div>
-                <x-dropdown id="opportunity-status" label="Status" wire-model="status" :selected="$status" :options="[['id' => 'all', 'name' => 'All statuses'], ['id' => 'draft', 'name' => 'Draft'], ['id' => 'published', 'name' => 'Published'], ['id' => 'archived', 'name' => 'Archived']]" />
+                <x-dropdown id="opportunity-status" label="Status" wire-model="status" :selected="$status" :options="[['id' => 'all', 'name' => 'All statuses'], ['id' => 'draft', 'name' => 'Draft'], ['id' => 'pending', 'name' => 'Waiting for review'], ['id' => 'rejected', 'name' => 'Rejected'], ['id' => 'published', 'name' => 'Published'], ['id' => 'archived', 'name' => 'Archived']]" />
                 <x-filament::button type="submit" wire:loading.attr="disabled">Search</x-filament::button>
                 <a href="{{ static::getUrl() }}#opportunity-results">Clear filters</a>
             </form>

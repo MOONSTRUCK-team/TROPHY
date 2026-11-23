@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class FoundationBootTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_home_boots_with_an_english_layout(): void
     {
         $this->withoutVite();

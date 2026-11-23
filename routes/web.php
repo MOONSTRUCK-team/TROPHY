@@ -10,6 +10,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MentorActivationController;
 use App\Http\Controllers\MentorDirectoryController;
 use App\Http\Controllers\MentorInvitationController;
+use App\Http\Controllers\MentorOpportunityController;
 use App\Http\Controllers\MentorProfileController;
 use App\Http\Controllers\MentorshipRequestController;
 use App\Http\Controllers\OpportunityDirectoryController;
@@ -53,6 +54,8 @@ Route::middleware(['auth', 'account.active', 'credentials.current', 'account.pri
     Route::get('/account', [AccountController::class, 'index'])->name('account');
     Route::get('/account/profile', [RequesterProfileController::class, 'show'])->name('account.profile');
     Route::put('/account/profile', [RequesterProfileController::class, 'save'])->name('account.profile.save');
+    Route::get('/account/opportunities', [MentorOpportunityController::class, 'index'])->name('account.opportunities');
+    Route::post('/account/opportunities', [MentorOpportunityController::class, 'store'])->name('account.opportunities.store');
     Route::get('/account/mentor-profile', [MentorProfileController::class, 'show'])->name('account.mentor');
     Route::put('/account/mentor-profile', [MentorProfileController::class, 'save'])->name('account.mentor.save');
     Route::put('/account/mentor-profile/consent', [MentorProfileController::class, 'consent'])->name('account.mentor.consent');

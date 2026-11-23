@@ -28,18 +28,18 @@
             @else
                 <h2>Create mentor account</h2>
                 <p>To accept, you will choose a password and accept the privacy terms for the fixed email above. You can complete your mentor profile after signing in.</p>
-                <form method="POST" action="{{ route('mentor-invitations.accept', ['id' => $invitation->id]) }}" class="account-form">
+                <form method="POST" action="{{ route('mentor-invitations.accept', ['id' => $invitation->id]) }}" class="account-form"><p class="required-note">* Required field</p>
                     @csrf
-                    <label for="invitation-password">Password</label>
+                    <label for="invitation-password">Password <x-required-mark /></label>
                     <input id="invitation-password" type="password" name="password" autocomplete="new-password" minlength="12" required aria-describedby="invitation-password-help invitation-password-error" @error('password') aria-invalid="true" @enderror>
                     <p id="invitation-password-help">Use at least 12 characters.</p>
                     @error('password')<p id="invitation-password-error" class="field-error">{{ $message }}</p>@enderror
-                    <label for="invitation-password-confirmation">Confirm password</label>
+                    <label for="invitation-password-confirmation">Confirm password <x-required-mark /></label>
                     <input id="invitation-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" minlength="12" required>
                     <label class="checkbox-row" for="invitation-privacy">
                         <input id="invitation-privacy" type="checkbox" name="privacy" value="1" required @error('privacy') aria-invalid="true" aria-describedby="invitation-privacy-error" @enderror>
                         <span>I accept the <a href="{{ route('privacy') }}">privacy terms</a>. This is separate from public-display consent.</span>
-                    </label>
+                     <x-required-mark /></label>
                     @error('privacy')<p id="invitation-privacy-error" class="field-error">{{ $message }}</p>@enderror
                     <button class="button" type="submit">Create mentor account</button>
                 </form>
