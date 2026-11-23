@@ -17,6 +17,17 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trimStrings(except: ['message', 'decline_note']);
+
+        // Heroku terminates TLS at its router. Trust only the client IP/scheme/port headers it sets;
+        // X-Forwarded-Host is passed through from clients there, so it must never be trusted.
+        if ($trustedProxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(
+                at: $trustedProxies === '*' ? '*' : array_map('trim', explode(',', $trustedProxies)),
+                headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO,
+            );
+        }
+
+
         $middleware->alias(['account.active' => EnsureActiveAccount::class, 'credentials.current' => EnsureCredentialVersion::class, 'administrator' => EnsureAdministrator::class, 'account.private' => PrivateAccountResponse::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
