@@ -1,0 +1,53 @@
+name: Build and deploy TROPHY to Heroku
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Never run two deploys at once; a newer push waits for the running one.
+concurrency:
+  group: heroku-deploy-trophy
+  cancel-in-progress: false
+
+env:
+  HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+  HEROKU_APP: trophy
+
+jobs:
+  heroku-deploy:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to Heroku container registry
+        run: echo "$HEROKU_API_KEY" | docker login --username=_ --password-stdin registry.heroku.com
+
+      # One image serves every process type; docker/start.sh selects web/worker/release from $DYNO.
+      - name: Build docker image
+        run: |
+          docker build -f Dockerfile . \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            -t registry.heroku.com/$HEROKU_APP/web \
+            -t registry.heroku.com/$HEROKU_APP/worker \
+            -t registry.heroku.com/$HEROKU_APP/release
+
+      - name: Push images to Heroku registry
+        run: |
+          for process in web worker release; do
+            for attempt in 1 2 3; do
+              docker push registry.heroku.com/$HEROKU_APP/$process && break
+              [ "$attempt" = 3 ] && exit 1
+              echo "Push of $process failed, retrying..." && sleep 10
+            done
+          done
+
+      - name: Install heroku cli
+        run: command -v heroku || curl https://cli-assets.heroku.com/install-ubuntu.sh | sh
+
+      # The release image runs `php artisan migrate --force`; web/worker switch only if it succeeds.
+      - name: Deploy to heroku app
+        run: heroku container:release web worker release --app $HEROKU_APP
