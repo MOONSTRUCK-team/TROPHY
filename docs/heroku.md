@@ -17,7 +17,7 @@ heroku create <app> --stack container --region eu
 heroku addons:create heroku-postgresql:<plan> --app <app>
 heroku config:set --app <app> \
   APP_KEY="base64:$(openssl rand -base64 32)" \
-  APP_URL=https://trophy.moonstruck.io \
+  APP_URL=https://trophy-fon.moonstruck.io \
   TRUSTED_PROXIES='*' DB_SSLMODE=require \
   SESSION_DRIVER=database SESSION_SECURE_COOKIE=true CACHE_STORE=database QUEUE_CONNECTION=database \
   LOG_LEVEL=warning FOUNDATION_PROBE_SCHEDULE=false \
@@ -27,6 +27,14 @@ heroku container:login
 ```
 
 `APP_KEY` is generated once and must be preserved. `DATABASE_URL` comes from the Postgres add-on and is mapped to `DB_URL` at boot. Config is cached at container start, so `heroku config:set` takes effect on the restart it triggers.
+
+The container sets `APP_URL` to `https://trophy-fon.moonstruck.io` before caching
+configuration, overriding a stale Heroku-hostname `APP_URL`. Set `TROPHY_PUBLIC_URL`
+to the public HTTPS origin when reusing this image for a different deployment.
+Production URL generation also uses this configured origin for web requests and
+background workers, including freshly generated signed verification links. Existing
+emails cannot be edited; request a new confirmation/reset message rather than
+rewriting the hostname of a signed link.
 
 ## Deploy
 
@@ -43,11 +51,11 @@ The script builds for `linux/amd64` (required on Apple Silicon), pushes `web`, `
 ## Domain
 
 ```sh
-heroku domains:add trophy.moonstruck.io --app <app>
+heroku domains:add trophy-fon.moonstruck.io --app <app>
 heroku certs:auto:enable --app <app>
 ```
 
-Point `trophy` as a CNAME to the DNS target Heroku prints. If the DNS is on Cloudflare, use "DNS only" until Heroku ACM issues the certificate; if proxied afterwards, use SSL mode Full (strict).
+Point `trophy-fon` as a CNAME to the DNS target Heroku prints. If the DNS is on Cloudflare, use "DNS only" until Heroku ACM issues the certificate; if proxied afterwards, use SSL mode Full (strict).
 
 ## Checks after deploy
 

@@ -5,6 +5,10 @@ cd /var/www/html
 
 export PORT="${PORT:-8080}"
 
+# The public domain is canonical even if the platform's APP_URL still names its Heroku hostname.
+# Set TROPHY_PUBLIC_URL explicitly when running this image for another deployment.
+export APP_URL="${TROPHY_PUBLIC_URL:-https://trophy-fon.moonstruck.io}"
+
 # Heroku Postgres provides DATABASE_URL; Laravel reads DB_URL.
 if [ -z "${DB_URL:-}" ] && [ -n "${DATABASE_URL:-}" ]; then
     export DB_URL="$DATABASE_URL"
