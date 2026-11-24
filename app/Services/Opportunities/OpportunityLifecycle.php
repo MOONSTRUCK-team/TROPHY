@@ -8,11 +8,13 @@ use App\Jobs\SendOpportunityOutcome;
 use App\Models\AdminActionLog;
 use App\Models\Opportunity;
 use App\Models\User;
+use App\Support\OpportunityVocabulary;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 class OpportunityLifecycle
 {
@@ -67,7 +69,7 @@ class OpportunityLifecycle
                     $count += DB::transaction(function () use ($record) {
                         $current = Opportunity::whereKey($record->id)->lockForUpdate()->first();
                         if (! $current || $current->status !== OpportunityStatus::Published
-                            || $current->occurs_at->gte(Carbon::now('Europe/Belgrade')->startOfDay()->utc())) {
+                            || $current->occurs_at === null || $current->occurs_at->gte(Carbon::now('Europe/Belgrade')->startOfDay()->utc())) {
                             return 0;
                         }
                         $current->forceFill(['status' => OpportunityStatus::Archived, 'archived_from_status' => 'published',
@@ -84,7 +86,7 @@ class OpportunityLifecycle
 
     private function calendarFields(array $data): array
     {
-        Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d'],
+        Validator::make($data, ['occurs_at' => [empty($data['resource_type']) ? 'required' : 'nullable', 'string', 'date_format:Y-m-d'],
             'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
         foreach (['starts_at', 'occurs_at'] as $key) {
             $data[$key] = empty($data[$key]) ? null : Carbon::parse($data[$key], 'Europe/Belgrade')->startOfDay()->utc();
@@ -93,9 +95,9 @@ class OpportunityLifecycle
         return $this->fields($data);
     }
 
-    private function unexpired(\DateTimeInterface $deadline): void
+    private function unexpired(?\DateTimeInterface $deadline): void
     {
-        if (Carbon::instance($deadline)->lt(Carbon::now('Europe/Belgrade')->startOfDay()->utc())) {
+        if ($deadline && Carbon::instance($deadline)->lt(Carbon::now('Europe/Belgrade')->startOfDay()->utc())) {
             throw ValidationException::withMessages(['occurs_at' => 'Choose a deadline of today or later.']);
         }
     }
@@ -105,11 +107,11 @@ class OpportunityLifecycle
         return DB::transaction(function () use ($actor, $data, $credentialVersion, $note) {
             $admin = $this->administrator($actor, $credentialVersion);
             $fields = $this->fields($data);
-            Validator::make($data, ['occurs_at' => ['required', 'string', 'date_format:Y-m-d'], 'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
+            Validator::make($data, ['occurs_at' => [empty($data['resource_type']) ? 'required' : 'nullable', 'string', 'date_format:Y-m-d'], 'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
             if (! empty($data['starts_at'])) {
                 $fields['starts_at'] = Carbon::parse($data['starts_at'], 'Europe/Belgrade')->startOfDay()->utc();
             }
-            $fields['occurs_at'] = Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->startOfDay()->utc();
+            $fields['occurs_at'] = empty($data['occurs_at']) ? null : Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->startOfDay()->utc();
             $note = $this->note($note);
             $current = new Opportunity($fields);
             $current->forceFill(['created_by' => $admin->id, 'status' => OpportunityStatus::Published, 'published_at' => now()])->save();
@@ -243,6 +245,14 @@ class OpportunityLifecycle
 
     private function fields(array $data): array
     {
+        if (($data['source_date'] ?? null) instanceof \DateTimeInterface) {
+            $data['source_date'] = $data['source_date']->format('Y-m-d');
+        }
+        foreach (['source_date', 'resource_type', 'thematic_area', 'organisation', 'summary', 'status_notes', 'submitted_by'] as $key) {
+            if (array_key_exists($key, $data) && is_string($data[$key])) {
+                $data[$key] = trim($data[$key]) ?: null;
+            }
+        }
         foreach (['title', 'category', 'description', 'source', 'external_link'] as $key) {
             if (is_string($data[$key] ?? null)) {
                 $data[$key] = trim($data[$key]);
@@ -253,12 +263,20 @@ class OpportunityLifecycle
             'category' => ['required', 'string', 'in:funding,event,program'],
             'description' => ['required', 'string', 'max:10000'],
             'source' => ['required', 'string', 'max:255'],
-            'occurs_at' => ['required', 'date'],
+            'occurs_at' => [empty($data['resource_type']) ? 'required' : 'nullable', 'required_with:starts_at', 'date'],
             'starts_at' => ['nullable', 'date', 'before_or_equal:occurs_at'],
             'external_link' => ['required', 'string', 'max:2048', 'url:http,https'],
+            'resource_type' => ['nullable', Rule::in(array_keys(OpportunityVocabulary::TYPES))],
+            'thematic_area' => ['nullable', Rule::in(OpportunityVocabulary::THEMES)],
+            'type_tags' => ['sometimes', 'array', 'max:12'], 'type_tags.*' => ['string', Rule::in(OpportunityVocabulary::TAGS)],
+            'eligible_regions' => ['sometimes', 'array', 'max:7'], 'eligible_regions.*' => ['string', Rule::in(OpportunityVocabulary::REGIONS)],
+            'organisation' => ['nullable', 'string', 'max:255'], 'summary' => ['nullable', 'string', 'max:2000'],
+            'status_notes' => ['nullable', 'string', 'max:4000'],
+            'availability_status' => ['sometimes', Rule::in(array_keys(OpportunityVocabulary::AVAILABILITY))],
+            'submitted_by' => ['nullable', 'string', 'max:255'], 'source_date' => ['nullable', 'date_format:Y-m-d'],
         ])->validate();
         $fields['starts_at'] = empty($fields['starts_at']) ? null : Carbon::parse($fields['starts_at'])->utc();
-        $fields['occurs_at'] = Carbon::parse($fields['occurs_at'])->utc();
+        $fields['occurs_at'] = empty($fields['occurs_at']) ? null : Carbon::parse($fields['occurs_at'])->utc();
 
         return $fields;
     }

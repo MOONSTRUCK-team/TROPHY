@@ -29,7 +29,7 @@
                     <p>Review decision: {{ $opportunity->published_at ? 'Approved' : 'Rejected' }} · {{ $opportunity->reviewed_at->timezone('Europe/Belgrade')->format('d.m.Y.') }}</p>
                     @if($opportunity->review_message)<p>Administrator message: {{ $opportunity->review_message }}</p>@endif
                 @endif
-                @if($opportunity->status === \App\Enums\OpportunityStatus::Published && $opportunity->occurs_at->gte(now('Europe/Belgrade')->startOfDay()))
+                @if($opportunity->status === \App\Enums\OpportunityStatus::Published && ($opportunity->occurs_at === null || $opportunity->occurs_at->gte(now('Europe/Belgrade')->startOfDay())))
                     <a href="{{ route('opportunities.show', $opportunity) }}">View published opportunity</a>
                 @endif
             </article>

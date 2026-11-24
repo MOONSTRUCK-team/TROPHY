@@ -32,8 +32,17 @@
                     </div>
                 @endforeach
                 <x-date-picker id="opportunity-start-date" label="Start date" wire-model="form.starts_at" :value="$form['starts_at'] ?? ''" :error="$errors->first('starts_at')" />
-                <x-date-picker id="opportunity-date" label="End date / deadline (required)" wire-model="form.occurs_at" :value="$form['occurs_at'] ?? ''" :required="true" :error="$errors->first('occurs_at')" />
+                <x-date-picker id="opportunity-date" label="End date / deadline (optional for funding and innovation resources)" wire-model="form.occurs_at" :value="$form['occurs_at'] ?? ''" :required="empty($form['resource_type'])" :error="$errors->first('occurs_at')" />
                 <x-dropdown id="opportunity-category" label="Category (required)" wire-model="form.category" :selected="$form['category'] ?? ''" :required="true" :options="[['id' => 'funding', 'name' => 'Funding'], ['id' => 'event', 'name' => 'Event'], ['id' => 'program', 'name' => 'Program']]" :error="$errors->first('category')" />
+                <x-dropdown id="opportunity-resource-type" label="Funding / innovation resource" wire-model="form.resource_type" :selected="$form['resource_type'] ?? ''" :wire-live="true" :options="[['id' => '', 'name' => 'Standard event or program'], ['id' => 'funding', 'name' => 'Funding opportunity'], ['id' => 'resource', 'name' => 'Innovation resource']]" :error="$errors->first('resource_type')" />
+                <x-dropdown id="opportunity-theme" label="Thematic area" wire-model="form.thematic_area" :selected="$form['thematic_area'] ?? ''" :options="\App\Support\OpportunityVocabulary::options(\App\Support\OpportunityVocabulary::THEMES)" :error="$errors->first('thematic_area')" />
+                <x-dropdown id="opportunity-type-tags" label="Support / resource types" wire-model="form.type_tags" :multiple="true" :selected="$form['type_tags'] ?? []" :options="\App\Support\OpportunityVocabulary::options(\App\Support\OpportunityVocabulary::TAGS)" :error="$errors->first('type_tags')" />
+                <x-dropdown id="opportunity-eligible-regions" label="Eligible countries / regions" wire-model="form.eligible_regions" :multiple="true" :selected="$form['eligible_regions'] ?? []" :options="\App\Support\OpportunityVocabulary::options(\App\Support\OpportunityVocabulary::REGIONS)" :error="$errors->first('eligible_regions')" />
+                <x-dropdown id="opportunity-availability-status" label="Availability" wire-model="form.availability_status" :selected="$form['availability_status'] ?? 'unverified'" :options="collect(\App\Support\OpportunityVocabulary::AVAILABILITY)->map(fn ($name, $id) => ['id' => $id, 'name' => $name])->values()->all()" :error="$errors->first('availability_status')" />
+                @foreach(['organisation' => ['Organisation / programme', 255], 'summary' => ['Card summary', 2000], 'status_notes' => ['Public provider / source notes', 4000], 'submitted_by' => ['Submitted / researched by', 255]] as $field => [$label, $limit])
+                    <div><label for="opportunity-{{ $field }}">{{ $label }}</label><textarea id="opportunity-{{ $field }}" wire:model="form.{{ $field }}" maxlength="{{ $limit }}"></textarea><p class="field-error">{{ $errors->first($field) }}</p></div>
+                @endforeach
+                <x-date-picker id="opportunity-source-date" label="Submission / research date (not an application deadline)" wire-model="form.source_date" :value="$form['source_date'] ?? ''" :error="$errors->first('source_date')" />
                 </fieldset>
                 <div><label for="opportunity-note">Internal note (optional, administrators only)</label><textarea id="opportunity-note" wire:model="internalNote" maxlength="1000" aria-describedby="opportunity-note-error" @if($errors->has('internalNote')) aria-invalid="true" @endif></textarea><p id="opportunity-note-error" class="field-error">{{ $errors->first('internalNote') }}</p></div>
                 @if(!in_array($snapshot['status'] ?? null, ['archived', 'pending', 'rejected']))<x-filament::button type="submit" wire:loading.attr="disabled">{{ !$selectedId ? 'Create and publish' : (($snapshot['status'] ?? null) === 'published' ? 'Save published changes' : 'Save draft') }}</x-filament::button>@endif
@@ -110,7 +119,7 @@
                             <div class="mentor-workspace-card-header">
                                 <div>
                                     <h3>{{ $opportunity->title }}</h3>
-                                    <p>{{ ucfirst($opportunity->category) }} · @if($opportunity->starts_at){{ $opportunity->starts_at->timezone('Europe/Belgrade')->format('d.m.Y.') }} – @endif {{ $opportunity->occurs_at->timezone('Europe/Belgrade')->format('d.m.Y.') }}</p>
+                                    <p>{{ ucfirst($opportunity->category) }} · @if($opportunity->starts_at){{ $opportunity->starts_at->timezone('Europe/Belgrade')->format('d.m.Y.') }} – @endif {{ $opportunity->occurs_at?->timezone('Europe/Belgrade')->format('d.m.Y.') ?? 'No deadline supplied' }}</p>
                                 </div>
                                 <span class="mentor-status-badge">{{ ucfirst($opportunity->status->value) }}</span>
                             </div>

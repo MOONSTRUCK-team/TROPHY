@@ -13,3 +13,7 @@
 .opportunity-filter-groups .date-picker-calendar button:focus-visible,
 .opportunity-filter-groups .date-picker-month-controls :is(input, select):focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; border-radius: 6px; }
 .opportunity-filter-groups .date-picker-trigger:focus-visible { border-radius: 8px; }
+
+.opportunity-taxonomy { font-size: .875rem; line-height: 1.5; }
+.opportunity-availability { font-size: .875rem; font-weight: 600; }
+.opportunity-closed { color: #8a291d; }

@@ -1,0 +1,1756 @@
+[
+  {
+    "id": "FO-001",
+    "type": "Funding Opportunity",
+    "title": "SMART ERA – Second Open Call for Followers Micro-Pilots",
+    "org": "SMART ERA Project – Horizon Europe",
+    "category": "GreenTech / Sustainability",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Open call under the Horizon Europe SMART ERA project funding community-led rural innovation micro-pilots for social, economic and environmental challenges.",
+    "description": "The SMART ERA Second Open Call supports rural communities across Europe in implementing community-led innovation projects that address local social, economic and environmental challenges. The call will fund up to four Follower Micro-Pilots with grants of up to €90,000 per project. Selected applicants will receive a 12-month mentoring and support programme to implement Smart Innovation Packages (SIPs) using SMART ERA's co-creation methodologies, digital tools and community engagement framework. Applications must be submitted by consortia composed of a Community Activator and a Pilot Orchestrator (typically an SME or technology developer), or by eligible single applicants covering both roles.",
+    "url": "https://smartera-project.eu/smart-era-launches-its-second-open-call-to-empower-community-led-transitions-in-rural-europe/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "FO-002",
+    "type": "Funding Opportunity",
+    "title": "Smart&Start Italia",
+    "org": "Invitalia – Italian National Agency for Inward Investment and Economic Development (on behalf of the Italian Ministry of Enterprises and Made in Italy)",
+    "category": "Other",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Italy"
+    ],
+    "summary": "Italian national programme (managed by Invitalia) funding the creation and growth of innovative, high-tech start-ups.",
+    "description": "Smart&Start Italia is a national funding programme supporting the creation and growth of innovative start-ups with high technological content across Italy. Managed by Invitalia, the scheme provides a combination of zero-interest loans and, in eligible cases, non-repayable grants to finance investments and operating costs. It supports projects focused on digital economy, artificial intelligence, Industry 4.0, life sciences, circular economy and other innovation-driven sectors. The programme also offers business tutoring services to help entrepreneurs develop sustainable and scalable ventures.",
+    "url": "https://www.invitalia.it/en/incentives-and-tools/smartstart-italia",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "FO-003",
+    "type": "Funding Opportunity",
+    "title": "ON – Oltre Nuove Imprese a Tasso Zero (Zero-Interest New Enterprises)",
+    "org": "Invitalia – Italian National Agency for Inward Investment and Economic Development (on behalf of the Italian Ministry of Enterprises and Made in Italy)",
+    "category": "Other",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Italy"
+    ],
+    "summary": "Italian zero-interest financing scheme supporting micro and small enterprises founded by young people (18–35) and women.",
+    "description": "ON – Oltre Nuove Imprese a Tasso Zero is a national financial incentive supporting the creation and expansion of micro and small enterprises established by young people (18–35 years) and women of all ages in Italy. Managed by Invitalia, the programme finances investment projects through a combination of zero-interest loans and non-repayable grants, covering business start-up costs, equipment, digital technologies, innovation, sustainability initiatives and business development. The scheme supports companies operating across a wide range of sectors, including manufacturing, services, trade, tourism and innovative businesses.",
+    "url": "https://www.invitalia.it/en/incentives-and-tools/zero-interest-new-enterprises",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - Umaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "FO-004",
+    "type": "Funding Opportunity",
+    "title": "Resto al Sud 2.0",
+    "org": "Invitalia – Italian National Agency for Inward Investment and Economic Development (on behalf of the Italian Ministry of Labour and Social Policies)",
+    "category": "Other",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Italy"
+    ],
+    "summary": "National incentive encouraging entrepreneurship and employment in Southern Italy, managed by Invitalia.",
+    "description": "Resto al Sud 2.0 is a national incentive programme designed to encourage entrepreneurship and employment in Southern Italy. Managed by Invitalia, the programme supports young entrepreneurs through a combination of non-repayable grants, financial incentives, training, mentoring and business development services. It aims to foster the creation of new businesses, including innovative and technology-oriented ventures, contributing to regional economic development, digital transformation and job creation. The scheme is open to eligible applicants establishing businesses in the regions covered by the programme.",
+    "url": "https://www.invitalia.it/incentivi-e-strumenti/resto-al-sud-20",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "FO-005",
+    "type": "Funding Opportunity",
+    "title": "Brevetti+ 2025",
+    "org": "Italian Ministry of Enterprises and Made in Italy (MIMIT), managed by Invitalia",
+    "category": "Other",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Italy"
+    ],
+    "summary": "Italian national grant supporting SMEs in the economic exploitation of patented inventions.",
+    "description": "Brevetti+ 2025 is a national funding programme that supports Italian micro, small and medium-sized enterprises (SMEs) in the economic exploitation of patented inventions. The scheme provides non-repayable grants to finance specialist services aimed at transforming patents into commercially viable products and services. Eligible activities include industrialisation, engineering, technology transfer, market assessment, licensing strategies, intellectual property management and business development. The programme strengthens innovation capacity and facilitates the commercialisation of research and technology-based solutions.",
+    "url": "https://www.mimit.gov.it/it/incentivi/brevetti-2025",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "FO-006",
+    "type": "Funding Opportunity",
+    "title": "StartUP Voucher 2025–2026",
+    "org": "IAPMEI – Portuguese Agency for Competitiveness and Innovation",
+    "category": "Other",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "IAPMEI-managed Portuguese programme helping young entrepreneurs turn innovative ideas into viable start-ups.",
+    "description": "StartUP Voucher 2025–2026 is a national programme that supports young entrepreneurs in transforming innovative business ideas into viable start-ups. Managed by IAPMEI under the Startup Portugal+ Programme, the initiative provides financial support throughout the business development process, including monthly grants, mentoring, technical assistance, incubation support and a final prize for projects that successfully establish a company. The programme is aimed at promoting entrepreneurship, innovation and the creation of high-growth, knowledge-based businesses across Portugal.",
+    "url": "https://www.iapmei.pt/PRODUTOS-E-SERVICOS/Empreendedorismo-Inovacao/Empreendedorismo-(1)/StartUP-Voucher-2025-2026.aspx",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "FO-007",
+    "type": "Funding Opportunity",
+    "title": "StartUP Visa",
+    "org": "IAPMEI – Portuguese Agency for Competitiveness and Innovation",
+    "category": "Other",
+    "tags": [
+      "Public Funding",
+      "Other"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "IAPMEI programme supporting non-EU entrepreneurs who want to set up innovative, technology-based start-ups in Portugal.",
+    "description": "StartUP Visa is a national programme that supports non-EU entrepreneurs wishing to establish innovative and technology-based start-ups in Portugal. Coordinated by IAPMEI, the programme connects entrepreneurs with a network of certified incubators, providing access to business mentoring, incubation services, networking opportunities and the Portuguese innovation ecosystem. It also facilitates residence visa applications for entrepreneurs developing innovative business projects with growth and internationalisation potential.",
+    "url": "https://www.iapmei.pt/Produtos-e-Servicos/Empreendedorismo-e-Inovacao/Empreendedorismo/StartUP-Visa.aspx",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "FO-008",
+    "type": "Funding Opportunity",
+    "title": "Crescer com o Turismo Programme",
+    "org": "Turismo de Portugal",
+    "category": "Other",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Turismo de Portugal programme supporting sustainable, innovative and competitive projects in the Portuguese tourism sector.",
+    "description": "The Crescer com o Turismo Programme supports projects that promote the sustainable development, innovation and competitiveness of the Portuguese tourism sector. Managed by Turismo de Portugal, the programme provides financial support for initiatives that enhance tourism experiences, encourage digital transformation, foster environmental sustainability, improve accessibility and strengthen local entrepreneurship. Eligible applicants include companies, public entities, non-profit organisations and other stakeholders developing innovative tourism solutions with economic and social impact.",
+    "url": "https://business.turismodeportugal.pt/pt/Investir/Financiamento/programas/Paginas/programa-crescer-com-turismo.aspx",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "FO-009",
+    "type": "Funding Opportunity",
+    "title": "Entrepreneurship and Self-Employment Support Line (Linha de Apoio ao Empreendedorismo e Criação do Próprio Emprego)",
+    "org": "Banco Português de Fomento (BPF)",
+    "category": "Other",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Banco Português de Fomento financing line supporting the creation of new businesses and self-employment initiatives.",
+    "description": "The Entrepreneurship and Self-Employment Support Line is a financing programme managed by Banco Português de Fomento to facilitate the creation of new businesses and support self-employment initiatives in Portugal. The scheme provides favourable financing conditions for entrepreneurs establishing micro and small enterprises, helping to finance investment needs, working capital and business development. It aims to stimulate entrepreneurship, job creation and the sustainable growth of new businesses across a wide range of economic sectors, including innovative and technology-based ventures.",
+    "url": "https://www.bpfomento.pt/pt/pt/catalogo/linha-de-apoio-ao-empreendedorismo-e-criacao-do-proprio-emprego/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-001",
+    "type": "Innovation Resource",
+    "title": "FON Hub for Knowledge Transfer and Innovation Entrepreneurship (ex. IRC)",
+    "org": "Route2Launch mentorship program - “Route2Launch” is an academic startup mentoring program developed at FON, based on a six‑month structured collaboration with startup teams.",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Mentorship Programme",
+      "Startup Community"
+    ],
+    "regions": [
+      "Serbia"
+    ],
+    "summary": "An academic startup mentoring programme at FON (Serbia) running structured six-month collaborations between mentors and student startup teams.",
+    "description": "“Route2Launch” is an academic startup mentoring program developed at FON, based on a six‑month structured collaboration with startup teams.",
+    "url": "https://route2launch.com/",
+    "notes": "Name of Resource and Programme | Leading Organisation fields appear reversed in the original submission — \"FON Hub...\" reads as the organisation and \"Route2Launch\" as the actual programme name. Not corrected here; flagged for partner follow-up.",
+    "source": "Partner submission",
+    "by": "Ana Milicevic, FON Hub for Knowledge Transfer and Innovation Entrepreneurship (ex. IRC)",
+    "date": "2026-05-27"
+  },
+  {
+    "id": "RES-002",
+    "type": "Innovation Resource",
+    "title": "Ideation workshops - problem discovery and problem statement vs idea and prototyping",
+    "org": "FON",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Startup Community",
+      "Mentorship Programme"
+    ],
+    "regions": [
+      "Serbia"
+    ],
+    "summary": "Introductory ideation and \"problem vs. idea\" workshops used by FON ahead of hackathons and incubator/mentoring programmes.",
+    "description": "Ideation workshops are used as introductory and preparatory sessions at the beginning of hackathons, as preparation for incubator and mentoring programs for student teams, and within courses to inform students about innovative approaches to designing project assignments and thesis topics. They are also intended for students who are interested in exploring the world of startups and entrepreneurship through a structured, creative process of idea generation and development. Additionally, these workshops are used among PhD students in order to support doctoral candidates in defining and directing their research work.",
+    "url": "https://irc.fon.bg.ac.rs/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Ana Milicevic, FON Knowledge Transfer & Innovation Hub (ex. IRC)",
+    "date": "2026-05-27"
+  },
+  {
+    "id": "RES-003",
+    "type": "Innovation Resource",
+    "title": "ICT Hub",
+    "org": "AI Innovation",
+    "category": "Artificial Intelligence",
+    "tags": [
+      "Training Programme / Course",
+      "Startup Community",
+      "Incubator/Accelerator",
+      "Mentorship Programme"
+    ],
+    "regions": [
+      "Serbia"
+    ],
+    "summary": "One of Serbia's longest-running innovation incubators, running AI-focused programmes, workshops and startup community activities.",
+    "description": "One of the leading innovation incubators in Serbia for the last 12 years. Offering innovation programs in the field of Artificial Intelligence, workshops, tech, startup and companies community, mentoring programs, educations and traning.",
+    "url": "https://www.icthub.rs/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Ilija Djukic, AI Lead, ICT Hub",
+    "date": "2026-05-27"
+  },
+  {
+    "id": "RES-004",
+    "type": "Innovation Resource",
+    "title": "Raising Starts",
+    "org": "Science Technology Park Belgrade",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator"
+    ],
+    "regions": [
+      "Serbia"
+    ],
+    "summary": "Pre-seed accelerator at Science Technology Park Belgrade helping early-stage teams validate problems and potential solutions.",
+    "description": "Raising Starts is a unique pre-seed accelerator program for startups and early-stage startup teams. Through its support, it helps teams better understand the problem they are solving, validate the potential of their innovative technological solutions, and continue with further development.\nRaising Starts enables startups to:\nExpand knowledge - Through workshops and training sessions, startups gain the knowledge needed to develop an innovative product, understand the market, and plan the next steps — especially in areas where they may lack experience but which are crucial for success.\nCollaborate with experts - Local and international mentors and experts from various fields provide support tailored to startups’ needs and the stage of development of their solutions.\nUse innovation infrastructure - Startups gain access to innovation labs, equipment, and resources that support the development of hardware and other technological solutions. Teams working on hardware, in particular, have access to 3D printers and scanners, CNC machines, laser equipment, and other tools available through the program.\nWhat’s yours stays yours - The program is equity-free, meaning startups can develop their innovative products without giving up ownership and while maintaining full control over their development.\nPrepare for the next steps - Startups lay the foundation for further innovation development, solution testing, prototype building, and participation in future support programs, while also gaining opportunities to connect with other startups and key players in the innovation ecosystem.\nReceive financial support - Financial support of up to 30,000 CHF helps startups develop and validate their innovative products more easily and accelerate the next phase of development.",
+    "url": "https://ntpark.rs/en/raising-starts-en/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Zorana Martać, Science Technology Park Belgrade",
+    "date": "2026-05-27"
+  },
+  {
+    "id": "RES-005",
+    "type": "Innovation Resource",
+    "title": "Science Technology Park Belgrade",
+    "org": "InnovNation Competition Serbia",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Mentorship Programme"
+    ],
+    "regions": [
+      "Serbia"
+    ],
+    "summary": "National innovation competition encouraging high-school and university students and early-stage startups across Serbia to develop ideas.",
+    "description": "InnovNation Competition Serbia is a national innovation competition for young people that encourages high school students, university students, and early-stage startups from across Serbia to develop innovative ideas and transform them into sustainable solutions.\nThe goal of the competition is to foster innovative and entrepreneurial thinking, connect young people with key stakeholders within the innovation ecosystem, and support them in taking the first and most important steps in developing innovative ideas. The best teams received financial support for further development.\nThe competition is organized by Science and Technology Park Belgrade, with the support of the Ministry of Science, Technological Development and Innovation and partners from the innovation ecosystem.",
+    "url": "https://ntpark.rs/innovnation-competition-serbia/",
+    "notes": "Name of Resource and Programme | Leading Organisation fields appear reversed in the original submission — \"Science Technology Park Belgrade\" is the organisation; the actual programme name is in the Organisation column. Not corrected here; flagged for partner follow-up.",
+    "source": "Partner submission",
+    "by": "Zorana Martac, Science Technology Park Belgrade",
+    "date": "2026-05-27"
+  },
+  {
+    "id": "RES-006",
+    "type": "Innovation Resource",
+    "title": "Science Technology Park Belgrade",
+    "org": "Build2Lead",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Mentorship Programme"
+    ],
+    "regions": [
+      "Serbia"
+    ],
+    "summary": "Scale-up programme building managerial skills for engineers in technology companies and startups.",
+    "description": "Build2Lead is a scale-up support program designed by Science Technology Park Belgrade to enhance the managerial skills of engineers in technology companies and startups, aiding them in effectively handling rapid growth and increasing complexity of internal processes. The program is designed for founders of startup and growth-stage companies with engineering or technical backgrounds, as well as engineers and technical professionals in leadership roles who are navigating rapid company growth and increasingly complex internal processes. The program brings a unique approach adapted to the needs of engineers who are stepping into leadership roles or need to improve their managerial capacities. It was created through a conversation with numerous founders and engineers in rapidly growing companies, and through expert support and long-term experience of the STP Belgrade team in creating support programs for startups and technology companies.",
+    "url": "https://ntpark.rs/en/build2lead-en/",
+    "notes": "Name of Resource and Programme | Leading Organisation fields appear reversed in the original submission — \"Science Technology Park Belgrade\" is the organisation; the actual programme name is in the Organisation column. Not corrected here; flagged for partner follow-up.",
+    "source": "Partner submission",
+    "by": "Zorana Martac, Science Technology Park Belgrade",
+    "date": "2026-05-27"
+  },
+  {
+    "id": "RES-007",
+    "type": "Innovation Resource",
+    "title": "Park UP",
+    "org": "Science Technology Park Belgrade",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Serbia"
+    ],
+    "summary": "Intensive five-day immersive learning and networking programme hosted at Science Technology Park Belgrade.",
+    "description": "ParkUP! is an intensive five days program of learning, working, and socializing, which is being held in an inspirational environment in the Science Technology Park Belgrade, with the main goal that students step into the startup world, gain knowledge and skills how to design ideas/spot problems, form a team and get acquainted with the steps in the development of a successful startup.",
+    "url": "https://ntpark.rs/en/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Zorana Martac, Science Technology Park Belgrade",
+    "date": "2026-05-27"
+  },
+  {
+    "id": "RES-008",
+    "type": "Innovation Resource",
+    "title": "Expansion of SEE startups to US",
+    "org": "Scale SEE Accelerator",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Startup Community",
+      "Mentorship Programme",
+      "Investors Network"
+    ],
+    "regions": [
+      "Not specified"
+    ],
+    "summary": "Southeast Europe-focused accelerator (Scale SEE) helping B2B founders scale internationally, with a strong US market-expansion focus.",
+    "description": "Scale SEE Accelerator is a Southeast Europe-focused startup accelerator helping B2B founders scale internationally, with a strong focus on US market expansion.\nThe program combines practical workshops, mentorship from experienced operators and founders, curated investor access, and hands-on support around growth, fundraising, sales, and go-to-market strategy.\nBeyond the accelerator itself, Scale SEE is building a regional founder ecosystem through events, office hours, founder community initiatives, and the RiSEE Summit - connecting startups, investors, and corporates across SEE and beyond.",
+    "url": "https://scalesee.com/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Vladislav Pavlov Scale SEE",
+    "date": "2026-05-28"
+  },
+  {
+    "id": "RES-009",
+    "type": "Innovation Resource",
+    "title": "EPICentar",
+    "org": "DeepTech Clim Accelerator Serbia",
+    "category": "GreenTech / Sustainability",
+    "tags": [
+      "Incubator/Accelerator"
+    ],
+    "regions": [
+      "Not specified"
+    ],
+    "summary": "Serbian deep-tech climate accelerator programme (DeepTech Clim Accelerator Serbia).",
+    "description": "",
+    "url": "https://www.epicenter.rs/deep-tech-clim-accelerator-serbia/",
+    "notes": "No description provided by the submitter — consider following up with the submitter for full detail before publishing.",
+    "source": "Partner submission",
+    "by": "Nedeljko Milosavljević",
+    "date": "2026-05-27"
+  },
+  {
+    "id": "RES-010",
+    "type": "Innovation Resource",
+    "title": "Labena Ventures",
+    "org": "Labena Ventures Accelerator",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Incubator/Accelerator"
+    ],
+    "regions": [
+      "Not specified"
+    ],
+    "summary": "Serbian startup accelerator programme (Labena Ventures Accelerator).",
+    "description": "",
+    "url": "https://www.labenaventures.com",
+    "notes": "No description provided by the submitter — consider following up with the submitter for full detail before publishing.",
+    "source": "Partner submission",
+    "by": "Nedeljko Milosavljević",
+    "date": "2026-05-28"
+  },
+  {
+    "id": "RES-011",
+    "type": "Innovation Resource",
+    "title": "Founder Institute",
+    "org": "Founder Institute Serbia",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator"
+    ],
+    "regions": [
+      "Not specified"
+    ],
+    "summary": "Local Serbian chapter of the global Founder Institute pre-seed accelerator programme.",
+    "description": "",
+    "url": "https://www.fi.co/serbia",
+    "notes": "No description provided by the submitter — consider following up with the submitter for full detail before publishing.",
+    "source": "Partner submission",
+    "by": "Nedeljko Milosavljević",
+    "date": "2026-05-28"
+  },
+  {
+    "id": "RES-012",
+    "type": "Innovation Resource",
+    "title": "Garaža",
+    "org": "Garaža",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Startup Community"
+    ],
+    "regions": [
+      "Serbia"
+    ],
+    "summary": "Serbian startup support community offering open documentation and investor-reporting guidance to help companies overcome funding challenges.",
+    "description": "Garaža offers range of startup support like opne source documentation for Serbian companies or Investor Reports on overcoming funding challenges",
+    "url": "https://garaza.org/en",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Milena Milić",
+    "date": "2026-05-28"
+  },
+  {
+    "id": "RES-013",
+    "type": "Innovation Resource",
+    "title": "Innovation Incubator - AGRINO",
+    "org": "Faculty of agriculture - University of Belgrade",
+    "category": "Agriculture / AgriTech",
+    "tags": [
+      "Incubator/Accelerator"
+    ],
+    "regions": [
+      "Serbia"
+    ],
+    "summary": "Innovation and technology-transfer support unit at the University of Belgrade's Faculty of Agriculture, focused on agri-tech entrepreneurship.",
+    "description": "AGRINO Innovation Incubator is an innovation support unit established at the Faculty of Agriculture, University of Belgrade, to support entrepreneurship, innovation, and technology transfer in the agrifood sector. The incubator provides students, researchers, and early-stage innovators with access to mentoring, entrepreneurial training, industry networking, innovation challenges, and support in transforming research results into market-oriented solutions. AGRINO serves as a bridge between academia, industry, and the start-up ecosystem, promoting interdisciplinary collaboration and the development of sustainable innovations aligned with digital and green transitions.",
+    "url": "https://www.linkedin.com/company/102332594/admin/dashboard/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "dr Zorana Miloradovic, coordinator of the Innovation Incubator - AGRINO",
+    "date": "2026-05-31"
+  },
+  {
+    "id": "RES-014",
+    "type": "Innovation Resource",
+    "title": "Cybersecurity innovation hub",
+    "org": "HUB201",
+    "category": "Cybersecurity",
+    "tags": [
+      "Incubator/Accelerator",
+      "Mentorship Programme",
+      "Training Programme / Course",
+      "Investors Network",
+      "Startup Community"
+    ],
+    "regions": [
+      "Not specified"
+    ],
+    "summary": "Cybersecurity-focused innovation hub (HUB201) combining incubation, mentoring, training and investor connections.",
+    "description": "",
+    "url": "https://www.hub-201.com",
+    "notes": "No description provided by the submitter — consider following up with the submitter for full detail before publishing.",
+    "source": "Partner submission",
+    "by": "Žarko Antanasković, Research & Partnerships Coordinator",
+    "date": "2026-06-08"
+  },
+  {
+    "id": "RES-015",
+    "type": "Innovation Resource",
+    "title": "Connected hubs",
+    "org": "Irish government",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Mentorship Programme",
+      "Training Programme / Course",
+      "Policy Support Structure"
+    ],
+    "regions": [
+      "Ireland"
+    ],
+    "summary": "Publicly funded Irish network of innovation hubs supporting regional entrepreneurship, mentoring and training.",
+    "description": "It is a network of innovation hubs publicly founded",
+    "url": "https://connectedhubs.ie/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Ilaria.mariotti@polimi.it",
+    "date": "2026-07-03"
+  },
+  {
+    "id": "RES-016",
+    "type": "Innovation Resource",
+    "title": "Incubation in Entrepreneurial Ecosystems: Hatching Growth",
+    "org": "Organisation for Economic Co-operation and Development (OECD)",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Other"
+    ],
+    "regions": [
+      "Not specified"
+    ],
+    "summary": "OECD report analysing business incubation policies, coaching/mentoring models and entrepreneurial ecosystems across OECD countries.",
+    "description": "OECD report providing a comprehensive overview of business incubation policies and entrepreneurial ecosystems across OECD countries. The publication analyses incubation models, coaching, mentoring, internationalisation support, startup finance, entrepreneurship training, specialised incubators, and government policy instruments. It includes international case studies (including Portugal) and practical recommendations for universities, incubators, policymakers and innovation support organisations seeking to strengthen entrepreneurial ecosystems and support innovative startups, including deep-tech ventures.",
+    "url": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/06/incubation-in-entrepreneurial-ecosystems_eb340d52/21be9d03-en.pdf",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-017",
+    "type": "Innovation Resource",
+    "title": "Shaping the Future of Learning: Education Readiness for the Age of AI",
+    "org": "World Economic Forum (WEF) – Centre for the New Economy and Society",
+    "category": "Artificial Intelligence",
+    "tags": [
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Not specified"
+    ],
+    "summary": "World Economic Forum report offering an AI Readiness Framework for policymakers, universities and education providers.",
+    "description": "A World Economic Forum report that provides an AI Readiness Framework to help policymakers, higher education institutions, educators and technology providers assess their preparedness for the responsible adoption of artificial intelligence in education. The report explores opportunities, risks and governance considerations related to AI integration, offering practical guidance on institutional capacity, pedagogy, infrastructure, ethics and learner-centred innovation. It is a valuable resource for universities seeking to strengthen digital transformation, AI literacy and innovation strategies.",
+    "url": "https://www.weforum.org/publications/shaping-the-future-of-learning-education-readiness-for-the-age-of-ai/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-018",
+    "type": "Innovation Resource",
+    "title": "Bpifrance",
+    "org": "Bpifrance",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Digital Platform"
+    ],
+    "regions": [
+      "Not specified"
+    ],
+    "summary": "France's public investment bank and leading national body supporting entrepreneurship, innovation and business growth.",
+    "description": "Bpifrance is the French public investment bank and the country's leading organisation supporting entrepreneurship, innovation and business growth. It provides a comprehensive portfolio of services, including grants, loans, equity investment, innovation funding, business acceleration programmes, internationalisation support, incubation, mentoring and advisory services for start-ups, SMEs and innovative companies. Bpifrance also promotes technology transfer, deep-tech entrepreneurship and the commercialisation of research through dedicated programmes and partnerships with universities, research organisations and industry.",
+    "url": "https://www.bpifrance.com/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-019",
+    "type": "Innovation Resource",
+    "title": "Startup Portugal Dealroom",
+    "org": "Startup Portugal",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Digital Platform"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Official digital platform mapping Portugal's startup ecosystem — startups, investors, accelerators and incubators.",
+    "description": "Startup Portugal Dealroom is the official digital platform mapping the Portuguese startup and innovation ecosystem. It provides comprehensive data on startups, scale-ups, investors, accelerators, incubators, universities and innovation organisations operating in Portugal. The platform enables entrepreneurs, researchers, investors and ecosystem stakeholders to discover companies, identify investment opportunities, explore innovation trends and connect with key actors supporting entrepreneurship and technology development. It also serves as a valuable source of market intelligence and ecosystem analytics for innovation-driven ventures.",
+    "url": "https://startupportugal.dealroom.co/dashboard",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-020",
+    "type": "Innovation Resource",
+    "title": "RNI – Portugal Incubators (National Network of Incubators)",
+    "org": "Startup Portugal",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Startup Community"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Startup Portugal's nationwide network of certified incubators supporting entrepreneurs and innovative start-ups.",
+    "description": "The National Network of Incubators (RNI – Portugal Incubators) is a nationwide network coordinated by Startup Portugal that brings together certified incubators supporting entrepreneurs and innovative start-ups across Portugal. The network provides access to incubation services, mentoring, business development support, networking opportunities, investor connections and innovation ecosystems. It aims to strengthen entrepreneurship by facilitating collaboration between start-ups, universities, research organisations, investors and public institutions while promoting innovation, technology transfer and business growth.",
+    "url": "https://startupportugal.com/pt/bem-vindo-a-rni-portugal-incubators/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-021",
+    "type": "Innovation Resource",
+    "title": "SIM Conference – Startups & Investment Matching",
+    "org": "Startup Portugal",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Startup Community"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Startup Portugal event connecting start-ups, investors, corporates and ecosystem stakeholders.",
+    "description": "SIM Conference – Startups & Investment Matching is an entrepreneurship and investment event organised by Startup Portugal. It connects start-ups, founders, investors, corporates and ecosystem stakeholders through curated networking, 1:1 meetings, pitch opportunities, workshops and matchmaking activities. The event supports start-ups in gaining visibility, accessing investors, building partnerships and engaging with the Portuguese and European innovation ecosystem. It is particularly relevant for early-stage and growth-oriented ventures seeking investment, market connections and ecosystem exposure.",
+    "url": "https://simconf.com/pt/sim-conf-pt/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-022",
+    "type": "Innovation Resource",
+    "title": "Web Summit",
+    "org": "Web Summit",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Startup Community"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "One of the world's leading technology conferences, bringing together start-ups, investors and innovation leaders.",
+    "description": "Web Summit is one of the world's leading technology and innovation conferences, bringing together start-ups, investors, entrepreneurs, researchers, corporations, policymakers and technology leaders from across the globe. The event offers opportunities for networking, investment, business development, knowledge exchange and international collaboration through keynote sessions, workshops, exhibitions, startup showcases and investor meetings. It provides an important platform for innovative and deep-tech ventures to gain visibility, access funding opportunities and establish strategic partnerships.",
+    "url": "https://websummit.com/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-023",
+    "type": "Innovation Resource",
+    "title": "Porto Innovation Hub",
+    "org": "Porto Digital / Municipality of Porto",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Startup Community"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "City of Porto's innovation centre fostering collaboration between citizens, academia, start-ups and public institutions.",
+    "description": "Porto Innovation Hub is the City of Porto's innovation centre, dedicated to fostering collaboration between citizens, academia, start-ups, companies and public institutions. It promotes innovation through conferences, workshops, exhibitions, training activities and networking events focused on digital transformation, smart cities, sustainability, entrepreneurship and emerging technologies. The Hub serves as a platform for knowledge exchange, showcasing innovative solutions and strengthening the local and international innovation ecosystem.",
+    "url": "https://portoinnovationhub.pt/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-024",
+    "type": "Innovation Resource",
+    "title": "TECMAIA – Science and Technology Park of Maia",
+    "org": "TECMAIA – Science and Technology Park of Maia",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Science and technology park supporting entrepreneurship, incubation, acceleration and mentoring in the Maia/Porto area.",
+    "description": "TECMAIA is a science and technology park that supports entrepreneurship, innovation and technology transfer by providing incubation services, business acceleration, mentoring, networking opportunities and innovation support for start-ups, SMEs and technology-based companies. The park fosters collaboration between businesses, universities, research centres and public organisations, offering modern facilities and specialised support to promote the development and commercialisation of innovative products, services and deep-tech solutions.",
+    "url": "https://www.tecmaia.pt/pt",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-025",
+    "type": "Innovation Resource",
+    "title": "IN Academy Portugal",
+    "org": "IN Academy Portugal",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "National entrepreneurship and innovation training initiative equipping founders, start-ups and SMEs with growth skills.",
+    "description": "IN Academy Portugal is a national entrepreneurship and innovation training initiative that equips aspiring entrepreneurs, start-ups and SMEs with the knowledge and skills needed to develop and grow innovative businesses. The programme offers practical training, workshops, mentoring and capacity-building activities covering topics such as business model development, innovation management, fundraising, digital transformation, internationalisation and entrepreneurial leadership. It supports participants in transforming ideas into sustainable ventures while strengthening Portugal's innovation ecosystem through collaboration with public and private partners.",
+    "url": "https://www.inacademy.eu/portugal/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-026",
+    "type": "Innovation Resource",
+    "title": "Business Hub by ANJE",
+    "org": "ANJE – Associação Nacional de Jovens Empresários",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Digital Platform"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "ANJE's digital platform connecting SMEs with start-ups and technology providers for innovation partnerships.",
+    "description": "Business Hub by ANJE is a digital platform that connects SMEs with start-ups and technology providers. It supports business innovation by helping companies identify technological solutions, establish partnerships, access specialised suppliers and explore opportunities for digital transformation. The platform acts as a matchmaking and networking tool for entrepreneurs, SMEs, start-ups and innovation ecosystem actors, facilitating collaboration and the adoption of innovative products and services.",
+    "url": "https://businesshub.pt/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-027",
+    "type": "Innovation Resource",
+    "title": "ANJE – National Association of Young Entrepreneurs",
+    "org": "ANJE – National Association of Young Entrepreneurs",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Startup Community",
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "One of Portugal's leading entrepreneurship associations, offering incubation, training and business-development support.",
+    "description": "ANJE (National Association of Young Entrepreneurs) is one of Portugal's leading organisations supporting entrepreneurship, innovation and business development. It provides a wide range of services for entrepreneurs and SMEs, including business incubation and acceleration, mentoring, networking, internationalisation support, training programmes, access to finance, innovation initiatives and entrepreneurship competitions. ANJE also organises major events and collaborates with universities, public institutions and private organisations to strengthen the Portuguese entrepreneurial ecosystem and promote innovative, high-growth businesses.",
+    "url": "https://anje.pt/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "RES-028",
+    "type": "Innovation Resource",
+    "title": "Unicorn Factory Lisboa",
+    "org": "Unicorn Factory Lisboa (supported by the Lisbon City Council)",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Lisbon's flagship innovation initiative (backed by the City Council) supporting and scaling innovative tech start-ups.",
+    "description": "Unicorn Factory Lisboa is Lisbon's flagship innovation ecosystem initiative, designed to attract, support and scale innovative start-ups and technology companies. It offers incubation and acceleration programmes, soft-landing services for international start-ups, innovation hubs, corporate innovation initiatives, talent development programmes and networking opportunities. By connecting entrepreneurs, investors, universities, corporations and public institutions, Unicorn Factory Lisboa strengthens Portugal's innovation ecosystem and promotes the growth of high-impact, technology-driven ventures with international potential.",
+    "url": "https://unicornfactorylisboa.com/",
+    "notes": "",
+    "source": "Partner submission",
+    "by": "Joao - UMaia",
+    "date": "2026-07-06"
+  },
+  {
+    "id": "FO-010",
+    "type": "Funding Opportunity",
+    "title": "EIC Accelerator",
+    "org": "European Innovation Council (European Commission)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "EU flagship funding for individual deep-tech startups and SMEs, combining up to €2.5M in grant with up to €15M in equity investment.",
+    "description": "The EIC Accelerator is the European Commission's flagship instrument for high-risk, high-potential startups and SMEs developing breakthrough innovations, including deep tech. It combines non-dilutive grant funding (up to €2.5 million) with direct equity investment through the EIC Fund (up to €15 million), plus business acceleration services (coaching, mentoring, investor matchmaking). Applicants submit a short proposal continuously and, if successful, are invited to a full application and jury interview.",
+    "url": "https://eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-011",
+    "type": "Funding Opportunity",
+    "title": "EIC Pathfinder",
+    "org": "European Innovation Council (European Commission)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Grants of up to €4M for early-stage, science-based research exploring radically new technologies, well before market readiness.",
+    "description": "EIC Pathfinder funds collaborative, multidisciplinary research teams exploring novel, high-risk scientific ideas with potential to grow into breakthrough technologies. It operates through an Open call (any topic) and Challenges (predefined strategic themes) with grants typically up to €4 million. It is the earliest-stage instrument in the EIC pipeline, feeding into Transition and Accelerator further down the line.",
+    "url": "https://eic.ec.europa.eu/eic-funding-opportunities/eic-pathfinder_en",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-012",
+    "type": "Funding Opportunity",
+    "title": "EIC Transition",
+    "org": "European Innovation Council (European Commission)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Grants up to €2.5M to mature results from EIC Pathfinder or ERC Proof of Concept projects into a validated technology or business case.",
+    "description": "EIC Transition bridges the gap between early scientific discovery and market-ready innovation. It funds validation and demonstration activities (technology maturation, business case development, IP strategy) for results originating from EIC Pathfinder or ERC Proof of Concept grants, with funding up to €2.5 million.",
+    "url": "https://eic.ec.europa.eu/eic-funding-opportunities/eic-transition_en",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-013",
+    "type": "Funding Opportunity",
+    "title": "Horizon Europe Cluster 4 (Digital, Industry and Space)",
+    "org": "European Commission – Horizon Europe",
+    "category": "AI / Digital / Industry",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Collaborative EU research and innovation grants covering AI, robotics, advanced manufacturing, space and digital key technologies.",
+    "description": "Cluster 4 of Horizon Europe's Pillar II funds collaborative research and innovation projects (typically consortia of universities, research organisations and companies) across digital, industrial and space technologies, including artificial intelligence, robotics, next-generation internet, advanced materials, photonics and space technologies. Calls are published annually through the Horizon Europe Work Programme and cover a wide range of topics and funding levels.",
+    "url": "https://research-and-innovation.ec.europa.eu/funding/funding-opportunities/funding-programmes-and-open-calls/horizon-europe/cluster-4-digital-industry-and-space_en",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-014",
+    "type": "Funding Opportunity",
+    "title": "NGI (Next Generation Internet) Cascade Funding",
+    "org": "European Commission – NGI initiative",
+    "category": "IoT / Cloud Computing",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Small cascade grants (typically €50k–€200k) for open-source internet technology projects, applied for through simplified calls rather than Horizon's full process.",
+    "description": "The Next Generation Internet initiative distributes EU research funding through 'cascade funding' — third-party grants awarded by NGI-funded consortia (such as NGI Search, NGI Sargasso, NGI Zero) rather than directly by the Commission. Grants typically range from tens to a couple of hundred thousand euros and support open-source projects in areas such as internet of things, trust and privacy, decentralised technologies and search.",
+    "url": "https://www.ngi.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-015",
+    "type": "Funding Opportunity",
+    "title": "Women TechEU",
+    "org": "European Innovation Council (European Commission)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "€75,000 grant plus coaching and mentoring for early-stage deep-tech startups with at least one woman in a leadership or founding role.",
+    "description": "Women TechEU supports early-stage deep-tech startups founded or led by women, providing a €75,000 lump-sum grant together with a tailored coaching and mentoring programme and access to the EIC community of investors and corporates. It targets startups within three years of their first commercial sale.",
+    "url": "https://eic.ec.europa.eu/eic-funding-opportunities/women-techeu_en",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-016",
+    "type": "Funding Opportunity",
+    "title": "Digital Europe Programme (DIGITAL)",
+    "org": "European Commission",
+    "category": "AI / Digital",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "EU programme funding large-scale digital capacity building — AI, cybersecurity, supercomputing and advanced digital skills — including the European Digital Innovation Hubs network.",
+    "description": "The Digital Europe Programme funds projects that build Europe's strategic digital capacities in artificial intelligence, cybersecurity, high-performance computing and advanced digital skills, and co-funds the European Digital Innovation Hub (EDIH) network that supports SMEs' digital and green transition.",
+    "url": "https://digital-strategy.ec.europa.eu/en/activities/digital-programme",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-017",
+    "type": "Funding Opportunity",
+    "title": "Eurostars-3",
+    "org": "EUREKA / European Commission (Horizon Europe co-fund)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Funding for R&D-intensive SMEs partnering internationally with other companies or research organisations on market-oriented innovation projects.",
+    "description": "Eurostars-3 is the EUREKA/European Commission joint programme supporting R&D-performing SMEs that collaborate across borders — with other SMEs, large companies, universities or research organisations — on close-to-market innovation projects. It uses a single international application and evaluation process, funded nationally in most participating countries.",
+    "url": "https://eurostars-eureka.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-018",
+    "type": "Funding Opportunity",
+    "title": "MSCA Postdoctoral Fellowships",
+    "org": "European Commission – Marie Skłodowska-Curie Actions",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Individual fellowships funding experienced researchers to work on R&D projects at a host organisation, including a dedicated industry/innovation strand.",
+    "description": "MSCA Postdoctoral Fellowships fund individual researchers (typically within 8 years of their PhD) to carry out research and training at a host organisation in Europe or beyond, with a non-academic (Industrial/Innovation) pathway specifically aimed at researchers who want to develop skills applicable to innovation and technology transfer, often in partnership with companies.",
+    "url": "https://marie-sklodowska-curie-actions.ec.europa.eu/actions/postdoctoral-fellowships",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-019",
+    "type": "Funding Opportunity",
+    "title": "EIT Jumpstarter",
+    "org": "European Institute of Innovation and Technology (various EIT KICs)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Pre-acceleration programme helping researchers and early founders from EIT Regional Innovation Scheme countries turn ideas into investable business proposals, with prize funding.",
+    "description": "EIT Jumpstarter is a pre-acceleration and entrepreneurship training programme, run jointly by several EIT Knowledge and Innovation Communities, aimed primarily at innovators from EIT Regional Innovation Scheme (RIS) countries (including most of TROPHY's partner countries). It combines training, mentoring and a competition culminating in cash prizes and connections to further EIT acceleration programmes.",
+    "url": "https://www.eitjumpstarter.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-020",
+    "type": "Funding Opportunity",
+    "title": "InvestEU",
+    "org": "European Commission / European Investment Bank Group",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding",
+      "Private Funding / Venture Capital"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "EU budget guarantee programme that mobilises private and public investment (loans, equity, guarantees) via financial intermediaries, including dedicated deep-tech and innovation windows.",
+    "description": "InvestEU is not a direct grant scheme but an EU guarantee that lets banks, venture funds and other financial intermediaries offer more favourable financing (loans, guarantees, equity and quasi-equity) to companies, including innovative SMEs and startups, under four policy windows. Access is through participating financial intermediaries (e.g. national promotional banks) rather than a direct application to the EU.",
+    "url": "https://investeu.europa.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-021",
+    "type": "Funding Opportunity",
+    "title": "Portugal 2030 – SICE Inovação Produtiva",
+    "org": "Portugal 2030 / Agências de Desenvolvimento Regional",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding",
+      "Public Funding"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Portugal 2030 incentive scheme co-funding productive innovation projects by companies, from product/process innovation to market introduction.",
+    "description": "SICE Inovação Produtiva is one of the main Portugal 2030 incentive systems for companies, co-financing investment projects that introduce new or significantly improved products, services or processes, including technology-based innovation, through non-repayable grants and repayable incentives depending on project type and region.",
+    "url": "https://portugal2030.pt/",
+    "notes": "Call windows and specific terms vary by regional operational programme and change periodically — check the current open-call calendar on portugal2030.pt before advising applicants.",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-022",
+    "type": "Funding Opportunity",
+    "title": "Vale Indústria 4.0",
+    "org": "IAPMEI / Portugal 2030",
+    "category": "IoT / Cloud Computing",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Voucher scheme co-financing SME diagnostic and implementation projects for digital transformation and Industry 4.0 technologies.",
+    "description": "Vale Indústria 4.0 is a voucher-based incentive, managed by IAPMEI under Portugal 2030, that co-finances SME projects to diagnose digital maturity and implement Industry 4.0 technologies (automation, IoT, data, connected systems), typically through a simplified, fast-track application compared to larger incentive systems.",
+    "url": "https://www.iapmei.pt/",
+    "notes": "Call periods are limited and reopen periodically — confirm current availability with IAPMEI.",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-023",
+    "type": "Funding Opportunity",
+    "title": "FCT Research Grants and Scientific Employment Stimulus",
+    "org": "Fundação para a Ciência e a Tecnologia (FCT)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Portugal's national science funding agency, financing individual research grants, R&D project funding and scientific employment contracts, including deep-tech-relevant fields.",
+    "description": "FCT is Portugal's national funding agency for science, technology and innovation. It funds individual PhD and post-doctoral grants, competitive R&D project calls across all scientific domains, and the Scientific Employment Stimulus programme, which can be a relevant funding and talent pipeline for university spin-outs and deep-tech research teams.",
+    "url": "https://www.fct.pt/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-024",
+    "type": "Funding Opportunity",
+    "title": "Norte 2030",
+    "org": "CCDR-N / Comissão de Coordenação e Desenvolvimento Regional do Norte",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "EU Funding",
+      "Public Funding"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Regional operational programme for Northern Portugal (where UMaia is based) co-financing business innovation, R&D and entrepreneurship projects.",
+    "description": "Norte 2030 is the regional operational programme implementing Portugal 2030 funds in the Norte region, co-financing business innovation, applied R&D, entrepreneurship and qualification of innovation support infrastructure — directly relevant to Northern Portugal-based startups and spin-outs, including those connected to UMaia.",
+    "url": "https://norte2030.pt/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-025",
+    "type": "Funding Opportunity",
+    "title": "Portugal Ventures",
+    "org": "Portugal Ventures (Banco Português de Fomento Group)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Private Funding / Venture Capital",
+      "Public Funding"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "State-backed venture capital firm co-investing in Portuguese startups from seed to growth stage, including deep-tech and life sciences.",
+    "description": "Portugal Ventures is a venture capital company of the Banco Português de Fomento group, investing directly in Portuguese startups and co-investing alongside private investors across sectors including technology, life sciences and tourism, from seed through later growth rounds.",
+    "url": "https://www.portugalventures.pt/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-026",
+    "type": "Funding Opportunity",
+    "title": "Caixa Capital",
+    "org": "Caixa Capital (Caixa Geral de Depósitos Group)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Private Funding / Venture Capital"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Venture capital arm of Caixa Geral de Depósitos, investing in innovative Portuguese SMEs and startups across sectors, including technology.",
+    "description": "Caixa Capital is the venture capital company of the Caixa Geral de Depósitos banking group, providing equity and quasi-equity investment to innovative Portuguese companies at different maturity stages, with a portfolio spanning technology, industry and other sectors.",
+    "url": "https://www.caixacapital.pt/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-027",
+    "type": "Funding Opportunity",
+    "title": "Indico Capital Partners",
+    "org": "Indico Capital Partners",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Private Funding / Venture Capital"
+    ],
+    "regions": [
+      "Portugal",
+      "Spain"
+    ],
+    "summary": "Lisbon-based early-stage venture capital fund investing in tech startups across Southern Europe, with deep-tech and B2B software in its portfolio.",
+    "description": "Indico Capital Partners is an early-stage venture capital firm based in Lisbon, investing in technology startups primarily in Portugal, Spain and Southern Europe, with a portfolio spanning B2B software, fintech and deep-tech ventures.",
+    "url": "https://www.indicocapital.com/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-028",
+    "type": "Funding Opportunity",
+    "title": "Start from Knowledge",
+    "org": "Startup Portugal (ANI – technical evaluation; FITEC – funding decision)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Public Funding"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "€30,000 non-refundable voucher helping students, researchers and professors turn academic research into a startup, under the Deep2Start measure.",
+    "description": "Start from Knowledge is a Startup Portugal programme, part of the Deep2Start measure of the Plano Acelerar Economia, offering a €30,000 non-refundable voucher (paid upfront on approval) to micro, small and medium-sized companies majority-owned by someone currently or recently enrolled as a student, researcher or professor at a Portuguese higher education institution. Eligible costs include incubation/acceleration, business planning, proof of concept, IP protection, regulatory mapping and pitch materials.",
+    "url": "https://startupportugal.com/programs/start-from-knowledge/",
+    "notes": "Call FITEC-2026-01 closed on 30 September 2026 (or earlier if budget was exhausted) — confirm whether a new call cycle has opened before referring applicants.",
+    "source": "Desk research (EU/Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "FO-029",
+    "type": "Funding Opportunity",
+    "title": "Linha IFIC Deep Tech (BPF)",
+    "org": "Banco Português de Fomento (BPF), with Startup Portugal and ANI",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Public Funding",
+      "Private Funding / Venture Capital"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "PRR-funded deep-tech financing line combining capital/quasi-capital co-investment with periodic voucher calls (Phase II: up to €750,000 per project).",
+    "description": "The Linha IFIC Deep Tech, run by Banco Português de Fomento under Portugal's Recovery and Resilience Plan (PRR), supports deep-tech startups through capital or quasi-capital instruments co-invested alongside private investors on market terms, complemented by periodic voucher calls. Its Phase II voucher call offered up to €750,000 per project for projects at TRL 4+ with a lab-validated proof of concept, not previously submitted or approved in Phase I, with selected companies also eligible to join the Tech Foundry Portugal – Deep Tech Edition accelerator. ANI confirms the deep-tech nature of each project; BPF carries out the financial assessment.",
+    "url": "https://www.bpfomento.pt/",
+    "notes": "Phase II call window closed 4 February 2026 — confirm with BPF/ANI whether a further phase has opened before referring applicants.",
+    "source": "Desk research (EU/Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-029",
+    "type": "Innovation Resource",
+    "title": "European Digital Innovation Hubs (EDIH) Network",
+    "org": "European Commission / national EDIHs",
+    "category": "AI / Digital",
+    "tags": [
+      "Digital Platform",
+      "Incubator/Accelerator",
+      "Mentorship Programme"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "EU-wide network of one-stop-shop hubs helping SMEs and public organisations test and adopt digital technologies, including AI and cybersecurity.",
+    "description": "The EDIH network, co-funded under the Digital Europe Programme, consists of regional one-stop shops that help companies and public sector organisations become more competitive through digital transformation — offering technology testing, skills training, investment support and innovation ecosystem connections, with a strong focus on AI, HPC and cybersecurity.",
+    "url": "https://european-digital-innovation-hubs.ec.europa.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-030",
+    "type": "Innovation Resource",
+    "title": "Enterprise Europe Network (EEN)",
+    "org": "European Commission",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Digital Platform",
+      "Mentorship Programme",
+      "Investors Network"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "World's largest business support network, helping SMEs find international partners, access funding advice and enter new markets.",
+    "description": "EEN is a network of around 450 business support organisations across more than 60 countries, helping SMEs identify business, technology and research partners abroad, understand EU funding opportunities, navigate regulation, and access innovation and internationalisation advice, free of charge.",
+    "url": "https://een.ec.europa.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-031",
+    "type": "Innovation Resource",
+    "title": "EIT Deep Tech Talent Initiative",
+    "org": "European Institute of Innovation and Technology",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "EU-wide initiative training one million people in deep tech skills by 2025–2026 through a curated catalogue of courses from EIT partners.",
+    "description": "The EIT Deep Tech Talent Initiative brings together training offers from EIT Knowledge and Innovation Communities and partner organisations into a single catalogue, aiming to equip students, professionals and entrepreneurs with deep tech skills (AI, advanced manufacturing, biotech, etc.) and close the EU's deep-tech talent gap.",
+    "url": "https://www.eitdeeptechtalent.eu/",
+    "notes": "Already present in the dataset from the earlier EU-wide research pass; listed once (see note under the newly requested link of the same name).",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-032",
+    "type": "Innovation Resource",
+    "title": "Erasmus for Young Entrepreneurs",
+    "org": "European Commission",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Mentorship Programme",
+      "Startup Community"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Cross-border exchange programme pairing new entrepreneurs with experienced host entrepreneurs abroad for 1–6 months of hands-on mentoring.",
+    "description": "Erasmus for Young Entrepreneurs funds working stays of one to six months for new entrepreneurs with experienced business owners in another participating country, allowing them to learn directly from a host entrepreneur while helping that business with international projects.",
+    "url": "https://www.erasmus-entrepreneurs.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-033",
+    "type": "Innovation Resource",
+    "title": "European IP Helpdesk",
+    "org": "European Commission (EISMEA)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Mentorship Programme",
+      "Digital Platform"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Free, EU-funded IP advisory service helping SMEs, researchers and project participants protect and manage intellectual property.",
+    "description": "The European IP Helpdesk offers free first-line advice, training, webinars and factsheets on intellectual property strategy and management for SMEs and research organisations participating in EU-funded programmes, covering patents, trademarks, trade secrets and licensing.",
+    "url": "https://intellectual-property-helpdesk.ec.europa.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-034",
+    "type": "Innovation Resource",
+    "title": "European Business Angels Network (EBAN)",
+    "org": "EBAN",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Investors Network",
+      "Startup Community"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Umbrella association of business angel networks and early-stage investors across Europe, connecting startups with angel and seed investment.",
+    "description": "EBAN represents the early-stage investment community in Europe, federating business angel networks, seed funds and early-stage VCs. It organises congresses, training and recognition programmes (e.g. the European Angel Investment Summit) and is a reference point for startups seeking angel investment across the continent.",
+    "url": "https://www.eban.org/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-035",
+    "type": "Innovation Resource",
+    "title": "INATBA (International Association for Trusted Blockchain Applications)",
+    "org": "INATBA",
+    "category": "Blockchain / Web3",
+    "tags": [
+      "Startup Community",
+      "Policy Support Structure"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Multi-stakeholder association connecting blockchain developers, startups, enterprises and regulators to support trusted blockchain and Web3 standards.",
+    "description": "INATBA brings together blockchain and distributed ledger developers, startups, corporates, SMEs, civil society and regulators to work on interoperability, standards and trusted governance frameworks for blockchain technology, with the European Commission among its founding supporters.",
+    "url": "https://inatba.org/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-036",
+    "type": "Innovation Resource",
+    "title": "OpportunityHub.eu",
+    "org": "EIT Community (OpportunityHub initiative)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Digital Platform"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Searchable digital platform aggregating funding calls, programmes and opportunities relevant to European innovators and entrepreneurs.",
+    "description": "OpportunityHub.eu is a digital aggregator platform listing funding calls, acceleration programmes, events and other innovation opportunities relevant to startups, researchers and innovation support organisations across Europe, searchable by theme, deadline and type.",
+    "url": "https://opportunityhub.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-037",
+    "type": "Innovation Resource",
+    "title": "Innovation Radar Platform",
+    "org": "European Commission",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Digital Platform"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Official EU database identifying high-potential innovations and innovators emerging from EU-funded research and innovation projects.",
+    "description": "The Innovation Radar is the European Commission's platform for identifying and profiling high-potential innovations and the key innovators behind them, drawn from EU-funded research projects (Horizon Europe and predecessors). It is a useful discovery and benchmarking tool for innovators and investors alike.",
+    "url": "https://innovation-radar.ec.europa.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-038",
+    "type": "Innovation Resource",
+    "title": "EIT Digital Accelerator",
+    "org": "EIT Digital",
+    "category": "AI / Digital",
+    "tags": [
+      "Incubator/Accelerator",
+      "Investors Network"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Pan-European scale-up programme helping digital tech scale-ups secure growth investment and access new markets.",
+    "description": "EIT Digital Accelerator supports digital technology scale-ups (AI, cybersecurity, digital industry, digital health, etc.) that are ready to scale internationally, offering access to its investor network, business development support and market access across Europe.",
+    "url": "https://www.eitdigital.eu/entrepreneurship/accelerator/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-039",
+    "type": "Innovation Resource",
+    "title": "F6S",
+    "org": "F6S Network Ireland Ltd.",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Digital Platform",
+      "Startup Community",
+      "Investors Network"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Global startup platform and community listing accelerator programmes, grants and investor connections, widely used to run EU programme applications.",
+    "description": "F6S is a global platform and community for startups, combining a database of accelerators, grants and investors with application management tools; many EU-funded acceleration and voucher programmes run their call applications directly on F6S.",
+    "url": "https://www.f6s.com/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-040",
+    "type": "Innovation Resource",
+    "title": "European Cyber Security Organisation (ECSO)",
+    "org": "ECSO",
+    "category": "AI / Digital",
+    "tags": [
+      "Policy Support Structure",
+      "Startup Community"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Self-financed, industry-led European cybersecurity association shaping policy, standards and market development, with a dedicated startup community strand.",
+    "description": "ECSO is the industry-led contractual partner of the European Commission for cybersecurity under Horizon Europe, bringing together large companies, SMEs, startups, research centres and public administrations to shape European cybersecurity policy, standards and market uptake, including initiatives supporting cybersecurity startups and scale-ups.",
+    "url": "https://ecs-org.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-041",
+    "type": "Innovation Resource",
+    "title": "Startup Lisboa",
+    "org": "Startup Lisboa",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Startup Community"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "One of Portugal's leading urban incubators, hosting and supporting startups in central Lisbon with workspace, mentoring and investor access.",
+    "description": "Startup Lisboa is a non-profit incubator based in central Lisbon supporting entrepreneurs from idea to growth stage, offering co-working space, mentoring, training, investor connections and international acceleration partnerships across multiple sectors.",
+    "url": "https://startuplisboa.com/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-042",
+    "type": "Innovation Resource",
+    "title": "UPTEC – Parque de Ciência e Tecnologia da Universidade do Porto",
+    "org": "Universidade do Porto",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Incubator/Accelerator",
+      "Startup Community"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "University of Porto's science and technology park, incubating tech-based startups and spin-outs with sector-specific incubators.",
+    "description": "UPTEC is the University of Porto's science and technology park, hosting incubators specialised by sector (technology, biotech/health, sea, creative industries) and supporting startup teams from idea validation through incubation, with close links to university research groups.",
+    "url": "https://uptec.up.pt/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-043",
+    "type": "Innovation Resource",
+    "title": "Instituto Pedro Nunes (IPN)",
+    "org": "Instituto Pedro Nunes / Universidade de Coimbra",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Incubator/Accelerator",
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Technology transfer and business incubation institute linked to the University of Coimbra, supporting tech-based startups and applied R&D.",
+    "description": "Instituto Pedro Nunes is a private, non-profit institute associated with the University of Coimbra, combining a business incubator, technology transfer office and R&D units, supporting entrepreneurs and researchers in turning scientific results into viable technology-based companies.",
+    "url": "https://www.ipn.pt/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-044",
+    "type": "Innovation Resource",
+    "title": "Startup Braga",
+    "org": "Startup Braga / Câmara Municipal de Braga",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Startup Community"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Municipal innovation hub and incubator in Braga, supporting local startups with workspace, mentoring and ecosystem-building activities.",
+    "description": "Startup Braga is an entrepreneurship and innovation hub supported by Braga's municipality, offering incubation space, mentoring, events and networking for startups and small tech companies in the Braga region, part of Northern Portugal's wider innovation ecosystem.",
+    "url": "https://www.startupbraga.pt/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-045",
+    "type": "Innovation Resource",
+    "title": "Beta-i",
+    "org": "Beta-i",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Incubator/Accelerator",
+      "Startup Community",
+      "Mentorship Programme"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Lisbon-founded innovation agency running accelerator programmes, corporate-startup matchmaking and large-scale entrepreneurship events.",
+    "description": "Beta-i is a Portuguese innovation agency that designs and runs acceleration programmes, open innovation challenges connecting startups with corporates, and entrepreneurship events (such as Lisbon Investment Summit), working across Portugal and internationally.",
+    "url": "https://www.beta-i.com/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-046",
+    "type": "Innovation Resource",
+    "title": "COTEC Portugal",
+    "org": "COTEC Portugal – Associação Empresarial para a Inovação",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Policy Support Structure",
+      "Startup Community"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Business association promoting innovation among Portuguese companies, running open-innovation and scale-up support initiatives with large corporates.",
+    "description": "COTEC Portugal is a business association dedicated to promoting a culture of innovation among Portuguese companies, running programmes that connect startups and scale-ups with large member companies for open innovation, alongside policy advocacy and innovation benchmarking studies.",
+    "url": "https://www.cotecportugal.pt/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-047",
+    "type": "Innovation Resource",
+    "title": "ANI – Agência Nacional de Inovação",
+    "org": "Agência Nacional de Inovação (ANI)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Policy Support Structure",
+      "Digital Platform"
+    ],
+    "regions": [
+      "Portugal"
+    ],
+    "summary": "Portugal's national innovation agency, managing innovation-related incentive schemes and acting as technical evaluator for several deep-tech funding calls.",
+    "description": "ANI is Portugal's national innovation agency, responsible for managing public incentives for business R&D and innovation, promoting technology transfer, and acting as technical partner in the evaluation of several national funding instruments (including the deep-tech related calls referenced elsewhere in this dataset).",
+    "url": "https://www.ani.pt/",
+    "notes": "",
+    "source": "Desk research (Portugal)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-048",
+    "type": "Innovation Resource",
+    "title": "EIT Campus Courses",
+    "org": "EIT Community (coordinated by EIT Urban Mobility)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Digital Platform",
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "EIT Campus's course catalogue — 300+ online courses and learning paths on innovation, sustainability, entrepreneurship and technology, from across the EIT community.",
+    "description": "EIT Campus is an online learning platform backed by multiple EIT Knowledge and Innovation Communities (Raw Materials, Climate-KIC, Digital, Food, Health, Urban Mobility, Culture & Creativity), coordinated by EIT Urban Mobility. Its Courses section lists around 300 courses and 13 learning paths — mostly online, asynchronous and in English, split across beginner/intermediate/advanced levels, with roughly half offered free of charge. Topics span AI, data science, cybersecurity, circular economy, urban mobility, digital twins, robotics, IoT and more, aimed mainly at professionals, students and the general public.",
+    "url": "https://eit-campus.eu/courses",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-049",
+    "type": "Innovation Resource",
+    "title": "EIT Learning Resources",
+    "org": "EIT Community (coordinated by EIT Urban Mobility)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Digital Platform",
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "EIT Campus's library of downloadable booklets and self-paced learning materials, distinct from its structured course catalogue.",
+    "description": "The Learning Resources section of EIT Campus offers downloadable booklets covering key ideas, tools and takeaways that learners can apply at their own pace, as a lighter-weight complement to the platform's structured courses and learning paths. Content is curated by the same EIT community that runs EIT Campus.",
+    "url": "https://eit-campus.eu/learning-resources",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-050",
+    "type": "Innovation Resource",
+    "title": "EIT KIC Start-up Ecosystem (Notion map)",
+    "org": "EIT HEI Initiative",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Digital Platform"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "A Notion-hosted directory curated by the EIT HEI Initiative, mapping startup-support programmes across the eight EIT Knowledge and Innovation Communities.",
+    "description": "This is a Notion-hosted page published under the EIT HEI Initiative's own workspace, intended as a directory of startup and innovation support programmes available across the EIT's eight Knowledge and Innovation Communities (Climate-KIC, EIT Digital, EIT Food, EIT Health, EIT InnoEnergy, EIT Manufacturing, EIT Raw Materials, EIT Urban Mobility). It is a useful single entry point for HEI Initiative partner institutions, such as UMaia, to find acceleration, incubation and training programmes matching a given deep-tech theme.",
+    "url": "https://eit-hei.notion.site/kicstartupecosystem?v=2c6a6479c67e82fe9cde085cee8831b8",
+    "notes": "The page is JavaScript-rendered (Notion); its live content could not be retrieved through automated web access for this entry — verify the description against the live page before publishing, and check link access (some Notion pages require being shared/public).",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-051",
+    "type": "Innovation Resource",
+    "title": "e-learning centre of the European Patent Academy",
+    "org": "European Patent Office (EPO) – European Patent Academy",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Training Programme / Course",
+      "Digital Platform"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "The EPO's own training platform on patents — from how to file and search, to IP analytics, litigation and technology transfer.",
+    "description": "Run by the European Patent Academy, the training arm of the European Patent Office, this e-learning centre offers courses across five areas: patent granting, patent search and analytics, patent litigation, technology transfer/IP dissemination, and exam preparation (EQE/EPAC). It is directly relevant for researchers and spin-outs needing to understand and manage IP, a recurring theme across TROPHY's deep-tech focus areas.",
+    "url": "https://e-courses.epo.org/",
+    "notes": "Pricing and some courses (e.g. the children's course) are restricted to specific audiences such as National Patent Offices — confirm access conditions for the specific course of interest.",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-052",
+    "type": "Innovation Resource",
+    "title": "Value Creation Wheel (VCW) Methodology",
+    "org": "IMPACTWHEEL project (led by Universidade da Beira Interior), developed with INOVA+",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Methodology / Toolkit"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "An open strategic-innovation methodology aligning value, cost and work to help startups and organisations keep their value proposition aligned with the market.",
+    "description": "The Value Creation Wheel is a strategic-innovation methodology built around three pillars — value, cost and work — designed to help organisations (from startups to established companies) bridge the gap between strategy and execution. It guides users through focusing on customer value, optimising resources, organising work with digital tools, and building a continuous-improvement mindset. It is the central methodology of the EU-funded IMPACTWHEEL project, led by the Universidade da Beira Interior.",
+    "url": "https://impactwheel.eu/methodology/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-053",
+    "type": "Innovation Resource",
+    "title": "Toolkits for Co-creation (Aalto Design Factory)",
+    "org": "Aalto University – Aalto Design Factory",
+    "category": "Entrepreneurship & Business Support",
+    "tags": [
+      "Methodology / Toolkit",
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Free, downloadable facilitation toolkits (handbooks, templates, Miro/Mural boards) for needfinding, reframing, ideation and user testing.",
+    "description": "Aalto Design Factory's Toolkits for Co-creation are free, downloadable facilitation kits covering needfinding, challenge reframing, ideation and experiment planning, plus a dedicated User Testing toolkit. Each includes a facilitator handbook, printable A3 templates, a cheat sheet and, for several, a ready-made Miro or Mural board for running sessions online. Useful for masterclasses, hackathons and early-stage venture-building workshops alike.",
+    "url": "https://designfactory.aalto.fi/toolkits/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-054",
+    "type": "Innovation Resource",
+    "title": "5G and Beyond Technology & Business Innovation Potential (UPVx)",
+    "org": "Universitat Politècnica de València (UPV) – UPVx MOOC platform",
+    "category": "IoT / Cloud Computing",
+    "tags": [
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "Free, self-paced MOOC on 5G/B5G fundamentals and the entrepreneurship opportunities they open up, aimed at higher-education students.",
+    "description": "Run on UPVx, the Open edX-based MOOC platform of the Universitat Politècnica de València, this free self-paced course covers 5G and Beyond-5G fundamentals and architecture, real-world innovation use cases, entrepreneurship opportunities and regulatory considerations, and best practice for teaching 5G entrepreneurship in universities. No prerequisites are required; the course uses short videos, quizzes and a final exam.",
+    "url": "https://upvx.es/courses/course-v1:TecnologiasAvanzadasDeComunicaciones+5g-tech-business+2023-01/about",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-055",
+    "type": "Innovation Resource",
+    "title": "European Deep Tech Startups — Funding, Investors & EU Grants (EUACC)",
+    "org": "EUACC (Harvest Sterling LLC)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Digital Platform"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "A directory-style page aggregating EU deep-tech funding calls, key programmes, investors and sample startups in one place.",
+    "description": "EUACC is a platform for European tech funding information, describing itself as covering 'Europe's tech funding, one place.' Its deep-tech sector page lists dozens of open or soon-opening EU calls, summarises key programmes (EIC Accelerator, Pathfinder, Transition, Horizon Cluster 4, AI Testing and Experimentation Facilities), and lists EU-funded organisations, investors and sample startups — a convenient scouting tool for founders, tech-transfer offices and investors.",
+    "url": "https://www.euacc.ai/sectors/deep-tech",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  },
+  {
+    "id": "RES-056",
+    "type": "Innovation Resource",
+    "title": "DTLaunchPad",
+    "org": "DT LaunchPad community (EU co-funded, EACEA)",
+    "category": "Deep Tech / Cross-cutting",
+    "tags": [
+      "Incubator/Accelerator",
+      "Startup Community",
+      "Training Programme / Course"
+    ],
+    "regions": [
+      "Europe"
+    ],
+    "summary": "EU-co-funded community connecting universities and deep-tech innovators through training, pre-incubation, mentorship and a flagship fundraising event.",
+    "description": "DT LaunchPad is a European deep-tech community connecting higher education institutions with deep-tech innovators, offering a Deep Tech Training Programme, an Incubation Services Pack, mentorship and peer-to-peer learning, a deep-tech opportunities platform for partnerships and internships, and a flagship Fundraising Fair where teams pitch to potential funders. It is co-funded by the EU (EACEA) and works through participating HEIs and incubators — a natural peer network for TROPHY given the shared EU higher-education deep-tech mandate.",
+    "url": "https://dtlaunchpad.eu/",
+    "notes": "",
+    "source": "Desk research (EU-wide)",
+    "by": "UMaia (desk research)",
+    "date": "2026-11-02"
+  }
+]
