@@ -1,13 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Your TROPHY mentor invitation</title></head>
-<body>
-    <h1>Your TROPHY mentor invitation</h1>
-    <p>Hello {{ $mentorName }}.</p>
-    <p>You have been invited to join TROPHY as a mentor using the fixed email {{ $recipientEmail }}.</p>
-    <p>This single-use invitation is valid for 14 days from issue and expires {{ $expiresAt }}. Use the newest invitation email: previous links stop working when an invitation is regenerated.</p>
-    <p><a href="{{ $invitationUrl }}">View your private mentor invitation</a></p>
-    <p>Existing mentors sign in with their current account. New mentors choose a password when accepting. Public display still requires a complete profile and your separate public-display consent.</p>
-    <p>TROPHY</p>
-</body>
-</html>
+<x-mail-layout title="You are invited to join TROPHY as a mentor" :message="$message ?? null">
+    <p>Hello {{ $mentorName }},</p>
+    <p>You have been invited to join TROPHY as a mentor using {{ $recipientEmail }}.</p>
+    <x-mail-action :url="$invitationUrl">View your mentor invitation</x-mail-action>
+    <p>This single-use invitation is valid for 14 days and expires on {{ $expiresAt }}. If you receive a new invitation email, use the newest link; earlier links will no longer work.</p>
+    <p>If you already have a mentor account with this email address, sign in with your existing password. Otherwise, you will be asked to create a password when accepting the invitation.</p>
+    <p>Your profile will only be displayed publicly once it is complete, approved and you have given your consent.</p>
+    <p>If you were not expecting this invitation, you can ignore this message or contact us below.</p>
+</x-mail-layout>

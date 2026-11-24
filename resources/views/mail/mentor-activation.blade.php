@@ -1,13 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Activate your TROPHY mentor account</title></head>
-<body>
-    <h1>Activate your TROPHY mentor account</h1>
-    <p>Hello {{ $mentorName }}.</p>
-    <p>A TROPHY administrator has created a private mentor draft for the fixed email {{ $recipientEmail }}.</p>
-    <p>This single-use activation link is valid for 14 days from issue and expires {{ $expiresAt }}. Use the newest activation email: previous links stop working when an activation is regenerated.</p>
-    <p><a href="{{ $activationUrl }}">View your private mentor activation</a></p>
-    <p>Your profile remains private. You must choose your own password, review and complete your profile, and give separate public-display consent before publication.</p>
-    <p>TROPHY</p>
-</body>
-</html>
+<x-mail-layout title="Activate your mentor account" :message="$message ?? null">
+    <p>Hello {{ $mentorName }},</p>
+    <p>A TROPHY administrator has prepared a private mentor profile for you using {{ $recipientEmail }}.</p>
+    <x-mail-action :url="$activationUrl">Activate your mentor account</x-mail-action>
+    <p>This single-use activation link is valid for 14 days and expires on {{ $expiresAt }}. If you receive a new activation email, use the newest link; earlier links will no longer work.</p>
+    <p>To activate your account, choose your password, then review and complete your profile. Your profile remains private until the publication requirements are met and you have given your consent.</p>
+    <p>If you were not expecting this account, you can ignore this message or contact us below.</p>
+</x-mail-layout>

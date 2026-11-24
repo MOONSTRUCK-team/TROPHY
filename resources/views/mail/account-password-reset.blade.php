@@ -1,4 +1,12 @@
-Reset your TROPHY password using this private link within 60 minutes:
+Hello,
+
+We received a request to reset the password for your TROPHY account.
+
+Reset your password:
 {!! $resetUrl !!}
 
-This link can be used once. If you did not request a reset, ignore this message.
+This private link can be used once and expires in 60 minutes. After you reset your password, you will be signed out of your other sessions.
+
+If you did not request a password reset, you can ignore this message. Your password will remain unchanged.
+
+@include('mail.partials.signature-text')

@@ -6,10 +6,10 @@
         </div>
         <address class="project-contact-details">
             <dl>
-                <div><dt>Project coordinator</dt><dd>Faculty of Organizational Sciences</dd></div>
-                <div><dt>Address</dt><dd>Jove Ilića 154, 11010 Belgrade, Serbia</dd></div>
-                <div><dt>Telephone</dt><dd><a href="tel:+381113950800">+381 11 3950 800</a></dd></div>
-                <div><dt>Email</dt><dd><a href="mailto:zorica.bogdanovic@fon.bg.ac.rs">zorica.bogdanovic@fon.bg.ac.rs</a></dd></div>
+                <div><dt>Project coordinator</dt><dd>{{ config('contact.institution') }}</dd></div>
+                <div><dt>Address</dt><dd>{{ config('contact.address') }}</dd></div>
+                <div><dt>Telephone</dt><dd><a href="tel:{{ config('contact.phone_link') }}">{{ config('contact.phone') }}</a></dd></div>
+                <div><dt>Email</dt><dd><a href="mailto:{{ config('contact.email') }}">{{ config('contact.email') }}</a></dd></div>
             </dl>
         </address>
     </div>

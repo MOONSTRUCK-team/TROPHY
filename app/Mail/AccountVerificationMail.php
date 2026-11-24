@@ -10,6 +10,6 @@ class AccountVerificationMail extends Mailable
 
     public function build(): static
     {
-        return $this->subject('Confirm your TROPHY email')->text('mail.account-verification');
+        return $this->subject('Confirm your TROPHY email')->view('mail.account-verification-html')->text('mail.account-verification');
     }
 }

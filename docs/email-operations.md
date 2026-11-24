@@ -1,5 +1,17 @@
 # Email operations
 
+All system email variants use the shared `mail-layout` and `mail-action` components,
+with English copy and the same TROPHY signature. Contact details come from
+`config/contact.php`, shared with the public contact section. The signature includes
+Zorica Bogdanović, the faculty address/telephone/email, the configured `APP_URL`,
+and an inline PNG export of the existing TROPHY logo. The logo is embedded in the
+message rather than loaded from a remote tracking URL. Verification, password reset,
+and delivery-check emails also retain a plain-text alternative with the same contact
+signature and intact credential URLs. Existing subjects, expiry periods, recipients,
+queue behaviour, and consent requirements remain unchanged. `SystemMailPresentationTest`
+renders all 16 variants through an offline mail transport and checks the signature,
+inline attachment, website link, and credential URL handling.
+
 Phase 2.1 implements registration confirmation/resend and self-service password recovery. Phase 3 adds mentor invitation/activation, approval/rejection/change-request and administrator pending-review email. Authorized Mailgun US sandbox account verification and recovery both passed inbox receipt and link redemption on 2026-10-12; see `.planning/phases/02.1-email-infrastructure-and-account-email-workflows/02.1-LIVE-DELIVERY.md`. That account-only evidence is not a Phase 3 external inbox claim. Local captures, fakes and SMTP acceptance alone do not establish inbox delivery or production sender readiness.
 
 ## Development

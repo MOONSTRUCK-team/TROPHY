@@ -25,6 +25,6 @@ class FoundationProbeMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.foundation-probe');
+        return new Content(view: 'mail.foundation-probe-html', text: 'mail.foundation-probe');
     }
 }

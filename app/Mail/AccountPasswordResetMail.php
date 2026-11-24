@@ -10,6 +10,6 @@ class AccountPasswordResetMail extends Mailable
 
     public function build(): static
     {
-        return $this->subject('Reset your TROPHY password')->text('mail.account-password-reset');
+        return $this->subject('Reset your TROPHY password')->view('mail.account-password-reset-html')->text('mail.account-password-reset');
     }
 }
