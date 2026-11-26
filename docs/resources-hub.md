@@ -21,6 +21,15 @@ All filter labels and source descriptions are English; organisation/programme br
 remain as supplied. Cards show the supplied summaries and detail pages retain attribution
 and source notes. Administrators can edit the new fields in the opportunity editor.
 
+Mentor proposals and administrator creation use the same four-way opportunity/resource
+type choice: funding opportunity, innovation resource, event, or program. Both forms
+offer the shared thematic area, support/resource tags, country/region and availability
+options. The server derives the storage classification from the chosen type, preserves
+the metadata through review, and displays it for events/programs as well as hub resources.
+Only funding/resources can omit their deadline; events/programs require a date, and a
+start date always requires an end date/deadline. Mentor proposals remain private until
+administrator approval. Sorting and date-range search controls belong to browsing.
+
 The spreadsheet **Date** is a submission/research date, never an application deadline.
 All imported deadlines and independent verification timestamps remain null. Undated
 published resources are discoverable and are not automatically expired; applying date

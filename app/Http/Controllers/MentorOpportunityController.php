@@ -19,7 +19,8 @@ class MentorOpportunityController extends Controller
 
     public function store(Request $request, OpportunityLifecycle $lifecycle)
     {
-        $lifecycle->propose($request->user(), $request->only(['title', 'description', 'category', 'source', 'external_link', 'starts_at', 'occurs_at']),
+        $lifecycle->propose($request->user(), $request->only(['title', 'description', 'type', 'category', 'source', 'external_link', 'starts_at', 'occurs_at',
+            'thematic_area', 'type_tags', 'eligible_regions', 'availability_status', 'organisation', 'summary', 'status_notes']),
             (int) $request->session()->get('credential_version'));
 
         return redirect()->route('account.opportunities')->with('status', 'Opportunity submitted for administrator review. It remains private until approved.');

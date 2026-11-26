@@ -94,8 +94,8 @@ class OpportunityDirectory
             'date_label' => $item->category === 'event' ? 'Event date' : 'Application deadline',
             'date' => $item->occurs_at?->setTimezone('Europe/Belgrade')->format('d.m.Y.'),
             'url' => route('opportunities.show', $item->id)];
-        if ($item->resource_type) {
-            $result += ['type_label' => OpportunityVocabulary::TYPES[$item->resource_type] ?? ucfirst($item->resource_type),
+        if ($item->resource_type || $item->thematic_area || $item->type_tags || $item->eligible_regions || $item->organisation || $item->summary || $item->status_notes || $item->availability_status !== 'unverified') {
+            $result += ['type_label' => OpportunityVocabulary::ENTRY_TYPES[$item->resource_type ?: $item->category] ?? ucfirst($item->category),
                 'thematic_area' => $item->thematic_area, 'type_tags' => $item->type_tags, 'eligible_regions' => $item->eligible_regions,
                 'organisation' => $item->organisation, 'status_notes' => $item->status_notes,
                 'availability_label' => OpportunityVocabulary::AVAILABILITY[$item->availability_status] ?? OpportunityVocabulary::AVAILABILITY['unverified'],

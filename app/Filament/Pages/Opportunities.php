@@ -28,7 +28,7 @@ class Opportunities extends Page
     #[Url]
     public mixed $page = 1;
 
-    public array $form = ['title' => '', 'category' => '', 'description' => '', 'source' => '', 'starts_at' => '', 'occurs_at' => '', 'external_link' => '',
+    public array $form = ['title' => '', 'type' => '', 'category' => '', 'description' => '', 'source' => '', 'starts_at' => '', 'occurs_at' => '', 'external_link' => '',
         'resource_type' => '', 'thematic_area' => '', 'type_tags' => [], 'eligible_regions' => [], 'organisation' => '', 'summary' => '',
         'status_notes' => '', 'availability_status' => 'unverified', 'submitted_by' => '', 'source_date' => ''];
 
@@ -116,6 +116,7 @@ class Opportunities extends Page
             'archived_from_status' => $record->archived_from_status, 'archive_reason' => $record->archive_reason,
             'published_at' => $record->published_at?->timezone('Europe/Belgrade')->format('d.m.Y.')];
         $this->form = $record->only(['title', 'category', 'description', 'source', 'external_link', 'resource_type', 'thematic_area', 'type_tags', 'eligible_regions', 'organisation', 'summary', 'status_notes', 'availability_status', 'submitted_by']);
+        $this->form['type'] = $record->resource_type ?: $record->category;
         $this->form['source_date'] = $record->source_date?->format('Y-m-d') ?? '';
         $this->form['starts_at'] = $record->starts_at?->timezone('Europe/Belgrade')->format('Y-m-d') ?? '';
         $this->form['occurs_at'] = $record->occurs_at?->timezone('Europe/Belgrade')->format('Y-m-d') ?? '';
@@ -140,7 +141,7 @@ class Opportunities extends Page
             $selected = $this->selectedId ? $this->selectedRecord() : null;
             $creating = $selected === null;
             if (! $creating) {
-                Validator::make($data, ['occurs_at' => [empty($data['resource_type']) ? 'required' : 'nullable', 'string', 'date_format:Y-m-d'], 'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
+                Validator::make($data, ['occurs_at' => [\App\Support\OpportunityVocabulary::hasOptionalDeadline($data) ? 'nullable' : 'required', 'string', 'date_format:Y-m-d'], 'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
                 $data['starts_at'] = empty($data['starts_at']) ? null : Carbon::parse($data['starts_at'], 'Europe/Belgrade')->startOfDay()->utc()->toIso8601String();
                 $data['occurs_at'] = empty($data['occurs_at']) ? null : Carbon::parse($data['occurs_at'], 'Europe/Belgrade')->startOfDay()->utc()->toIso8601String();
             }

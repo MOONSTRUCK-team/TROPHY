@@ -86,6 +86,7 @@ class OpportunityLifecycle
 
     private function calendarFields(array $data): array
     {
+        $data = $this->classify($data);
         Validator::make($data, ['occurs_at' => [empty($data['resource_type']) ? 'required' : 'nullable', 'string', 'date_format:Y-m-d'],
             'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
         foreach (['starts_at', 'occurs_at'] as $key) {
@@ -106,6 +107,7 @@ class OpportunityLifecycle
     {
         return DB::transaction(function () use ($actor, $data, $credentialVersion, $note) {
             $admin = $this->administrator($actor, $credentialVersion);
+            $data = $this->classify($data);
             $fields = $this->fields($data);
             Validator::make($data, ['occurs_at' => [empty($data['resource_type']) ? 'required' : 'nullable', 'string', 'date_format:Y-m-d'], 'starts_at' => ['nullable', 'string', 'date_format:Y-m-d']])->validate();
             if (! empty($data['starts_at'])) {
@@ -245,6 +247,7 @@ class OpportunityLifecycle
 
     private function fields(array $data): array
     {
+        $data = $this->classify($data);
         if (($data['source_date'] ?? null) instanceof \DateTimeInterface) {
             $data['source_date'] = $data['source_date']->format('Y-m-d');
         }
@@ -279,6 +282,17 @@ class OpportunityLifecycle
         $fields['occurs_at'] = empty($fields['occurs_at']) ? null : Carbon::parse($fields['occurs_at'])->utc();
 
         return $fields;
+    }
+
+    private function classify(array $data): array
+    {
+        if (isset($data['type']) && $data['type'] !== '') {
+            Validator::make($data, ['type' => ['required', 'string', Rule::in(array_keys(OpportunityVocabulary::ENTRY_TYPES))]])->validate();
+            $data['category'] = $data['type'] === 'resource' ? 'program' : $data['type'];
+            $data['resource_type'] = in_array($data['type'], ['funding', 'resource'], true) ? $data['type'] : null;
+        }
+
+        return $data;
     }
 
     private function note(?string $note): ?string
