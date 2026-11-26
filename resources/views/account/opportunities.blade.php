@@ -4,7 +4,7 @@
         <p><a href="{{ route('account.mentor') }}">Mentor profile</a></p>
         <p>Propose funding opportunities, innovation resources, events and programs. An administrator reviews each proposal before publication.</p>
         <x-form-feedback :field-ids="['title' => 'title', 'description' => 'description', 'source' => 'source', 'external_link' => 'external_link', 'type' => 'type', 'category' => 'type', 'thematic_area' => 'thematic_area', 'type_tags' => 'type_tags', 'eligible_regions' => 'eligible_regions', 'availability_status' => 'availability_status', 'organisation' => 'organisation', 'summary' => 'summary', 'status_notes' => 'status_notes', 'starts_at' => 'starts_at', 'occurs_at' => 'occurs_at']" />
-        <form method="POST" action="{{ route('account.opportunities.store') }}" class="account-form"><p class="required-note">* Required field</p>
+        <form method="POST" action="{{ route('account.opportunities.store') }}" class="account-form opportunity-entry-form"><p class="required-note">* Required field</p>
             @csrf
             @foreach(['title' => ['Title', 'text', 200], 'description' => ['Description', 'textarea', 10000], 'source' => ['Source', 'text', 255], 'external_link' => ['External link (HTTP or HTTPS)', 'url', 2048]] as $field => [$label, $type, $limit])
                 <label for="{{ $field }}">{{ $label }} <x-required-mark /></label>
@@ -23,7 +23,15 @@
                 <x-dropdown id="availability_status" name="availability_status" label="Availability" :selected="old('availability_status', 'unverified')" :options="collect(\App\Support\OpportunityVocabulary::AVAILABILITY)->map(fn ($name, $id) => ['id' => $id, 'name' => $name])->values()->all()" :error="$errors->first('availability_status')" />
             </div>
             @foreach(['organisation' => ['Organisation / programme (optional)', 255], 'summary' => ['Card summary (optional)', 2000], 'status_notes' => ['Provider / availability notes (optional)', 4000]] as $field => [$label, $limit])
-                <div><label for="{{ $field }}">{{ $label }}</label><textarea id="{{ $field }}" name="{{ $field }}" maxlength="{{ $limit }}" aria-describedby="{{ $field }}-error" @if($errors->has($field)) aria-invalid="true" @endif>{{ old($field) }}</textarea><p id="{{ $field }}-error" class="field-error">{{ $errors->first($field) }}</p></div>
+                <div class="opportunity-entry-field">
+                    <label for="{{ $field }}">{{ $label }}</label>
+                    @if($field === 'organisation')
+                        <input id="{{ $field }}" name="{{ $field }}" type="text" maxlength="{{ $limit }}" value="{{ old($field) }}" @if($errors->has($field)) aria-invalid="true" aria-describedby="{{ $field }}-error" @endif>
+                    @else
+                        <textarea id="{{ $field }}" name="{{ $field }}" rows="3" maxlength="{{ $limit }}" @if($errors->has($field)) aria-invalid="true" aria-describedby="{{ $field }}-error" @endif>{{ old($field) }}</textarea>
+                    @endif
+                    @if($errors->has($field))<p id="{{ $field }}-error" class="field-error">{{ $errors->first($field) }}</p>@endif
+                </div>
             @endforeach
             <x-date-picker id="starts_at" name="starts_at" label="Start date (optional)" :value="old('starts_at')" :error="$errors->first('starts_at')" />
             <x-date-picker id="occurs_at" name="occurs_at" label="Event date / application deadline" :value="old('occurs_at')" :error="$errors->first('occurs_at')" />

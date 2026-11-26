@@ -17,3 +17,9 @@
 .opportunity-taxonomy { font-size: .875rem; line-height: 1.5; }
 .opportunity-availability { font-size: .875rem; font-weight: 600; }
 .opportunity-closed { color: #8a291d; }
+
+.opportunity-entry-form .opportunity-filter-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.opportunity-entry-form .opportunity-filter-groups .multi-select > summary > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opportunity-entry-form .opportunity-entry-field > label { display: block; margin: 0 0 6px; }
+.opportunity-entry-form .opportunity-entry-field > textarea { min-height: 96px; }
+@media (max-width: 620px) { .opportunity-entry-form .opportunity-filter-groups { grid-template-columns: 1fr; } }

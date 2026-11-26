@@ -15,7 +15,7 @@
 {{-- Opt-in local model: selected is exposed by x-modelable; dropdown-change bubbles {id, value}.
      Dispatch dropdown-close with {id} to close that modelled dropdown without moving focus. --}}
 <div @class(['multi-select-field', $compactClass])>
-    <span id="{{ $id }}-label" @class(['multi-select-label', 'sr-only' => $hideLabel])>{{ $label }} @if($required || $completionRequired)<x-required-mark />@endif</span>
+    <span id="{{ $id }}-label" @class(['multi-select-label', 'sr-only' => $hideLabel])>{{ $label }}@if($required || $completionRequired)&#160;<x-required-mark />@endif</span>
     @if($hint)<p id="{{ $id }}-hint" class="multi-select-hint">{{ $hint }}</p>@endif
     <details class="multi-select" x-data="{ selected: {{ $wireModel ? '$wire.entangle('.\Illuminate\Support\Js::from($wireModel).')'.($wireLive ? '.live' : '') : \Illuminate\Support\Js::from($selected) }}, labels: {{ \Illuminate\Support\Js::from($labels) }}, query: '',
             matches(label) {
