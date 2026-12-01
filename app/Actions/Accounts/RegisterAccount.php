@@ -23,7 +23,7 @@ class RegisterAccount
                 $user->role = UserRole::from($data['role']);
                 $user->status = AccountStatus::Active;
                 $user->privacy_accepted_at = now();
-                $user->privacy_terms_version = '2026-10-09';
+                $user->privacy_terms_version = config('legal.version');
                 $user->save();
                 if ($user->role === UserRole::Student) {
                     $user->studentProfile()->create(['contact_email' => $user->email]);

@@ -27,7 +27,7 @@
                     <input id="activation-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" minlength="12" required>
                     <label class="checkbox-row" for="activation-privacy">
                         <input id="activation-privacy" type="checkbox" name="privacy" value="1" required @error('privacy') aria-invalid="true" aria-describedby="activation-privacy-error" @enderror>
-                        <span>I accept the <a href="{{ route('privacy') }}">privacy terms</a>. This is separate from public-display consent.</span>
+                        <span>I have read the <a href="{{ route('privacy') }}" target="_blank" rel="noopener">Privacy Policy</a> and agree to the <a href="{{ route('terms') }}" target="_blank" rel="noopener">Terms of Service</a>. This is separate from public-display consent.</span>
                      <x-required-mark /></label>
                     @error('privacy')<p id="activation-privacy-error" class="field-error">{{ $message }}</p>@enderror
                     <button class="button" type="submit">Activate mentor account</button>

@@ -25,14 +25,14 @@ class CreateAdministrator extends Command
             $this->error($v->errors()->first());
 
             return self::FAILURE;
-        }if (! $this->confirm('Has this administrator accepted privacy terms version 2026-10-09?', false)) {
+        }if (! $this->confirm('Has this administrator acknowledged the Privacy Policy and accepted the Terms of Service version '.config('legal.version').'?', false)) {
             return self::FAILURE;
         }DB::transaction(function () use ($email, $name, $password) {
             $u = new User(compact('email', 'name', 'password'));
             $u->role = 'administrator';
             $u->status = 'active';
             $u->privacy_accepted_at = now();
-            $u->privacy_terms_version = '2026-10-09';
+            $u->privacy_terms_version = config('legal.version');
             $u->save();
         });
         $this->info('Administrator created.');

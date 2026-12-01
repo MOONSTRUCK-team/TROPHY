@@ -29,6 +29,7 @@ Route::middleware(['guest', 'account.private'])->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 });
 Route::view('/privacy', 'privacy')->name('privacy');
+Route::view('/terms', 'terms')->name('terms');
 Route::get('/mentor-activations/{id}', [MentorActivationController::class, 'show'])
     ->middleware(['account.private', 'throttle:30,1'])->name('mentor-activations.show');
 Route::post('/mentor-activations/{id}', [MentorActivationController::class, 'activate'])

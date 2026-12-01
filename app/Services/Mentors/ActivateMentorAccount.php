@@ -56,7 +56,7 @@ class ActivateMentorAccount
             $recipient->status = AccountStatus::Active;
             $recipient->email_verified_at = now();
             $recipient->privacy_accepted_at = now();
-            $recipient->privacy_terms_version = '2026-10-09';
+            $recipient->privacy_terms_version = config('legal.version');
             app(CredentialRevocation::class)->revoke($recipient);
             $current->forceFill(['activated_at' => now()])->save();
             AdminActionLog::create([
