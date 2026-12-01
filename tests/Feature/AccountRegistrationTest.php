@@ -37,7 +37,7 @@ class AccountRegistrationTest extends TestCase
         $this->assertSame('student@example.test', $user->email);
         $this->assertNull($user->email_verified_at);
         $this->assertNotNull($user->privacy_accepted_at);
-        $this->assertSame('2026-12-01-draft', $user->privacy_terms_version);
+        $this->assertSame('2026-12-01', $user->privacy_terms_version);
         $this->assertTrue(Hash::check('a-long-password-123', $user->password));
         $this->assertSame($user->email, $user->studentProfile->contact_email);
         $this->get('/account/profile')->assertOk();

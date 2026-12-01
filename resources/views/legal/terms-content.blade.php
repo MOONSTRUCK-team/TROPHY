@@ -14,7 +14,7 @@
 <p>You retain ownership of content you submit and give the operator permission to store, display and use it as necessary to provide the service, according to your publication choices and the Privacy Policy. Only submit content you have permission to use.</p>
 
 <h2>Moderation and availability</h2>
-<p>Administrators may review or remove content and restrict accounts for misuse, security concerns or breaches of these terms. You may contact <strong>[support contact]</strong> to request account closure or review of a restriction. The service may be interrupted for maintenance or technical reasons.</p>
+<p>Administrators may review or remove content and restrict accounts for misuse, security concerns or breaches of these terms. You may contact <a href="mailto:{{ config('contact.email') }}">{{ config('contact.name') }} ({{ config('contact.email') }})</a> to request account closure or review of a restriction. The service may be interrupted for maintenance or technical reasons.</p>
 
 <h2>Changes and legal rights</h2>
-<p>Material changes will be communicated with reasonable notice where practicable. These terms do not exclude liability or rights that cannot lawfully be excluded. Questions or complaints can be sent to <strong>[support contact]</strong>.</p>
+<p>Material changes will be communicated with reasonable notice where practicable. These terms do not exclude liability or rights that cannot lawfully be excluded. Questions or complaints can be sent to <a href="mailto:{{ config('contact.email') }}">{{ config('contact.name') }} ({{ config('contact.email') }})</a>.</p>

@@ -89,7 +89,6 @@ h3 { font-size:21px; letter-spacing:-.025em; }
 .footer-links { display:flex; flex-wrap:wrap; gap:12px 20px; margin-left:auto; font-size:14px; }
 .legal-notice { font-size:16px; line-height:1.65; }
 .legal-notice h2 { margin-top:28px; }
-.legal-draft { padding:0 16px; border-left:3px solid #A52667; background:#fbf5f8; }
 .project-support { background:#fff; border-top:1px solid var(--line); }
 .project-support-logos { max-width:1180px; margin:auto; padding:28px 32px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:24px 40px; }
 .project-support-logos img { display:block; height:auto; max-width:100%; object-fit:contain; }
