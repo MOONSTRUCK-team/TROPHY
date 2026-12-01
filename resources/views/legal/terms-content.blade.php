@@ -1,5 +1,5 @@
 <h2>The service</h2>
-<p>TROPHY is operated by <strong>[legal organisation name and address]</strong> to help students and startup representatives discover mentors, funding opportunities and innovation resources. Creating an account and using its features requires acceptance of these terms.</p>
+<p>TROPHY is operated by the University of Belgrade – Faculty of Organizational Sciences, Jove Ilića 154, 11010 Belgrade, Serbia to help students and startup representatives discover mentors, funding opportunities and innovation resources. Creating an account and using its features requires acceptance of these terms.</p>
 
 <h2>Your account</h2>
 <p>Provide accurate information, keep your credentials secure and act only for yourself or a startup you are authorised to represent. Do not impersonate others, send spam, harass users, upload unlawful content or attempt unauthorised access.</p>
